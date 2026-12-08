@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(swift build)",
+      "Bash(swift test)",
+      "Bash(swift test --filter *)",
+      "Bash(swift format lint -r -s Package.swift Sources Tests)"
+    ],
+    "ask": [
+      "Bash(swift test --filter * *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/swift-format.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
