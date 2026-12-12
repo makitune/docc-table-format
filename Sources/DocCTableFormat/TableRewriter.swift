@@ -1,0 +1,71 @@
+import Markdown
+
+extension DocCTableFormat {
+    /// A table and the source lines it was parsed from.
+    struct SourceTable {
+        var table: Markdown.Table
+        /// The header, delimiter and body lines, without indentation, byte order mark or line terminators.
+        /// Trailing spaces are kept.
+        ///
+        /// Build the output and take positions from these lines, not from `table`.
+        /// `table` drops the cells beyond the header's width.
+        /// With paragraph text right above it, its range starts at that paragraph and the columns of its header cells
+        /// are wrong (observed in swift-markdown 0.9.0).
+        var lines: [Substring]
+    }
+
+    /// Rewrites the tables of `source` and leaves every other byte as it was.
+    ///
+    /// Tables in block quotes and lists are not rewritten yet.
+    ///
+    /// - Parameter transform: Returns one replacement line, without a line terminator, for each line of the table.
+    ///   Keeping the count lets every line keep its indentation and terminator; anything else stops the program.
+    static func rewriteTables(in source: String, _ transform: (SourceTable) -> [String]) -> String {
+        // Cell spans are always on in swift-markdown, so they need no option.
+        let document = Document(parsing: source, options: .parseBlockDirectives)
+        // Split as swift-markdown does when it parses block directives, so that line numbers agree.
+        let lines = source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+
+        var result = ""
+        var copied = source.startIndex
+        for table in tables(in: document) {
+            // Drop scalars, not characters: a combining mark right after the indentation joins it in one `Character`.
+            let contents = lineNumbers(of: table).map { number in
+                lines[number - 1].unicodeScalars.drop { $0 == " " || $0 == "\t" || $0 == "\u{FEFF}" }
+            }
+            let replacements = transform(SourceTable(table: table, lines: contents.map { Substring($0) }))
+            precondition(
+                replacements.count == contents.count && !replacements.joined().contains(where: \.isNewline),
+                "a table must keep its number of lines")
+            for (content, replacement) in zip(contents, replacements) {
+                result += source[copied..<content.startIndex]
+                result += replacement
+                copied = content.endIndex
+            }
+        }
+        result += source[copied...]
+        return result
+    }
+
+    private static func tables(in markup: any Markup) -> [Markdown.Table] {
+        // Lines of a quoted or listed table start with markers that must not be part of the table.
+        if markup is BlockQuote || markup is ListItem { return [] }
+        if let table = markup as? Markdown.Table { return [table] }
+        return markup.children.flatMap { tables(in: $0) }
+    }
+
+    /// The 1-based numbers of the lines from the header to the last row.
+    private static func lineNumbers(of table: Markdown.Table) -> ClosedRange<Int> {
+        // With paragraph text right above, `table.range` starts at that paragraph, so count from the delimiter row:
+        // it is just above the first body row, or ends the table when there is none.
+        let rows = Array(table.body.rows)
+        if rows.isEmpty, let delimiter = table.range?.upperBound.line {
+            return (delimiter - 1)...delimiter
+        }
+        guard let first = rows.first?.range, let last = rows.last?.range else {
+            // Skipping the table would let it pass a check unseen.
+            preconditionFailure("a table has no source position")
+        }
+        return (first.lowerBound.line - 2)...last.lowerBound.line
+    }
+}
