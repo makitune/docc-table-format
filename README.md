@@ -67,5 +67,7 @@ The repository ships a project configuration in `.claude/`:
 - `settings.json` allows the build, test and lint commands above to run without a prompt.
 - A PostToolUse hook runs `swift format` on each `.swift` file that Claude edits.
   It needs `jq`; without it, the hook does nothing.
+- `settings.json` also enables the `swift-lsp` plugin from the `claude-plugins-official` marketplace, which gives Claude go-to-definition, references and type information through `sourcekit-lsp`.
+  `sourcekit-lsp` ships with Xcode and the Swift toolchain.
 
 Agent-specific instructions are in [CLAUDE.md](CLAUDE.md).
