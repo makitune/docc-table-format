@@ -3,6 +3,11 @@
 A formatter and checker for Markdown tables that keeps DocC cell spans intact.
 Requirements and the reasoning behind them: [docs/requirements.md](docs/requirements.md).
 
+## Worktrees
+
+Sessions run in parallel, so make every file change in a git worktree.
+Before the first change, enter one with `EnterWorktree`, unless the session is already in a worktree.
+
 ## Before handing work back
 
 Run these in order and fix what fails before moving on:
