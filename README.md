@@ -28,7 +28,7 @@ The requirements and the survey behind them are in [docs/requirements.md](docs/r
 
 ## Requirements
 
-- Swift 6.0 or later
+- Swift 6.2 or later
 - macOS 13 or later
 
 ## Development
