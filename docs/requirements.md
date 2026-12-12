@@ -10,7 +10,10 @@ DocCのセル結合を壊さずに、lint・フォーマット・チェック・
 
 ## 検証結果
 
-Prettierとmarkdownlintは DocCの列結合を壊すかエラーにします。swift-markdownは結合を正しく扱いますが、そのままでは実用に足りません。各ツールはソースを読み、PrettierとmarkdownlintはDocCの表で実際に動かして確認しました。
+PrettierとmarkdownlintはDocCの列結合を壊すかエラーにします。
+rumdlも表の整形 (MD060) を有効にすると列結合を壊します。
+swift-markdownは結合を正しく扱いますが、そのままでは実用に足りません。
+各ツールはソースや公式の説明を読み、Prettier、markdownlint、rumdlはDocCの表で実際に動かして確認しました。
 
 ### DocCの結合ルール
 
@@ -54,9 +57,13 @@ DocCの結合に対応しているのはswift-markdownだけで、汎用のlint�
 | [swift-markdown](https://github.com/swiftlang/swift-markdown) | ◎ 対応 | △ 整形のみ | ✕ | Swiftパッケージ |
 | Prettier | ✕ 壊す | ◎ | ◎ | Node |
 | markdownlint | ✕ エラー扱い | ◎ | ◎ | Node |
-| [rumdl](https://docs.rs/crate/rumdl/0.2.64) | 未検証（たぶん✕） | ◎ | ◎ | 単一バイナリ |
+| [rumdl](https://docs.rs/crate/rumdl/0.4.2) | ✕ 壊す | ◎ | ◎ | 単一バイナリ |
 
-rumdlは一つのネイティブバイナリでチェックと整形ができ、markdownlintの設定とも広く互換があります。表の整形ルール MD060 はPrettierと同じ動きを目指していて、初期状態ではオフです（[MD060の説明](https://docs.rs/crate/rumdl/0.2.2/source/docs/md060.md)）。オンにするとPrettierと同じように `||` を壊す可能性が高いので、オフのまま使う前提にしています。rumdlはネットワークの制限で実際には動かせていません。
+rumdlは一つのネイティブバイナリでチェックと整形ができ、markdownlintの設定とも広く互換があります。
+表の整形ルールMD060はPrettierと同じ動きを目指していて、初期状態ではオフです ([MD060の説明](https://docs.rs/crate/rumdl/0.4.2/source/docs/md060.md))。
+0.4.2もDocCの結合に対応していません。
+MD060で整形すると、どのスタイルでもDocCの結合が壊れるので、オフのまま使う前提にしています。
+`tight`では空セルの`| |`が`||`の列結合になり、ほかのスタイルでは`||`の列結合が空セルになります。
 
 ## 推奨構成
 
@@ -135,4 +142,4 @@ Prettierを使い続ける場合は、表の前に `<!-- prettier-ignore -->` �
 - [swift-markdown](https://github.com/swiftlang/swift-markdown)（`MarkupFormatter.swift`、`FormatCommand.swift`、`MarkupFormatterTests.swift` を確認）
 - [swift-cmark](https://github.com/swiftlang/swift-cmark)（`gfm` ブランチの `extensions/table.c` を確認）
 - [Supporting row and column spanning in Swift-DocC Markdown tables（Swift Forums）](https://forums.swift.org/t/supporting-row-and-column-spanning-in-swift-docc-markdown-tables/59438/5)
-- [rumdl](https://docs.rs/crate/rumdl/0.2.64)
+- [rumdl](https://docs.rs/crate/rumdl/0.4.2)
