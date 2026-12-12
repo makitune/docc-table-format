@@ -23,7 +23,3 @@ When in doubt, check how swift-markdown parses the input rather than guessing.
 - After regenerating expected output with `UPDATE_GOLDEN=1 swift test --filter <Suite>`, read the diff before keeping it.
 - Fixture tables are broken on purpose.
   Never run a Markdown formatter or linter fix on them.
-
-## Scratch code
-
-Put throwaway experiments in `/tmp`, not in this repository.
