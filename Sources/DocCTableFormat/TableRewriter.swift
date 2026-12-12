@@ -55,7 +55,7 @@ extension DocCTableFormat {
     }
 
     /// The 1-based numbers of the lines from the header to the last row.
-    private static func lineNumbers(of table: Markdown.Table) -> ClosedRange<Int> {
+    static func lineNumbers(of table: Markdown.Table) -> ClosedRange<Int> {
         // With paragraph text right above, `table.range` starts at that paragraph, so count from the delimiter row:
         // it is just above the first body row, or ends the table when there is none.
         let rows = Array(table.body.rows)

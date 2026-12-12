@@ -139,4 +139,46 @@ import Testing
         // [colspan, rowspan] of each cell. 0 marks a cell covered from the left (colspan) or from above (rowspan).
         #expect(spans == [[[2, 2], [0, 1]], [[2, 0], [0, 1]]])
     }
+
+    // `.failure` is satisfied by any crash, so these also check that the expected precondition stops the process.
+
+    private func expectStop(
+        _ result: ExitTest.Result?,
+        saying message: String,
+        sourceLocation: Testing.SourceLocation = #_sourceLocation
+    ) {
+        // Without a result the exit test has already recorded its failure.
+        guard let result else { return }
+        let output = String(decoding: result.standardErrorContent, as: UTF8.self)
+        #expect(output.contains(message), sourceLocation: sourceLocation)
+    }
+
+    @Test func stopsWhenTransformDropsALine() async {
+        let result = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+            _ = DocCTableFormat.rewriteTables(in: "| a |\n| - |\n") { _ in ["| a |"] }
+        }
+        expectStop(result, saying: "a table must keep its number of lines")
+    }
+
+    @Test func stopsWhenTransformAddsALine() async {
+        let result = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+            _ = DocCTableFormat.rewriteTables(in: "| a |\n| - |\n") { _ in ["| a |", "| - |", "| 1 |"] }
+        }
+        expectStop(result, saying: "a table must keep its number of lines")
+    }
+
+    @Test func stopsWhenTransformReturnsALineBreak() async {
+        let result = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+            _ = DocCTableFormat.rewriteTables(in: "| a |\n| - |\n") { _ in ["| a |", "| - |\r\n"] }
+        }
+        expectStop(result, saying: "a table must keep its number of lines")
+    }
+
+    // No input is known to give a parsed table without a position, so this builds a table that was not parsed.
+    @Test func stopsWhenATableHasNoSourcePosition() async {
+        let result = await #expect(processExitsWith: .failure, observing: [\.standardErrorContent]) {
+            _ = DocCTableFormat.lineNumbers(of: Markdown.Table())
+        }
+        expectStop(result, saying: "a table has no source position")
+    }
 }
