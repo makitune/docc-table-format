@@ -75,7 +75,7 @@ extension DocCTableFormat {
     }
 
     /// `spacechar` in swift-cmark's scanners.
-    private static func isSpace(_ byte: UInt8) -> Bool {
+    static func isSpace(_ byte: UInt8) -> Bool {
         byte == 0x20 || byte == 0x09 || byte == 0x0B || byte == 0x0C
     }
 
