@@ -4,7 +4,7 @@ A formatter and checker for Markdown tables that keeps DocC cell spans intact.
 
 > [!NOTE]
 > This package is under development.
-> The library and the `docc-table-format` command do not format anything yet.
+> The library lines up the columns of tables, but the `docc-table-format` command does not do anything yet.
 
 ## Why
 
