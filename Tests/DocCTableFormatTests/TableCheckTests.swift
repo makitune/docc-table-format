@@ -1,0 +1,271 @@
+import Markdown
+import Testing
+
+@testable import DocCTableFormat
+
+@Suite struct TableCheckTests {
+    typealias Problem = DocCTableFormat.Diagnostic.Problem
+
+    /// Documents, each with the line and problem of every error that `check` should find, in line order.
+    static let documents: [(source: String, errors: [(line: Int, problem: Problem)])] = [
+        // Header and delimiter rows with different numbers of cells make a paragraph, not a table.
+        ("| a | b |\n| - |\n| 1 | 2 |\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        ("| a |\n| - | - |\n", [(1, .headerDelimiterCellCount(header: 1, delimiter: 2))]),
+        ("intro\n| a | b |\n|:-|-:|-|\n", [(2, .headerDelimiterCellCount(header: 2, delimiter: 3))]),
+        ("a | b\n--- | --- | ---\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 3))]),
+        // `||` and `^` count as cells, and an escaped pipe does not split.
+        ("| a || b |\n| - | - |\n", [(1, .headerDelimiterCellCount(header: 3, delimiter: 2))]),
+        ("| a \\| b |\n| - | - |\n", [(1, .headerDelimiterCellCount(header: 1, delimiter: 2))]),
+        // In block directives, without the indentation.
+        ("@A {\n  | a | b |\n  | - |\n}\n", [(2, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        (
+            "@A {\n  @B {\n    text\n\n\t| a | b |\n\t| - |\n  }\n}\n",
+            [(5, .headerDelimiterCellCount(header: 2, delimiter: 1))]
+        ),
+        // A setext underline turns the paragraph into a heading.
+        ("| a | b |\n| - |\n---\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        ("intro\n| a | b |\n| - |\n===\n", [(2, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        // swift-cmark tries only the first delimiter row of a paragraph.
+        ("| a | b |\n| - |\n| - | - |\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        ("| a | b |\n| - |\n| c |\n| - | - |\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        // A line indented as code is not tried, so the next one is.
+        ("| a |\n    | - | - |\n| - |\n", [(2, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        // In a block directive, indentation counts from the directive's first line of content.
+        (
+            "@A {\n    x\n\n  | a | b |\n      | - |\n}\n",
+            [(4, .headerDelimiterCellCount(header: 2, delimiter: 1))]
+        ),
+        // Line terminators other than LF, no final line terminator and a byte order mark.
+        ("\u{FEFF}| a | b |\r\n| - |\r\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        ("x\r\r| a | b |\r| - |", [(3, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        // After a table, a new paragraph.
+        (
+            "| a |\n| - |\n\n| a | b |\n| - |\n",
+            [(4, .headerDelimiterCellCount(header: 2, delimiter: 1))]
+        ),
+
+        // Empty header cells, except those that a column span covers.
+        ("| a | |\n| - | - |\n", [(1, .emptyHeaderCell(column: 2))]),
+        ("|  | b |\n| - | - |\n", [(1, .emptyHeaderCell(column: 1))]),
+        ("| a ||\n| - | - |\n", []),
+        ("| a ||| b |\n| - | - | - | - |\n", []),
+        // `^` in the header.
+        ("| a | ^ |\n| - | - |\n", [(1, .rowSpanInHeader(column: 2))]),
+        ("| a | \\^ |\n| - | - |\n", []),
+
+        // Body rows with more or fewer cells than the header.
+        ("| a | b |\n| - | - |\n| 1 | 2 | 3 |\n", [(3, .bodyCellCount(header: 2, cells: 3))]),
+        ("| a | b |\n| - | - |\n| 1 |\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
+        ("| a | b |\n| - | - |\n| 1 || 3 |\n", [(3, .bodyCellCount(header: 2, cells: 3))]),
+        ("| a | b |\n| - | - |\ntail\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
+        // `||`, `^` and an escaped pipe in a body row.
+        ("| a | b | c |\n| - | - | - |\n| 1 || 3 |\n| ^ || 3 |\n| x \\| y | 2 | 3 |\n", []),
+        ("| a | b |\n| - | - |\n| 1 \\| 2 |\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
+
+        // `||` in the first column.
+        ("|| a |\n| - | - |\n", [(1, .columnSpanInFirstColumn)]),
+        ("| a | b |\n| - | - |\n|| 2 |\n", [(3, .columnSpanInFirstColumn)]),
+        ("| a | b |\n| - | - |\n| 1 ||\n", []),
+
+        // `^` in the first body row.
+        ("| a | b |\n| - | - |\n| 1 | ^ |\n", [(3, .rowSpanInFirstBodyRow(column: 2))]),
+        ("| a | b |\n| - | - |\n| 1 | \\^ |\n| ^ | 2 |\n", []),
+
+        // `^` below the middle of a column span.
+        ("| a | b | c |\n| - | - | - |\n| big || 3 |\n| 1 | ^ | 3 |\n", [(4, .rowSpanInsideColumnSpan(column: 2))]),
+        (
+            "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ || 3 |\n| 1 | ^ | 3 |\n",
+            [(5, .rowSpanInsideColumnSpan(column: 2))]
+        ),
+        ("| a | b | c |\n| - | - | - |\n| big || 3 |\n| 1 | \\^ | 3 |\n", []),
+
+        // `^` spanning a different number of columns than the cell above.
+        (
+            "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ | 2 | 3 |\n",
+            [(4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
+        ),
+        (
+            "| a | b | c |\n| - | - | - |\n| 1 | 2 | 3 |\n| ^ || 3 |\n",
+            [(4, .rowSpanWidth(column: 1, width: 2, extendedWidth: 1))]
+        ),
+        (
+            "| a | b | c |\n| - | - | - |\n| 1 | big || \n| 1 | ^ | 3 |\n",
+            [(4, .rowSpanWidth(column: 2, width: 1, extendedWidth: 2))]
+        ),
+        // Chained `^` and a `^` below a narrower `^`.
+        ("| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ || 3 |\n| ^ || 3 |\n", []),
+        (
+            "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ || 3 |\n| ^ | 2 | 3 |\n",
+            [(5, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
+        ),
+        ("| a | b |\n| - | - |\n| 1 | 2 |\n| ^ | ^ |\n", []),
+        // A `^` below a `^` is checked against the cell that both extend.
+        (
+            "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ | 2 | 3 |\n| ^ | 2 | 3 |\n",
+            [
+                (4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2)),
+                (5, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2)),
+            ]
+        ),
+        (
+            "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ | 2 | 3 |\n| ^ || 3 |\n",
+            [(4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
+        ),
+        (
+            "| a | b | c |\n| - | - | - |\n| 1 | 2 | 3 |\n| ^ || 3 |\n| ^ | 2 | 3 |\n",
+            [(4, .rowSpanWidth(column: 1, width: 2, extendedWidth: 1))]
+        ),
+        (
+            "| a | b | c |\n| - | - | - |\n| big || 3 |\n| 1 | ^ | 3 |\n| 1 | ^ | 3 |\n",
+            [(4, .rowSpanInsideColumnSpan(column: 2)), (5, .rowSpanInsideColumnSpan(column: 2))]
+        ),
+        // A `^` below a `^` of the first body row is part of the span already reported.
+        ("| a | b |\n| - | - |\n| 1 | ^ |\n| 1 | ^ |\n", [(3, .rowSpanInFirstBodyRow(column: 2))]),
+        // Spans over three columns.
+        (
+            "| a | b | c | d |\n| - | - | - | - |\n| big ||| 4 |\n| ^ || 4 |\n",
+            [(4, .bodyCellCount(header: 4, cells: 3)), (4, .rowSpanWidth(column: 1, width: 2, extendedWidth: 3))]
+        ),
+        ("| a | b | c | d |\n| - | - | - | - |\n| big ||| 4 |\n| ^ ||| 4 |\n", []),
+        (
+            "| a | b | c | d |\n| - | - | - | - |\n| big ||| 4 |\n| 1 | 2 | ^ | 4 |\n",
+            [(4, .rowSpanInsideColumnSpan(column: 3))]
+        ),
+        // Cells beyond the header's width are not in the table, so a `^` there spans nothing.
+        ("| a | b |\n| - | - |\n| 1 | 2 | ^ |\n", [(3, .bodyCellCount(header: 2, cells: 3))]),
+        // A `^` below a shorter row.
+        ("| a | b |\n| - | - |\n| 1 |\n| 1 | ^ |\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
+        // A column span beyond the header's width still widens the cell, as swift-markdown's colspan shows.
+        (
+            "| a | b |\n| - | - |\n| 1 | 2 ||\n| 1 | ^ |\n",
+            [(3, .bodyCellCount(header: 2, cells: 3)), (4, .rowSpanWidth(column: 2, width: 1, extendedWidth: 2))]
+        ),
+        ("| a | b | c |\n| - | - | - |\n| \\^ || 3 |\n| 1 | 2 | 3 |\n", []),
+
+        // A table with paragraph text right above it, and one in a block directive: lines count from the document.
+        (
+            "one\ntwo\n| a | |\n| - | - |\n| 1 |\n",
+            [(3, .emptyHeaderCell(column: 2)), (5, .bodyCellCount(header: 2, cells: 1))]
+        ),
+        ("@A {\n  intro\n  | a | b |\n  | - | - |\n  | 1 | ^ |\n}\n", [(5, .rowSpanInFirstBodyRow(column: 2))]),
+        // Several errors on one line keep their order, and errors from tables and paragraphs come in line order.
+        (
+            "| a | b |\n| - |\n\n|| ^ |\n| - | - |\n| ^ | 2 | 3 |\n",
+            [
+                (1, .headerDelimiterCellCount(header: 2, delimiter: 1)),
+                (4, .columnSpanInFirstColumn),
+                (4, .rowSpanInHeader(column: 2)),
+                (6, .bodyCellCount(header: 2, cells: 3)),
+                (6, .rowSpanInFirstBodyRow(column: 1)),
+            ]
+        ),
+    ]
+
+    /// Documents with no error.
+    static let correct = [
+        "",
+        "no table\n",
+        "| a | b |\n| :- | -: |\n| 1 | 2 |\n",
+        "| a | b |\n|---|---|\n",
+        "| 項目 | 説明 | 備考 |\n| --- | --- | --- |\n| big || small |\n| ^ || 日本語 |\n",
+        // Empty body cells are left alone.
+        "| a | b |\n| - | - |\n| 1 | |\n",
+        // Pipes in paragraphs without a delimiter row.
+        "a | b\nc | d | e\n",
+        "| a | b |\n| c |\n",
+        "text\n| a | b |\n| -x- |\n",
+        // A delimiter row without a pipe makes a heading, or is not taken for a mistake.
+        "| a | b |\n---\n",
+        "| a | b |\n:-:\n",
+        // swift-cmark does not take a line indented as code for a delimiter row.
+        "| a | b |\n    | - |\n",
+        " | a | b |\n    | - |\n",
+        "   | a | b |\n   \t| - |\n",
+        "@A {\n  | a | b |\n      | - |\n}\n",
+        // Code blocks and HTML are not paragraphs.
+        "```\n| a | b |\n| - |\n```\n",
+        "<!--\n| a | b |\n| - |\n-->\n",
+        // Block quotes and lists are not checked yet.
+        "> | a | b |\n> | - |\n",
+        "- item\n\n  | a | b |\n  | - |\n  | 1 |\n",
+    ]
+
+    @Test(arguments: documents)
+    func findsErrors(source: String, errors: [(line: Int, problem: Problem)]) {
+        let diagnostics = DocCTableFormat.check(source)
+        #expect(diagnostics.map(\.line) == errors.map(\.line))
+        #expect(diagnostics.map(\.problem) == errors.map(\.problem))
+        #expect(diagnostics.allSatisfy { $0.severity == .error })
+    }
+
+    @Test(arguments: correct)
+    func findsNoErrorInCorrectTables(source: String) {
+        #expect(DocCTableFormat.check(source) == [])
+    }
+
+    /// swift-markdown makes no table of the lines that `check` reports as a header and delimiter row that disagree.
+    @Test(arguments: documents)
+    func reportsOnlyLinesThatAreNotTables(source: String, errors: [(line: Int, problem: Problem)]) {
+        let document = Document(parsing: source, options: .parseBlockDirectives)
+        func tables(in markup: any Markup) -> [Markdown.Table] {
+            (markup as? Markdown.Table).map { [$0] } ?? markup.children.flatMap { tables(in: $0) }
+        }
+        let lines = tables(in: document).compactMap(\.range).map { $0.lowerBound.line...$0.upperBound.line }
+        for error in errors {
+            guard case .headerDelimiterCellCount = error.problem else { continue }
+            #expect(!lines.contains { $0.contains(error.line) || $0.contains(error.line + 1) })
+        }
+    }
+
+    @Test(arguments: [
+        (
+            Problem.headerDelimiterCellCount(header: 1, delimiter: 2),
+            "The header row has 1 cell but the delimiter row has 2, so this is not a table."
+        ),
+        (
+            .headerDelimiterCellCount(header: 2, delimiter: 1),
+            "The header row has 2 cells but the delimiter row has 1, so this is not a table."
+        ),
+        (.emptyHeaderCell(column: 2), "Header cell 2 is empty."),
+        (.rowSpanInHeader(column: 1), "Header cell 1 is `^`, which has nothing above it to span."),
+        (.bodyCellCount(header: 2, cells: 1), "This row has 1 cell but the header has 2."),
+        (.bodyCellCount(header: 1, cells: 3), "This row has 3 cells but the header has 1."),
+        (.columnSpanInFirstColumn, "`||` at the start of a row does not span; DocC drops the cell."),
+        (.rowSpanInFirstBodyRow(column: 2), "Cell 2 of the first body row is `^`, which would span into the header."),
+        (.rowSpanInsideColumnSpan(column: 2), "Cell 2 is `^` below the middle of a column span."),
+        (
+            .rowSpanWidth(column: 1, width: 1, extendedWidth: 2),
+            "Cell 1 is `^` spanning 1 column below a cell spanning 2."
+        ),
+        (
+            .rowSpanWidth(column: 1, width: 2, extendedWidth: 1),
+            "Cell 1 is `^` spanning 2 columns below a cell spanning 1."
+        ),
+    ])
+    func describesProblems(problem: Problem, message: String) {
+        #expect(DocCTableFormat.Diagnostic(line: 1, severity: .error, problem: problem).message == message)
+    }
+
+    /// Lines, each with whether swift-cmark's `table_start` scanner takes it for a delimiter row.
+    static let delimiterRows = [
+        ("| - |", true), ("|-|", true), ("-|-", true), ("|:-:|--:|:--|", true), ("| --- | --- |  ", true),
+        ("-- | -", true), ("|-", true), ("-|", true), ("|\t-\t|", true), ("---", true),
+        ("", false), ("|", false), ("||", false), ("| - || - |", false), ("| : |", false), ("| -:- |", false),
+        ("| - | x |", false), ("| -- - |", false), ("| - |  |", false), ("::-", false),
+    ]
+
+    @Test(arguments: delimiterRows)
+    func recognizesDelimiterRows(line: String, expected: Bool) {
+        #expect(DocCTableFormat.isDelimiterRow(line[...]) == expected)
+    }
+
+    /// Below a header with as many cells, swift-markdown makes a table of a line with a pipe if `isDelimiterRow` takes
+    /// it for a delimiter row.
+    @Test(arguments: delimiterRows.map(\.0).filter { $0.contains("|") })
+    func agreesWithSwiftMarkdown(line: String) {
+        let count = max(DocCTableFormat.cells(of: line[...]).count, 1)
+        let header = "|" + String(repeating: " h |", count: count)
+        let document = Document(parsing: header + "\n" + line + "\n")
+        #expect((document.child(at: 0) is Markdown.Table) == DocCTableFormat.isDelimiterRow(line[...]))
+    }
+}

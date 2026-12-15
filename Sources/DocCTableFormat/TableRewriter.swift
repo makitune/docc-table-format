@@ -12,6 +12,8 @@ extension DocCTableFormat {
         /// With paragraph text right above it, its range starts at that paragraph and the columns of its header cells
         /// are wrong (observed in swift-markdown 0.9.0).
         var lines: [Substring]
+        /// The 1-based number of the header line in the document.
+        var firstLine: Int
     }
 
     /// Rewrites the tables of `source` and leaves every other byte as it was.
@@ -28,8 +30,9 @@ extension DocCTableFormat {
         var result = ""
         var copied = source.startIndex
         for table in tables(in: document) {
-            let contents = lineNumbers(of: table).map { withoutIndentation(lines[$0 - 1]) }
-            let replacements = transform(SourceTable(table: table, lines: contents))
+            let numbers = lineNumbers(of: table)
+            let contents = numbers.map { withoutIndentation(lines[$0 - 1]) }
+            let replacements = transform(SourceTable(table: table, lines: contents, firstLine: numbers.lowerBound))
             precondition(
                 replacements.count == contents.count && !replacements.joined().contains(where: \.isNewline),
                 "a table must keep its number of lines")
