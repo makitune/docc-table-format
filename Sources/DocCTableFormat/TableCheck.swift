@@ -17,7 +17,7 @@ extension DocCTableFormat {
             .map(\.element)
     }
 
-    /// Checks the header, the number of cells in each body row and the cell spans.
+    /// Checks the header, the number of cells in each body row, empty body cells and the cell spans.
     private static func check(_ table: SourceTable) -> [Diagnostic] {
         // The parsed table drops and adds cells to fit the header, so count the cells of the source lines.
         let rows = table.lines.map { cells(of: $0) }
@@ -38,18 +38,14 @@ extension DocCTableFormat {
             }
         }
 
-        // `| |` is an empty cell, which may have been meant as a column span by someone who writes spans elsewhere in
-        // the table; in a table without spans it is taken as meant.
-        let usesSpans = rows.joined().contains { $0.isColumnSpan || $0.content == "^" }
-
         // Rows 0 and 1 are the header and the delimiter row, which the parser checked against each other.
         for row in rows.indices.dropFirst(2) {
             let cells = rows[row]
             if cells.count != header.count {
                 report(row: row, .bodyCellCount(header: header.count, cells: cells.count))
             }
-            if cells.first?.isColumnSpan == true {
-                report(row: row, .columnSpanInFirstColumn)
+            if let first = cells.first, first.content.isEmpty {
+                report(row: row, first.isColumnSpan ? .columnSpanInFirstColumn : .emptyCellInFirstColumn)
             }
             // swift-cmark leaves the cells beyond the header's width out of the table, so they span nothing.
             for (index, cell) in cells.enumerated().prefix(header.count) where cell.content == "^" {
@@ -76,18 +72,11 @@ extension DocCTableFormat {
                             extendedWidth: span(of: above, at: index)))
                 }
             }
-            if usesSpans {
-                // Empty cells that run on from a `^` are left alone: if the cell that it extends is wider, the widths
-                // are reported above, and otherwise a `||` there would be the mistake.
-                var followsRowSpan = false
-                for (index, cell) in cells.enumerated().prefix(header.count) where !cell.isColumnSpan {
-                    if !cell.content.isEmpty {
-                        followsRowSpan = cell.content == "^"
-                    } else if index > 0 && !followsRowSpan {
-                        // A first cell has no cell on its left to span.
-                        report(row: row, .emptyCellInSpannedTable(column: index + 1), severity: .warning)
-                    }
-                }
+            // `| |` looks like `||` but is not part of the cell on its left, so it may be a mistake with or without
+            // spans in the table.
+            for (index, cell) in cells.enumerated().prefix(header.count).dropFirst()
+            where cell.content.isEmpty && !cell.isColumnSpan {
+                report(row: row, .emptyBodyCell(column: index + 1), severity: .warning)
             }
         }
         return diagnostics

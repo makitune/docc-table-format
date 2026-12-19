@@ -27,8 +27,13 @@ extension DocCTableFormat {
             ///
             /// The cell that it extends is the first one above it that is not `^`.
             case rowSpanWidth(column: Int, width: Int, extendedWidth: Int)
-            /// A body cell holds only white space in a table with cell spans, so it may have been meant as `||`.
-            case emptyCellInSpannedTable(column: Int)
+            /// The first cell of a body row is empty.
+            case emptyCellInFirstColumn
+            /// A body cell after the first one is empty.
+            ///
+            /// It is not part of the cell on its left, but may have been meant as `||`.
+            /// An empty first cell is ``emptyCellInFirstColumn`` instead.
+            case emptyBodyCell(column: Int)
         }
 
         /// The 1-based number of the line in the document.
@@ -60,8 +65,10 @@ extension DocCTableFormat {
                 "Cell \(column) is `^` below the middle of a column span."
             case .rowSpanWidth(let column, let width, let extendedWidth):
                 "Cell \(column) is `^` spanning \(count(width, "column")) below a cell spanning \(extendedWidth)."
-            case .emptyCellInSpannedTable(let column):
-                "Cell \(column) is empty; if it was meant to span the cell on its left, write `||` without a space."
+            case .emptyCellInFirstColumn:
+                "The first cell of this row is empty."
+            case .emptyBodyCell(let column):
+                "Cell \(column) is empty and not part of the cell on its left; only `||` without a space is a column span."
             }
         }
 
