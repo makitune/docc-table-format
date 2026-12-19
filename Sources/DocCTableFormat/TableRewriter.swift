@@ -12,6 +12,8 @@ extension DocCTableFormat {
         /// With paragraph text right above it, its range starts at that paragraph and the columns of its header cells
         /// are wrong (observed in swift-markdown 0.9.0).
         var lines: [Substring]
+        /// The 1-based number of the header line in the document.
+        var firstLine: Int
     }
 
     /// Rewrites the tables of `source` and leaves every other byte as it was.
@@ -23,17 +25,14 @@ extension DocCTableFormat {
     static func rewriteTables(in source: String, _ transform: (SourceTable) -> [String]) -> String {
         // Cell spans are always on in swift-markdown, so they need no option.
         let document = Document(parsing: source, options: .parseBlockDirectives)
-        // Split as swift-markdown does when it parses block directives, so that line numbers agree.
-        let lines = source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        let lines = sourceLines(of: source)
 
         var result = ""
         var copied = source.startIndex
         for table in tables(in: document) {
-            // Drop scalars, not characters: a combining mark right after the indentation joins it in one `Character`.
-            let contents = lineNumbers(of: table).map { number in
-                lines[number - 1].unicodeScalars.drop { $0 == " " || $0 == "\t" || $0 == "\u{FEFF}" }
-            }
-            let replacements = transform(SourceTable(table: table, lines: contents.map { Substring($0) }))
+            let numbers = lineNumbers(of: table)
+            let contents = numbers.map { withoutIndentation(lines[$0 - 1]) }
+            let replacements = transform(SourceTable(table: table, lines: contents, firstLine: numbers.lowerBound))
             precondition(
                 replacements.count == contents.count && !replacements.joined().contains(where: \.isNewline),
                 "a table must keep its number of lines")
@@ -45,6 +44,17 @@ extension DocCTableFormat {
         }
         result += source[copied...]
         return result
+    }
+
+    /// The lines of `source`, split as swift-markdown does when it parses block directives, so that line numbers agree.
+    static func sourceLines(of source: String) -> [Substring] {
+        source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+    }
+
+    /// The line without its indentation or byte order mark.
+    static func withoutIndentation(_ line: Substring) -> Substring {
+        // Drop scalars, not characters: a combining mark right after the indentation joins it in one `Character`.
+        Substring(line.unicodeScalars.drop { $0 == " " || $0 == "\t" || $0 == "\u{FEFF}" })
     }
 
     private static func tables(in markup: any Markup) -> [Markdown.Table] {
