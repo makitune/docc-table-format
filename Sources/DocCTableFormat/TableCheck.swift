@@ -6,10 +6,13 @@ extension DocCTableFormat {
     /// Tables and paragraphs in block quotes and lists are not checked yet.
     public static func check(_ source: String) -> [Diagnostic] {
         var diagnostics: [Diagnostic] = []
+        var tables: [SourceTable] = []
         _ = rewriteTables(in: source) { table in
             diagnostics += check(table)
+            tables.append(table)
             return table.lines.map { String($0) }
         }
+        diagnostics += checkLines(below: tables, in: source)
         diagnostics += checkParagraphs(in: source)
         // Sort by line and keep the order of the diagnostics on one line.
         return diagnostics.enumerated()
@@ -86,6 +89,33 @@ extension DocCTableFormat {
     /// The number of columns that the cell at `index` covers: itself and the column spans right after it.
     private static func span(of cells: [SourceCell], at index: Int) -> Int {
         1 + cells[(index + 1)...].prefix(while: \.isColumnSpan).count
+    }
+
+    /// Finds the lines with only `|` below the delimiter row of a table.
+    ///
+    /// swift-cmark ends the table at such a line, so it and the rows after it are only in the source lines.
+    private static func checkLines(below tables: [SourceTable], in source: String) -> [Diagnostic] {
+        let lines = sourceLines(of: source).map(withoutIndentation)
+        let headerLines = Set(tables.map(\.firstLine))
+        // A line that swift-cmark splits into no cells, unlike a blank line, has a pipe.
+        func isPipeOnly(_ line: Substring) -> Bool {
+            line.contains("|") && cells(of: line).isEmpty
+        }
+
+        var diagnostics: [Diagnostic] = []
+        for table in tables {
+            // The index of a line is its number minus one.
+            var index = table.firstLine - 1 + table.lines.count
+            guard index < lines.count, isPipeOnly(lines[index]) else { continue }
+            // The rows below were meant for the table too, up to a line without a pipe or the next table.
+            while index < lines.count, lines[index].contains("|"), !headerLines.contains(index + 1) {
+                if isPipeOnly(lines[index]) {
+                    diagnostics.append(Diagnostic(line: index + 1, severity: .error, problem: .pipeOnlyLine))
+                }
+                index += 1
+            }
+        }
+        return diagnostics
     }
 
     /// Finds the paragraphs that were meant to be tables but whose header and delimiter rows have different numbers

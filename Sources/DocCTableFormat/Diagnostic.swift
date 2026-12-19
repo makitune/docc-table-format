@@ -11,6 +11,10 @@ extension DocCTableFormat {
             /// The header row and the delimiter row below it have different numbers of cells,
             /// so the lines are a paragraph and not a table.
             case headerDelimiterCellCount(header: Int, delimiter: Int)
+            /// A line below a table's delimiter row has only `|`.
+            ///
+            /// swift-cmark ends the table there, so neither that line nor the rows after it are part of the table.
+            case pipeOnlyLine
             /// A header cell is empty.
             ///
             /// A `||` at the start of the header counts as an empty first cell.
@@ -54,6 +58,8 @@ extension DocCTableFormat {
             switch problem {
             case .headerDelimiterCellCount(let header, let delimiter):
                 "The header row has \(count(header, "cell")) but the delimiter row has \(delimiter), so this is not a table."
+            case .pipeOnlyLine:
+                "A line with only `|` is not a row: it ends the table, so it and the lines below it are not part of it."
             case .emptyHeaderCell(let column):
                 "Header cell \(column) is empty."
             case .rowSpanInHeader(let column):

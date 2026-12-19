@@ -44,6 +44,28 @@ import Testing
             [(4, .headerDelimiterCellCount(header: 2, delimiter: 1))]
         ),
 
+        // A line with only `|` ends the table, in the middle of the body or after it.
+        ("| a | b |\n| - | - |\n| 1 | 2 |\n|\n| 3 | 4 |\n", [(4, .pipeOnlyLine)]),
+        ("| a | b |\n| - | - |\n| 1 | 2 |\n|\n", [(4, .pipeOnlyLine)]),
+        ("| a | b |\n| - | - |\n| 1 | 2 |\n|", [(4, .pipeOnlyLine)]),
+        // Right below the delimiter row.
+        ("| a |\n| - |\n|\n| 1 |\n", [(3, .pipeOnlyLine)]),
+        // With white space, indented as code, after a byte order mark and CRLF, and in a block directive.
+        ("| a |\n| - |\n| 1 |\n| \t \n", [(4, .pipeOnlyLine)]),
+        ("| a |\n| - |\n| 1 |\n     |\n", [(4, .pipeOnlyLine)]),
+        ("\u{FEFF}| a |\r\n| - |\r\n|\r\n", [(3, .pipeOnlyLine)]),
+        ("@A {\n  | a |\n  | - |\n  | 1 |\n  |\n}\n", [(5, .pipeOnlyLine)]),
+        // Each one among the rows below the table, which are no longer part of it.
+        (
+            "| a | b |\n| - | - |\n| 1 | 2 |\n|\n| 3 | 4 |\n|\n|\n5 | 6\n|\n",
+            [(4, .pipeOnlyLine), (6, .pipeOnlyLine), (7, .pipeOnlyLine), (9, .pipeOnlyLine)]
+        ),
+        // Once, also when the rows below make another table.
+        (
+            "| a |\n| - |\n|\n| b |\n| - |\n| 1 |\n|\n",
+            [(3, .pipeOnlyLine), (7, .pipeOnlyLine)]
+        ),
+
         // In an indented table, a row on a line shorter than the indentation has no source range.
         ("  | a | b |\n  | - | - |\n1\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
         (
@@ -54,6 +76,7 @@ import Testing
             "@A {\n    | a | b |\n    | - | - |\n  1\n}\n",
             [(4, .bodyCellCount(header: 2, cells: 1))]
         ),
+        ("  | a |\n  | - |\n1\n|\n", [(4, .pipeOnlyLine)]),
 
         // Empty header cells, except those that a column span covers.
         ("| a | |\n| - | - |\n", [(1, .emptyHeaderCell(column: 2))]),
@@ -185,6 +208,14 @@ import Testing
         "| a | b |\n| :- | -: |\n| 1 | 2 |\n",
         "| a | b |\n|---|---|\n",
         "| 項目 | 説明 | 備考 |\n| --- | --- | --- |\n| big || small |\n| ^ || 日本語 |\n",
+        // A line with only `|` that does not end a table.
+        "|\n",
+        "text\n\n|\n",
+        "| a |\n| - |\n| 1 |\n\n|\n",
+        "```\n| a |\n| - |\n|\n```\n",
+        "| a |\n| - |\n```\n|\n```\n",
+        // Block quotes and lists are not checked yet.
+        "> | a |\n> | - |\n> |\n",
         // Pipes in paragraphs without a delimiter row.
         "a | b\nc | d | e\n",
         "| a | b |\n| c |\n",
@@ -359,7 +390,8 @@ import Testing
         #expect(DocCTableFormat.check(source) == [])
     }
 
-    /// swift-markdown makes no table of the lines that `check` reports as a header and delimiter row that disagree.
+    /// swift-markdown makes no table of the lines that `check` reports as a header and delimiter row that disagree,
+    /// or as a line that ends a table.
     @Test(arguments: documents)
     func reportsOnlyLinesThatAreNotTables(source: String, errors: [(line: Int, problem: Problem)]) {
         let document = Document(parsing: source, options: .parseBlockDirectives)
@@ -368,8 +400,16 @@ import Testing
         }
         let lines = tables(in: document).compactMap(\.range).map { $0.lowerBound.line...$0.upperBound.line }
         for error in errors {
-            guard case .headerDelimiterCellCount = error.problem else { continue }
-            #expect(!lines.contains { $0.contains(error.line) || $0.contains(error.line + 1) })
+            switch error.problem {
+            case .headerDelimiterCellCount:
+                #expect(!lines.contains { $0.contains(error.line) || $0.contains(error.line + 1) })
+            case .pipeOnlyLine:
+                // The range of a table may start at the paragraph right above it, so only the lines after its start
+                // are rows.
+                #expect(!lines.contains { $0.dropFirst().contains(error.line) })
+            default:
+                break
+            }
         }
     }
 
@@ -384,6 +424,10 @@ import Testing
         ),
         (.emptyHeaderCell(column: 2), "Header cell 2 is empty."),
         (.rowSpanInHeader(column: 1), "Header cell 1 is `^`, which has nothing above it to span."),
+        (
+            .pipeOnlyLine,
+            "A line with only `|` is not a row: it ends the table, so it and the lines below it are not part of it."
+        ),
         (.emptyCellInFirstColumn, "The first cell of this row is empty."),
         (.bodyCellCount(header: 2, cells: 1), "This row has 1 cell but the header has 2."),
         (.bodyCellCount(header: 1, cells: 3), "This row has 3 cells but the header has 1."),
