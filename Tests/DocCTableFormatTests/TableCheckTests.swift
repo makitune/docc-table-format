@@ -66,6 +66,13 @@ import Testing
             [(3, .pipeOnlyLine), (7, .pipeOnlyLine)]
         ),
 
+        // Cells with only full width spaces are empty, in the header and in the first column of the body.
+        ("| a | \u{3000} |\n| - | - |\n", [(1, .emptyHeaderCell(column: 2))]),
+        ("| \u{3000} | b |\n| - | - |\n", [(1, .emptyHeaderCell(column: 1))]),
+        ("| a | b |\n| - | - |\n| \u{3000} | 2 |\n", [(3, .columnSpanInFirstColumn)]),
+        ("| a | b |\n| - | - |\n|   | 2 |\n", [(3, .columnSpanInFirstColumn)]),
+        ("| a | b |\n| - | - |\n| \u{3000} \u{3000} | 2 |\n", [(3, .columnSpanInFirstColumn)]),
+
         // In an indented table, a row on a line shorter than the indentation has no source range.
         ("  | a | b |\n  | - | - |\n1\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
         (
@@ -208,6 +215,10 @@ import Testing
         "| a | b |\n| :- | -: |\n| 1 | 2 |\n",
         "| a | b |\n|---|---|\n",
         "| 項目 | 説明 | 備考 |\n| --- | --- | --- |\n| big || small |\n| ^ || 日本語 |\n",
+        // Cells that look blank in DocC but are written on purpose, and full width spaces around text.
+        "| a | b |\n| - | - |\n| - | &nbsp; |\n",
+        "| a | b |\n| - | - |\n| \u{3000}1 | 2\u{3000} |\n",
+        "| \u{3000}a | - |\n| - | - |\n| &nbsp; | - |\n",
         // A line with only `|` that does not end a table.
         "|\n",
         "text\n\n|\n",
@@ -281,41 +292,70 @@ import Testing
             "| a | b | c |\n| - | - | - |\n| 1 | ||\n",
             [.init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2))]
         ),
-        // After a `^`, where `||` is right only if the cell above spans as many columns.
+        // For a `^`, an empty cell counts as `||`, so the width of the span has to match with it.
         (
             "| a | b |\n| - | - |\n| 1 | 2 |\n| ^ | |\n",
-            [.init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 2))]
+            [
+                .init(line: 4, severity: .error, problem: .rowSpanWidth(column: 1, width: 2, extendedWidth: 1)),
+                .init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 2)),
+            ]
         ),
         (
             "| a | b | c |\n| - | - | - |\n| 1 || 3 |\n| ^ || |\n",
-            [.init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 3))]
+            [
+                .init(line: 4, severity: .error, problem: .rowSpanWidth(column: 1, width: 3, extendedWidth: 2)),
+                .init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 3)),
+            ]
         ),
         (
             "| a | b | c |\n| - | - | - |\n| 1 || 3 |\n| ^ | | 4 |\n",
+            [.init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 2))]
+        ),
+        (
+            "| a | b |\n| - | - |\n| 1 | |\n| ^ | 2 |\n",
             [
+                .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2)),
                 .init(line: 4, severity: .error, problem: .rowSpanWidth(column: 1, width: 1, extendedWidth: 2)),
-                .init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 2)),
+            ]
+        ),
+        (
+            "| a | b |\n| - | - |\n| 1 | |\n| 1 | ^ |\n",
+            [
+                .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2)),
+                .init(line: 4, severity: .error, problem: .rowSpanInsideColumnSpan(column: 2)),
+            ]
+        ),
+        (
+            "| a | b |\n| - | - |\n| 1 ||\n| ^ | |\n",
+            [.init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 2))]
+        ),
+        // A cell with only full width spaces is empty too.
+        (
+            "| a | b |\n| - | - |\n| 1 | \u{3000} |\n| ^ | 2 |\n",
+            [
+                .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2)),
+                .init(line: 4, severity: .error, problem: .rowSpanWidth(column: 1, width: 1, extendedWidth: 2)),
             ]
         ),
         // An empty first cell is an error, also when it spans columns.
         (
             "| a | b |\n| - | - |\n| | 2 |\n",
-            [.init(line: 3, severity: .error, problem: .emptyCellInFirstColumn)]
+            [.init(line: 3, severity: .error, problem: .columnSpanInFirstColumn)]
         ),
         (
             "| a | b | c |\n| - | - | - |\n| || 3 |\n",
-            [.init(line: 3, severity: .error, problem: .emptyCellInFirstColumn)]
+            [.init(line: 3, severity: .error, problem: .columnSpanInFirstColumn)]
         ),
         (
             "| a | b |\n| - | - |\n| | |\n",
             [
-                .init(line: 3, severity: .error, problem: .emptyCellInFirstColumn),
+                .init(line: 3, severity: .error, problem: .columnSpanInFirstColumn),
                 .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2)),
             ]
         ),
         (
             "| a | b |\n| - | - |\n| 1 | 2 |\n| | ^ |\n",
-            [.init(line: 4, severity: .error, problem: .emptyCellInFirstColumn)]
+            [.init(line: 4, severity: .error, problem: .columnSpanInFirstColumn)]
         ),
         (
             "| a | b |\n| - | - |\n|| |\n",
@@ -335,13 +375,13 @@ import Testing
         // The only cell of a table and of a short row.
         (
             "| a |\n| - |\n| |\n",
-            [.init(line: 3, severity: .error, problem: .emptyCellInFirstColumn)]
+            [.init(line: 3, severity: .error, problem: .columnSpanInFirstColumn)]
         ),
         (
             "| a | b |\n| - | - |\n| |\n",
             [
                 .init(line: 3, severity: .error, problem: .bodyCellCount(header: 2, cells: 1)),
-                .init(line: 3, severity: .error, problem: .emptyCellInFirstColumn),
+                .init(line: 3, severity: .error, problem: .columnSpanInFirstColumn),
             ]
         ),
         // A warning on an earlier line comes before an error.
@@ -349,7 +389,7 @@ import Testing
             "| a | b |\n| - | - |\n| 1 | |\n| | 2 |\n",
             [
                 .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2)),
-                .init(line: 4, severity: .error, problem: .emptyCellInFirstColumn),
+                .init(line: 4, severity: .error, problem: .columnSpanInFirstColumn),
             ]
         ),
         // On one line, the errors come first.
@@ -357,7 +397,7 @@ import Testing
             "| a | b |\n| - | - |\n| | | 3 |\n",
             [
                 .init(line: 3, severity: .error, problem: .bodyCellCount(header: 2, cells: 3)),
-                .init(line: 3, severity: .error, problem: .emptyCellInFirstColumn),
+                .init(line: 3, severity: .error, problem: .columnSpanInFirstColumn),
                 .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2)),
             ]
         ),
@@ -428,10 +468,12 @@ import Testing
             .pipeOnlyLine,
             "A line with only `|` is not a row: it ends the table, so it and the lines below it are not part of it."
         ),
-        (.emptyCellInFirstColumn, "The first cell of this row is empty."),
         (.bodyCellCount(header: 2, cells: 1), "This row has 1 cell but the header has 2."),
         (.bodyCellCount(header: 1, cells: 3), "This row has 3 cells but the header has 1."),
-        (.columnSpanInFirstColumn, "`||` at the start of a row does not span; DocC drops the cell."),
+        (
+            .columnSpanInFirstColumn,
+            "The first cell of this row is empty and has no cell on its left to join. Write something in it, such as `-`."
+        ),
         (.rowSpanInFirstBodyRow(column: 2), "Cell 2 of the first body row is `^`, which would span into the header."),
         (.rowSpanInsideColumnSpan(column: 2), "Cell 2 is `^` below the middle of a column span."),
         (
@@ -444,7 +486,8 @@ import Testing
         ),
         (
             .emptyBodyCell(column: 2),
-            "Cell 2 is empty and not part of the cell on its left; only `||` without a space is a column span."
+            "Cell 2 is empty. In a table without errors, formatting makes it `||`, which joins it to the cell on its left. "
+                + "To keep it apart, write `-` or `&nbsp;` in it."
         ),
     ])
     func describesProblems(problem: Problem, message: String) {
