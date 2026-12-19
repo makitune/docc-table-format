@@ -75,6 +75,7 @@ extension DocCTableFormat {
         }
         guard let first = rows.first?.range, let last = rows.last?.range else {
             // Skipping the table would let it pass a check unseen.
+            // `fatalError` keeps the message in a release build, which `preconditionFailure` drops.
             fatalError("a table has no source position")
         }
         return (first.lowerBound.line - 2)...last.lowerBound.line

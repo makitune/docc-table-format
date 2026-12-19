@@ -140,7 +140,7 @@ import Testing
         #expect(spans == [[[2, 2], [0, 1]], [[2, 0], [0, 1]]])
     }
 
-    // `.failure` is satisfied by any crash, so these also check that the expected precondition stops the process.
+    // `.failure` is satisfied by any crash, so these also check that the expected `fatalError` stops the process.
 
     private func expectStop(
         _ result: ExitTest.Result?,
