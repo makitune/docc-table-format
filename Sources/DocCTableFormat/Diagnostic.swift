@@ -12,12 +12,14 @@ extension DocCTableFormat {
             /// so the lines are a paragraph and not a table.
             case headerDelimiterCellCount(header: Int, delimiter: Int)
             /// A header cell is empty.
+            ///
+            /// A `||` at the start of the header counts as an empty first cell.
             case emptyHeaderCell(column: Int)
             /// A header cell is `^`, which has no cell above to span.
             case rowSpanInHeader(column: Int)
             /// A body row has a different number of cells than the header.
             case bodyCellCount(header: Int, cells: Int)
-            /// The row starts with `||`, which swift-cmark does not span: the cell disappears instead.
+            /// A body row starts with `||`, which swift-cmark does not span: the cell disappears instead.
             case columnSpanInFirstColumn
             /// A cell of the first body row is `^`, which would span into the header.
             case rowSpanInFirstBodyRow(column: Int)
@@ -26,6 +28,7 @@ extension DocCTableFormat {
             /// A `^` cell spans a different number of columns than the cell that it extends, so the spans overlap.
             ///
             /// The cell that it extends is the first one above it that is not `^`.
+            /// Only the columns within the header's width count.
             case rowSpanWidth(column: Int, width: Int, extendedWidth: Int)
             /// The first cell of a body row is empty.
             case emptyCellInFirstColumn

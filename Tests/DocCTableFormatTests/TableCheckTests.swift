@@ -49,6 +49,9 @@ import Testing
         ("|  | b |\n| - | - |\n", [(1, .emptyHeaderCell(column: 1))]),
         ("| a ||\n| - | - |\n", []),
         ("| a ||| b |\n| - | - | - | - |\n", []),
+        // `||` in the first column of the header leaves its first cell empty.
+        ("|| a |\n| - | - |\n", [(1, .emptyHeaderCell(column: 1))]),
+        ("||| a |\n| - | - | - |\n", [(1, .emptyHeaderCell(column: 1))]),
         // `^` in the header.
         ("| a | ^ |\n| - | - |\n", [(1, .rowSpanInHeader(column: 2))]),
         ("| a | \\^ |\n| - | - |\n", []),
@@ -62,8 +65,7 @@ import Testing
         ("| a | b | c |\n| - | - | - |\n| 1 || 3 |\n| ^ || 3 |\n| x \\| y | 2 | 3 |\n", []),
         ("| a | b |\n| - | - |\n| 1 \\| 2 |\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
 
-        // `||` in the first column.
-        ("|| a |\n| - | - |\n", [(1, .columnSpanInFirstColumn)]),
+        // `||` in the first column of the body.
         ("| a | b |\n| - | - |\n|| 2 |\n", [(3, .columnSpanInFirstColumn)]),
         ("| a | b |\n| - | - |\n| 1 ||\n", []),
 
@@ -131,14 +133,18 @@ import Testing
             "| a | b | c | d |\n| - | - | - | - |\n| big ||| 4 |\n| 1 | 2 | ^ | 4 |\n",
             [(4, .rowSpanInsideColumnSpan(column: 3))]
         ),
-        // Cells beyond the header's width are not in the table, so a `^` there spans nothing.
+        // Cells beyond the header's width are reported for their number only: a `^` there is no row span.
         ("| a | b |\n| - | - |\n| 1 | 2 | ^ |\n", [(3, .bodyCellCount(header: 2, cells: 3))]),
         // A `^` below a shorter row.
         ("| a | b |\n| - | - |\n| 1 |\n| 1 | ^ |\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
-        // A column span beyond the header's width still widens the cell, as swift-markdown's colspan shows.
+        // A `||` there does not widen the cell on its left, though swift-markdown counts it in the colspan.
+        ("| a | b |\n| - | - |\n| 1 | 2 ||\n| 1 | ^ |\n", [(3, .bodyCellCount(header: 2, cells: 3))]),
+        ("| a | b |\n| - | - |\n| 1 | 2 |\n| 1 | ^ ||\n", [(4, .bodyCellCount(header: 2, cells: 3))]),
+        ("| a | b |\n| - | - |\n| 1 |||\n| ^ ||\n", [(3, .bodyCellCount(header: 2, cells: 3))]),
+        // The part of the span within the header's width still counts.
         (
-            "| a | b |\n| - | - |\n| 1 | 2 ||\n| 1 | ^ |\n",
-            [(3, .bodyCellCount(header: 2, cells: 3)), (4, .rowSpanWidth(column: 2, width: 1, extendedWidth: 2))]
+            "| a | b |\n| - | - |\n| 1 |||\n| ^ | 2 |\n",
+            [(3, .bodyCellCount(header: 2, cells: 3)), (4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
         ),
         ("| a | b | c |\n| - | - | - |\n| \\^ || 3 |\n| 1 | 2 | 3 |\n", []),
 
@@ -153,7 +159,7 @@ import Testing
             "| a | b |\n| - |\n\n|| ^ |\n| - | - |\n| ^ | 2 | 3 |\n",
             [
                 (1, .headerDelimiterCellCount(header: 2, delimiter: 1)),
-                (4, .columnSpanInFirstColumn),
+                (4, .emptyHeaderCell(column: 1)),
                 (4, .rowSpanInHeader(column: 2)),
                 (6, .bodyCellCount(header: 2, cells: 3)),
                 (6, .rowSpanInFirstBodyRow(column: 1)),

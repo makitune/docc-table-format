@@ -20,20 +20,22 @@ extension DocCTableFormat {
     /// Checks the header, the number of cells in each body row, empty body cells and the cell spans.
     private static func check(_ table: SourceTable) -> [Diagnostic] {
         // The parsed table drops and adds cells to fit the header, so count the cells of the source lines.
-        let rows = table.lines.map { cells(of: $0) }
+        let sourceRows = table.lines.map { cells(of: $0) }
+        let header = sourceRows[0]
+        // The cells beyond the header's width are reported for their number only, so nothing else looks at them.
+        // A span is therefore cut at the header's width, unlike swift-markdown's colspan.
+        let rows = sourceRows.map { Array($0.prefix(header.count)) }
         var diagnostics: [Diagnostic] = []
         func report(row: Int, _ problem: Diagnostic.Problem, severity: Diagnostic.Severity = .error) {
             diagnostics.append(Diagnostic(line: table.firstLine + row, severity: severity, problem: problem))
         }
 
-        let header = rows[0]
         for (index, cell) in header.enumerated() {
-            if index == 0 && cell.isColumnSpan {
-                report(row: 0, .columnSpanInFirstColumn)
-            } else if cell.content == "^" {
+            if cell.content == "^" {
                 report(row: 0, .rowSpanInHeader(column: index + 1))
-            } else if cell.content.isEmpty && !cell.isColumnSpan {
-                // The cells that a column span covers are empty too, but they belong to the cell on their left.
+            } else if cell.content.isEmpty && (index == 0 || !cell.isColumnSpan) {
+                // The cells that a column span covers are empty too, but they belong to the cell on their left, which
+                // a first cell does not have.
                 report(row: 0, .emptyHeaderCell(column: index + 1))
             }
         }
@@ -41,14 +43,13 @@ extension DocCTableFormat {
         // Rows 0 and 1 are the header and the delimiter row, which the parser checked against each other.
         for row in rows.indices.dropFirst(2) {
             let cells = rows[row]
-            if cells.count != header.count {
-                report(row: row, .bodyCellCount(header: header.count, cells: cells.count))
+            if sourceRows[row].count != header.count {
+                report(row: row, .bodyCellCount(header: header.count, cells: sourceRows[row].count))
             }
             if let first = cells.first, first.content.isEmpty {
                 report(row: row, first.isColumnSpan ? .columnSpanInFirstColumn : .emptyCellInFirstColumn)
             }
-            // swift-cmark leaves the cells beyond the header's width out of the table, so they span nothing.
-            for (index, cell) in cells.enumerated().prefix(header.count) where cell.content == "^" {
+            for (index, cell) in cells.enumerated() where cell.content == "^" {
                 if row == 2 {
                     report(row: row, .rowSpanInFirstBodyRow(column: index + 1))
                     continue
@@ -74,7 +75,7 @@ extension DocCTableFormat {
             }
             // `| |` looks like `||` but is not part of the cell on its left, so it may be a mistake with or without
             // spans in the table.
-            for (index, cell) in cells.enumerated().prefix(header.count).dropFirst()
+            for (index, cell) in cells.enumerated().dropFirst()
             where cell.content.isEmpty && !cell.isColumnSpan {
                 report(row: row, .emptyBodyCell(column: index + 1), severity: .warning)
             }
