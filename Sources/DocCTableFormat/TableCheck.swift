@@ -6,10 +6,13 @@ extension DocCTableFormat {
     /// Tables and paragraphs in block quotes and lists are not checked yet.
     public static func check(_ source: String) -> [Diagnostic] {
         var diagnostics: [Diagnostic] = []
+        var tables: [SourceTable] = []
         _ = rewriteTables(in: source) { table in
             diagnostics += check(table)
+            tables.append(table)
             return table.lines.map { String($0) }
         }
+        diagnostics += checkLines(below: tables, in: source)
         diagnostics += checkParagraphs(in: source)
         // Sort by line and keep the order of the diagnostics on one line.
         return diagnostics.enumerated()
@@ -18,13 +21,15 @@ extension DocCTableFormat {
     }
 
     /// Checks the header, the number of cells in each body row, empty body cells and the cell spans.
-    private static func check(_ table: SourceTable) -> [Diagnostic] {
+    ///
+    /// The spans are checked with each empty body cell after the first one taken as `||`.
+    static func check(_ table: SourceTable) -> [Diagnostic] {
         // The parsed table drops and adds cells to fit the header, so count the cells of the source lines.
         let sourceRows = table.lines.map { cells(of: $0) }
         let header = sourceRows[0]
         // The cells beyond the header's width are reported for their number only, so nothing else looks at them.
         // A span is therefore cut at the header's width, unlike swift-markdown's colspan.
-        let rows = sourceRows.map { Array($0.prefix(header.count)) }
+        var rows = sourceRows.map { Array($0.prefix(header.count)) }
         var diagnostics: [Diagnostic] = []
         func report(row: Int, _ problem: Diagnostic.Problem, severity: Diagnostic.Severity = .error) {
             diagnostics.append(Diagnostic(line: table.firstLine + row, severity: severity, problem: problem))
@@ -33,10 +38,17 @@ extension DocCTableFormat {
         for (index, cell) in header.enumerated() {
             if cell.content == "^" {
                 report(row: 0, .rowSpanInHeader(column: index + 1))
-            } else if cell.content.isEmpty && (index == 0 || !cell.isColumnSpan) {
+            } else if cell.isBlank && (index == 0 || !cell.isColumnSpan) {
                 // The cells that a column span covers are empty too, but they belong to the cell on their left, which
                 // a first cell does not have.
                 report(row: 0, .emptyHeaderCell(column: index + 1))
+            }
+        }
+
+        // An empty body cell after the first one is likely meant as `||`, so the spans are checked as if it were one.
+        for row in rows.indices.dropFirst(2) {
+            for index in rows[row].indices.dropFirst() where rows[row][index].isBlank {
+                rows[row][index].isColumnSpan = true
             }
         }
 
@@ -46,8 +58,8 @@ extension DocCTableFormat {
             if sourceRows[row].count != header.count {
                 report(row: row, .bodyCellCount(header: header.count, cells: sourceRows[row].count))
             }
-            if let first = cells.first, first.content.isEmpty {
-                report(row: row, first.isColumnSpan ? .columnSpanInFirstColumn : .emptyCellInFirstColumn)
+            if let first = cells.first, first.isBlank {
+                report(row: row, .columnSpanInFirstColumn)
             }
             for (index, cell) in cells.enumerated() where cell.content == "^" {
                 if row == 2 {
@@ -75,8 +87,8 @@ extension DocCTableFormat {
             }
             // `| |` looks like `||` but is not part of the cell on its left, so it may be a mistake with or without
             // spans in the table.
-            for (index, cell) in cells.enumerated().dropFirst()
-            where cell.content.isEmpty && !cell.isColumnSpan {
+            for (index, cell) in sourceRows[row].prefix(header.count).enumerated().dropFirst()
+            where cell.isBlank && !cell.isColumnSpan {
                 report(row: row, .emptyBodyCell(column: index + 1), severity: .warning)
             }
         }
@@ -86,6 +98,33 @@ extension DocCTableFormat {
     /// The number of columns that the cell at `index` covers: itself and the column spans right after it.
     private static func span(of cells: [SourceCell], at index: Int) -> Int {
         1 + cells[(index + 1)...].prefix(while: \.isColumnSpan).count
+    }
+
+    /// Finds the lines with only `|` below the delimiter row of a table.
+    ///
+    /// swift-cmark ends the table at such a line, so it and the rows after it are only in the source lines.
+    private static func checkLines(below tables: [SourceTable], in source: String) -> [Diagnostic] {
+        let lines = sourceLines(of: source).map(withoutIndentation)
+        let headerLines = Set(tables.map(\.firstLine))
+        // A line that swift-cmark splits into no cells, unlike a blank line, has a pipe.
+        func isPipeOnly(_ line: Substring) -> Bool {
+            line.contains("|") && cells(of: line).isEmpty
+        }
+
+        var diagnostics: [Diagnostic] = []
+        for table in tables {
+            // The index of a line is its number minus one.
+            var index = table.firstLine - 1 + table.lines.count
+            guard index < lines.count, isPipeOnly(lines[index]) else { continue }
+            // The rows below were meant for the table too, up to a line without a pipe or the next table.
+            while index < lines.count, lines[index].contains("|"), !headerLines.contains(index + 1) {
+                if isPipeOnly(lines[index]) {
+                    diagnostics.append(Diagnostic(line: index + 1, severity: .error, problem: .pipeOnlyLine))
+                }
+                index += 1
+            }
+        }
+        return diagnostics
     }
 
     /// Finds the paragraphs that were meant to be tables but whose header and delimiter rows have different numbers

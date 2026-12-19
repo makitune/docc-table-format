@@ -11,6 +11,13 @@ extension DocCTableFormat {
         /// swift-cmark does not span a first cell, which then disappears from the output.
         /// `| |` holds an empty cell, not a span.
         var isColumnSpan: Bool
+
+        /// Whether the cell is empty or holds only white space, full width spaces (U+3000) included.
+        ///
+        /// `content` keeps the full width spaces, as swift-cmark does, but they are as hard to see as other spaces.
+        var isBlank: Bool {
+            content.unicodeScalars.allSatisfy { $0 == "\u{3000}" || $0.isASCII && isSpace(UInt8($0.value)) }
+        }
     }
 
     /// Splits a table line into its cells, as swift-cmark does, for a check to count them and a rewrite to keep them.

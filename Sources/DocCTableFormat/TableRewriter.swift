@@ -67,17 +67,14 @@ extension DocCTableFormat {
 
     /// The 1-based numbers of the lines from the header to the last row.
     static func lineNumbers(of table: Markdown.Table) -> ClosedRange<Int> {
-        // With paragraph text right above, `table.range` starts at that paragraph, so count from the delimiter row:
-        // it is just above the first body row, or ends the table when there is none.
-        let rows = Array(table.body.rows)
-        if rows.isEmpty, let delimiter = table.range?.upperBound.line {
-            return (delimiter - 1)...delimiter
-        }
-        guard let first = rows.first?.range, let last = rows.last?.range else {
+        // Count from the end of the table, which has a line for each body row below the header and delimiter rows.
+        // With paragraph text right above, `table.range` starts at that paragraph, and in an indented table, a row on a
+        // line shorter than the indentation has no range.
+        guard let last = table.range?.upperBound.line else {
             // Skipping the table would let it pass a check unseen.
             // `fatalError` keeps the message in a release build, which `preconditionFailure` drops.
             fatalError("a table has no source position")
         }
-        return (first.lowerBound.line - 2)...last.lowerBound.line
+        return (last - table.body.childCount - 1)...last
     }
 }
