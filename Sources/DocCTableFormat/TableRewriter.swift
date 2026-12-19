@@ -33,9 +33,10 @@ extension DocCTableFormat {
             let numbers = lineNumbers(of: table)
             let contents = numbers.map { withoutIndentation(lines[$0 - 1]) }
             let replacements = transform(SourceTable(table: table, lines: contents, firstLine: numbers.lowerBound))
-            precondition(
-                replacements.count == contents.count && !replacements.joined().contains(where: \.isNewline),
-                "a table must keep its number of lines")
+            // `fatalError`, not `precondition`: a release build drops the message of a `precondition`.
+            guard replacements.count == contents.count, !replacements.joined().contains(where: \.isNewline) else {
+                fatalError("a table must keep its number of lines")
+            }
             for (content, replacement) in zip(contents, replacements) {
                 result += source[copied..<content.startIndex]
                 result += replacement
@@ -74,7 +75,8 @@ extension DocCTableFormat {
         }
         guard let first = rows.first?.range, let last = rows.last?.range else {
             // Skipping the table would let it pass a check unseen.
-            preconditionFailure("a table has no source position")
+            // `fatalError` keeps the message in a release build, which `preconditionFailure` drops.
+            fatalError("a table has no source position")
         }
         return (first.lowerBound.line - 2)...last.lowerBound.line
     }
