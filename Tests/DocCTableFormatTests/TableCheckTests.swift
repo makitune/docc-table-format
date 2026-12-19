@@ -44,6 +44,17 @@ import Testing
             [(4, .headerDelimiterCellCount(header: 2, delimiter: 1))]
         ),
 
+        // In an indented table, a row on a line shorter than the indentation has no source range.
+        ("  | a | b |\n  | - | - |\n1\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
+        (
+            "  | a | b |\n  | - | - |\n1\n2\n  | 3 | 4 |\n",
+            [(3, .bodyCellCount(header: 2, cells: 1)), (4, .bodyCellCount(header: 2, cells: 1))]
+        ),
+        (
+            "@A {\n    | a | b |\n    | - | - |\n  1\n}\n",
+            [(4, .bodyCellCount(header: 2, cells: 1))]
+        ),
+
         // Empty header cells, except those that a column span covers.
         ("| a | |\n| - | - |\n", [(1, .emptyHeaderCell(column: 2))]),
         ("|  | b |\n| - | - |\n", [(1, .emptyHeaderCell(column: 1))]),
