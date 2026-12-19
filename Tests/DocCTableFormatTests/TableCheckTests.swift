@@ -66,6 +66,9 @@ import Testing
             [(3, .pipeOnlyLine), (7, .pipeOnlyLine)]
         ),
 
+        // The rows below the table end at a line without a pipe.
+        ("| a |\n| - |\n|\n\n|\n", [(3, .pipeOnlyLine)]),
+
         // Cells with only full width spaces are empty, in the header and in the first column of the body.
         ("| a | \u{3000} |\n| - | - |\n", [(1, .emptyHeaderCell(column: 2))]),
         ("| \u{3000} | b |\n| - | - |\n", [(1, .emptyHeaderCell(column: 1))]),
@@ -109,6 +112,7 @@ import Testing
         // `||` in the first column of the body.
         ("| a | b |\n| - | - |\n|| 2 |\n", [(3, .columnSpanInFirstColumn)]),
         ("| a | b |\n| - | - |\n| 1 ||\n", []),
+        ("| a | b |\n| - | - |\n|| x |\n| ^ | y |\n", [(3, .columnSpanInFirstColumn)]),
 
         // `^` in the first body row.
         ("| a | b |\n| - | - |\n| 1 | ^ |\n", [(3, .rowSpanInFirstBodyRow(column: 2))]),
