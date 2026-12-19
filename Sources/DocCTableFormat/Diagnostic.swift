@@ -1,5 +1,5 @@
 extension DocCTableFormat {
-    /// A mistake in a table that ``DocCTableFormat/check(_:)`` found.
+    /// A mistake or a possible mistake in a table that ``DocCTableFormat/check(_:)`` found.
     public struct Diagnostic: Equatable, Sendable {
         public enum Severity: Equatable, Sendable {
             case error
@@ -27,6 +27,8 @@ extension DocCTableFormat {
             ///
             /// The cell that it extends is the first one above it that is not `^`.
             case rowSpanWidth(column: Int, width: Int, extendedWidth: Int)
+            /// A body cell holds only white space in a table with cell spans, so it may have been meant as `||`.
+            case emptyCellInSpannedTable(column: Int)
         }
 
         /// The 1-based number of the line in the document.
@@ -58,6 +60,8 @@ extension DocCTableFormat {
                 "Cell \(column) is `^` below the middle of a column span."
             case .rowSpanWidth(let column, let width, let extendedWidth):
                 "Cell \(column) is `^` spanning \(count(width, "column")) below a cell spanning \(extendedWidth)."
+            case .emptyCellInSpannedTable(let column):
+                "Cell \(column) is empty; if it was meant to span the cell on its left, write `||` without a space."
             }
         }
 

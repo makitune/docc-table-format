@@ -22,8 +22,8 @@ extension DocCTableFormat {
         // The parsed table drops and adds cells to fit the header, so count the cells of the source lines.
         let rows = table.lines.map { cells(of: $0) }
         var diagnostics: [Diagnostic] = []
-        func report(row: Int, _ problem: Diagnostic.Problem) {
-            diagnostics.append(Diagnostic(line: table.firstLine + row, severity: .error, problem: problem))
+        func report(row: Int, _ problem: Diagnostic.Problem, severity: Diagnostic.Severity = .error) {
+            diagnostics.append(Diagnostic(line: table.firstLine + row, severity: severity, problem: problem))
         }
 
         let header = rows[0]
@@ -37,6 +37,10 @@ extension DocCTableFormat {
                 report(row: 0, .emptyHeaderCell(column: index + 1))
             }
         }
+
+        // `| |` is an empty cell, which may have been meant as a column span by someone who writes spans elsewhere in
+        // the table; in a table without spans it is taken as meant.
+        let usesSpans = rows.joined().contains { $0.isColumnSpan || $0.content == "^" }
 
         // Rows 0 and 1 are the header and the delimiter row, which the parser checked against each other.
         for row in rows.indices.dropFirst(2) {
@@ -70,6 +74,19 @@ extension DocCTableFormat {
                         .rowSpanWidth(
                             column: index + 1, width: span(of: cells, at: index),
                             extendedWidth: span(of: above, at: index)))
+                }
+            }
+            if usesSpans {
+                // Empty cells that run on from a `^` are left alone: if the cell that it extends is wider, the widths
+                // are reported above, and otherwise a `||` there would be the mistake.
+                var followsRowSpan = false
+                for (index, cell) in cells.enumerated().prefix(header.count) where !cell.isColumnSpan {
+                    if !cell.content.isEmpty {
+                        followsRowSpan = cell.content == "^"
+                    } else if index > 0 && !followsRowSpan {
+                        // A first cell has no cell on its left to span.
+                        report(row: row, .emptyCellInSpannedTable(column: index + 1), severity: .warning)
+                    }
                 }
             }
         }

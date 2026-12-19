@@ -161,15 +161,23 @@ import Testing
         ),
     ]
 
-    /// Documents with no error.
+    /// Documents with nothing to report.
     static let correct = [
         "",
         "no table\n",
         "| a | b |\n| :- | -: |\n| 1 | 2 |\n",
         "| a | b |\n|---|---|\n",
         "| 項目 | 説明 | 備考 |\n| --- | --- | --- |\n| big || small |\n| ^ || 日本語 |\n",
-        // Empty body cells are left alone.
+        // Empty body cells are left alone in tables without spans, where `\\^` is no span either.
         "| a | b |\n| - | - |\n| 1 | |\n",
+        "| a | b | c |\n| - | - | - |\n| \\^ | | 3 |\n",
+        // An empty first cell, which cannot span.
+        "| a | b | c |\n| - | - | - |\n| | x ||\n",
+        // Empty cells that run on from a `^`, where `||` would make it wider than the cell that it extends.
+        "| a | b |\n| - | - |\n| 1 | 2 |\n| ^ | |\n",
+        "| a | b | c |\n| - | - | - |\n| 1 || 3 |\n| ^ || |\n",
+        // Spans in one table say nothing about another.
+        "| a | b |\n| - | - |\n| 1 | |\n\n| a | b |\n| - | - |\n| 1 ||\n",
         // Pipes in paragraphs without a delimiter row.
         "a | b\nc | d | e\n",
         "| a | b |\n| c |\n",
@@ -198,8 +206,105 @@ import Testing
         #expect(diagnostics.allSatisfy { $0.severity == .error })
     }
 
+    /// Documents with warnings, each with all of its diagnostics.
+    static let warnings: [(source: String, diagnostics: [DocCTableFormat.Diagnostic])] = [
+        // An empty cell in a table with a column span or a row span may have been meant as `||`.
+        (
+            "| a | b | c |\n| - | - | - |\n| big | | 3 |\n| x || y |\n",
+            [.init(line: 3, severity: .warning, problem: .emptyCellInSpannedTable(column: 2))]
+        ),
+        (
+            "| a | b |\n| - | - |\n| 1 | 2 |\n| ^ | 3 |\n| 4 | |\n",
+            [.init(line: 5, severity: .warning, problem: .emptyCellInSpannedTable(column: 2))]
+        ),
+        // Only the empty cells that run on from a `^` are left alone.
+        (
+            "| a | b | c |\n| - | - | - |\n| 1 | 2 | 3 |\n| ^ | 2 | |\n",
+            [.init(line: 4, severity: .warning, problem: .emptyCellInSpannedTable(column: 3))]
+        ),
+        // Each empty cell, also after a column span and when it holds a tab.
+        (
+            "| a | b | c |\n| - | - | - |\n| 1 | | |\n| x || y |\n",
+            [
+                .init(line: 3, severity: .warning, problem: .emptyCellInSpannedTable(column: 2)),
+                .init(line: 3, severity: .warning, problem: .emptyCellInSpannedTable(column: 3)),
+            ]
+        ),
+        (
+            "| a | b | c |\n| - | - | - |\n| 1 || |\n",
+            [.init(line: 3, severity: .warning, problem: .emptyCellInSpannedTable(column: 3))]
+        ),
+        (
+            "| a | b | c |\n| - | - | - |\n| 1 |\t| 3 |\n| x || y |\n",
+            [.init(line: 3, severity: .warning, problem: .emptyCellInSpannedTable(column: 2))]
+        ),
+        // A `||` or `^` that spans nothing still shows that spans were meant.
+        (
+            "| a | b |\n| - | - |\n| 1 | 2 | ^ |\n| 3 | |\n",
+            [
+                .init(line: 3, severity: .error, problem: .bodyCellCount(header: 2, cells: 3)),
+                .init(line: 4, severity: .warning, problem: .emptyCellInSpannedTable(column: 2)),
+            ]
+        ),
+        (
+            "| a | b |\n| - | - |\n|| 1 |\n| 3 | |\n",
+            [
+                .init(line: 3, severity: .error, problem: .columnSpanInFirstColumn),
+                .init(line: 4, severity: .warning, problem: .emptyCellInSpannedTable(column: 2)),
+            ]
+        ),
+        (
+            "| a | b |\n| - | - |\n| 1 | ^ |\n| 3 | |\n",
+            [
+                .init(line: 3, severity: .error, problem: .rowSpanInFirstBodyRow(column: 2)),
+                .init(line: 4, severity: .warning, problem: .emptyCellInSpannedTable(column: 2)),
+            ]
+        ),
+        // A span in the header counts too.
+        (
+            "| a || c |\n| - | - | - |\n| 1 | | 3 |\n",
+            [.init(line: 3, severity: .warning, problem: .emptyCellInSpannedTable(column: 2))]
+        ),
+        // Warnings and errors together, in line order.
+        (
+            "| a | b |\n| - | - |\n| 1 | |\n| ^ | 2 | 3 |\n",
+            [
+                .init(line: 3, severity: .warning, problem: .emptyCellInSpannedTable(column: 2)),
+                .init(line: 4, severity: .error, problem: .bodyCellCount(header: 2, cells: 3)),
+            ]
+        ),
+        // On one line, the error comes first.
+        (
+            "| a ||\n| - | - |\n| 1 | | 3 |\n",
+            [
+                .init(line: 3, severity: .error, problem: .bodyCellCount(header: 2, cells: 3)),
+                .init(line: 3, severity: .warning, problem: .emptyCellInSpannedTable(column: 2)),
+            ]
+        ),
+        // An empty header cell is an error only.
+        (
+            "| a | |\n| - | - |\n| 1 ||\n",
+            [.init(line: 1, severity: .error, problem: .emptyHeaderCell(column: 2))]
+        ),
+        // An empty cell below a wider cell is reported for the width only.
+        (
+            "| a | b | c |\n| - | - | - |\n| 1 || 3 |\n| ^ | | 4 |\n",
+            [.init(line: 4, severity: .error, problem: .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
+        ),
+        // Cells beyond the header's width are not in the table.
+        (
+            "| a | b |\n| - | - |\n| 1 || |\n",
+            [.init(line: 3, severity: .error, problem: .bodyCellCount(header: 2, cells: 3))]
+        ),
+    ]
+
+    @Test(arguments: warnings)
+    func findsWarnings(source: String, diagnostics: [DocCTableFormat.Diagnostic]) {
+        #expect(DocCTableFormat.check(source) == diagnostics)
+    }
+
     @Test(arguments: correct)
-    func findsNoErrorInCorrectTables(source: String) {
+    func findsNothingInCorrectTables(source: String) {
         #expect(DocCTableFormat.check(source) == [])
     }
 
@@ -240,6 +345,10 @@ import Testing
         (
             .rowSpanWidth(column: 1, width: 2, extendedWidth: 1),
             "Cell 1 is `^` spanning 2 columns below a cell spanning 1."
+        ),
+        (
+            .emptyCellInSpannedTable(column: 2),
+            "Cell 2 is empty; if it was meant to span the cell on its left, write `||` without a space."
         ),
     ])
     func describesProblems(problem: Problem, message: String) {
