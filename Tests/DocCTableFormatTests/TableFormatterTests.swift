@@ -58,6 +58,9 @@ import Testing
             // The check of a single table does not find a line with only `|` below it.
             "| a | b |\n| - | - |\n| 1 | |\n|\n",
             "@A {\n  | a | b |\n  | - | - |\n  | 1 | |\n  |\n}\n",
+            // No line below the table, and one that has more than a `|`.
+            "| a | b |\n| - | - |\n| 1 | |",
+            "| a | b |\n| - | - |\n| 1 | |\n> |\n",
         ])
     func joinsEmptyCellsOnlyInTablesWithoutErrors(source: String) {
         let diagnostics = DocCTableFormat.check(source)
