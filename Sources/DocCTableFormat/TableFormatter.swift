@@ -23,14 +23,28 @@ extension DocCTableFormat {
     /// Cell text stays as written, escapes included, and white space after a row is removed.
     /// Each line keeps its indentation, so the pipes of a table whose lines are indented differently do not line up.
     ///
+    /// A body cell after the first one that is empty or holds only white space, full width spaces included, becomes a
+    /// column span `||`, which joins it to the cell on its left.
+    /// To keep such a cell apart, write `-` or `&nbsp;` in it.
+    /// If the check finds an error in the table, with those cells taken as `||`, or a line with only `|` right below
+    /// the table, all of its empty cells stay empty cells, and only the columns are lined up.
+    ///
     /// A table is left as it is when a row has more or fewer cells than the header, or a column span in its first
     /// column, and the check reports both as errors.
     /// Extra cells have no column to line up with, and the first column's `||` must stay as written: DocC drops that
     /// cell, but with a space in it, the cell would become an empty cell that DocC shows.
     /// Tables in block quotes and lists are not formatted yet.
     public static func format(_ source: String, options: FormatOptions = FormatOptions()) -> String {
-        rewriteTables(in: source) { table in
-            formattedLines(of: table, options: options) ?? table.lines.map { String($0) }
+        let lines = sourceLines(of: source)
+        return rewriteTables(in: source) { table in
+            // The index of a line is its number minus one.
+            let below = table.firstLine - 1 + table.lines.count
+            // The check of a single table does not see the line below it.
+            let hasError =
+                below < lines.count && isPipeOnly(withoutIndentation(lines[below]))
+                || check(table).contains { $0.severity == .error }
+            return formattedLines(of: table, joiningBlankCells: !hasError, options: options)
+                ?? table.lines.map { String($0) }
         }
     }
 
@@ -41,12 +55,23 @@ extension DocCTableFormat {
     }
 
     /// The table's lines with its columns lined up, or `nil` to leave the table as it is.
-    private static func formattedLines(of table: SourceTable, options: FormatOptions) -> [String]? {
+    ///
+    /// - Parameter joinsBlankCells: Whether blank body cells after the first one become column spans.
+    private static func formattedLines(
+        of table: SourceTable, joiningBlankCells joinsBlankCells: Bool, options: FormatOptions
+    ) -> [String]? {
         let alignments = table.table.columnAlignments
-        let rows = table.lines.map { cells(of: $0) }
+        var rows = table.lines.map { cells(of: $0) }
         // Leave alone rows with more or fewer cells than the columns, and rows that start with a span, which has no
         // cell to its left to join.
         guard rows.allSatisfy({ $0.count == alignments.count && $0.first?.isColumnSpan == false }) else { return nil }
+
+        if joinsBlankCells {
+            // The first two rows are the header and the delimiter row.
+            for row in rows.indices.dropFirst(2) {
+                rows[row] = joiningBlankCells(rows[row])
+            }
+        }
 
         // The delimiter row, the second line, has no text to fit.
         var blockRows = rows.map(blocks(of:))
