@@ -14,7 +14,10 @@ extension DocCTableFormat {
         }
 
         public var message: String {
-            "Formatting the table that starts here would change how the document is parsed, so nothing was formatted."
+            "Formatting the table that starts here would change how the document is parsed, so nothing was formatted. "
+                + "The usual causes are tabs that indent the table deeper than the text of its block directive, a `}` at the "
+                + "end of the header row, and a link definition right above the table. Change that, or put "
+                + "`<!-- docc-table-ignore -->` right above the table to leave it as it is."
         }
 
         public var errorDescription: String? { message }

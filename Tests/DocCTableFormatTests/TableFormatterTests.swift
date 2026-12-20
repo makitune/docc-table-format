@@ -280,6 +280,21 @@ import Testing
         }
     }
 
+    /// The error's message suggests it.
+    @Test(arguments: documentsThatWouldChange)
+    func ignoringTheTableAvoidsTheError(source: String, line: Int) throws {
+        var lines = source.components(separatedBy: "\n")
+        let indentation = lines[line - 1].prefix { $0 == " " || $0 == "\t" }
+        lines.insert(indentation + "<!-- docc-table-ignore -->", at: line - 1)
+        let ignored = lines.joined(separator: "\n")
+        do {
+            _ = try DocCTableFormat.format(ignored)
+        } catch {
+            // Only another table, further down, may still be in the way.
+            #expect(error.line > line + 1)
+        }
+    }
+
     @Test func describesTheErrorWithItsMessage() {
         let error = DocCTableFormat.FormatError(line: 1)
         #expect(error.localizedDescription == error.message)
