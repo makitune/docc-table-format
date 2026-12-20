@@ -7,46 +7,47 @@ import Testing
 @Suite struct TableFormatterTests {
     @Test(arguments: Golden.cases("format"))
     func format(name: String) throws {
-        try Golden.check("format", name) { DocCTableFormat.format($0) }
+        try Golden.check("format", name) { try DocCTableFormat.format($0) }
     }
 
     @Test(arguments: Golden.cases("format"), [true, false])
     func formattingTwiceChangesNothing(name: String, alignsCellContents: Bool) throws {
         let url = Golden.fixturesURL.appendingPathComponent("format/\(name)/input.md")
         let options = DocCTableFormat.FormatOptions(alignsCellContents: alignsCellContents)
-        let once = DocCTableFormat.format(try String(contentsOf: url, encoding: .utf8), options: options)
-        #expect(DocCTableFormat.format(once, options: options) == once)
+        let once = try DocCTableFormat.format(try String(contentsOf: url, encoding: .utf8), options: options)
+        #expect(try DocCTableFormat.format(once, options: options) == once)
     }
 
     @Test(arguments: Golden.cases("tight"))
     func tight(name: String) throws {
-        try Golden.check("tight", name) { DocCTableFormat.format($0, options: .init(style: .tight)) }
+        try Golden.check("tight", name) { try DocCTableFormat.format($0, options: .init(style: .tight)) }
     }
 
     @Test(arguments: Golden.cases("max-line-width"))
     func maxLineWidth(name: String) throws {
-        try Golden.check("max-line-width", name) { DocCTableFormat.format($0, options: .init(maxLineWidth: 20)) }
+        try Golden.check("max-line-width", name) { try DocCTableFormat.format($0, options: .init(maxLineWidth: 20)) }
     }
 
-    @Test func keepsLongTablesSpacedWithoutALimit() {
+    @Test func keepsLongTablesSpacedWithoutALimit() throws {
         let table = "| a | \(String(repeating: "x", count: 300)) |\n"
         let source = table + "| --- | --- |\n"
-        let formatted = DocCTableFormat.format(source)
+        let formatted = try DocCTableFormat.format(source)
         #expect(formatted.hasPrefix("| a   | x"))
     }
 
     /// Only the last row is indented, which makes it two columns longer than the others.
-    @Test func switchesWhenOnlyOneLineIsTooLong() {
+    @Test func switchesWhenOnlyOneLineIsTooLong() throws {
         let source = "| a | 123456 |\n| - | - |\n  | 1 | 2 |\n"
-        #expect(DocCTableFormat.format(source, options: .init(maxLineWidth: 18)).hasPrefix("| a   |"))
+        #expect(try DocCTableFormat.format(source, options: .init(maxLineWidth: 18)).hasPrefix("| a   |"))
         #expect(
-            DocCTableFormat.format(source, options: .init(maxLineWidth: 17))
+            try DocCTableFormat.format(source, options: .init(maxLineWidth: 17))
                 == "|a  |123456|\n|---|------|\n  |1  |2     |\n")
     }
 
-    @Test func placesCellTextAtTheLeftInTheTightStyle() {
+    @Test func placesCellTextAtTheLeftInTheTightStyle() throws {
         #expect(
-            DocCTableFormat.format(Self.alignedTable, options: .init(alignsCellContents: false, style: .tight)) == """
+            try DocCTableFormat.format(Self.alignedTable, options: .init(alignsCellContents: false, style: .tight))
+                == """
                 |l   |c     |r    |n    |
                 |:---|:----:|----:|-----|
                 |left|center|right|none |
@@ -64,11 +65,11 @@ import Testing
         let url = Golden.fixturesURL.appendingPathComponent("\(path)/input.md")
         let source = try String(contentsOf: url, encoding: .utf8)
         // Only the style differs from the default, so the parsed tables must be the same.
-        let spaced = Document(parsing: DocCTableFormat.format(source), options: .parseBlockDirectives)
+        let spaced = Document(parsing: try DocCTableFormat.format(source), options: .parseBlockDirectives)
         for options: DocCTableFormat.FormatOptions in [.init(style: .tight), .init(maxLineWidth: 20)] {
-            let once = DocCTableFormat.format(source, options: options)
+            let once = try DocCTableFormat.format(source, options: options)
             #expect(Document(parsing: once, options: .parseBlockDirectives).hasSameStructure(as: spaced))
-            #expect(DocCTableFormat.format(once, options: options) == once)
+            #expect(try DocCTableFormat.format(once, options: options) == once)
         }
     }
 
@@ -78,13 +79,13 @@ import Testing
         "@Row {\n\t@Column {\n\t\ttext\n\n\t\t| a | b |\n\t\t| - | - |\n\t\t| 1 | 2 |\n\t}\n}\n",
         "@A {\n    text\n\n \t| a |\n  \t| - |\n    | 1 |\n}\n",
     ])
-    func replacingTabIndentationKeepsTheStructure(source: String) {
+    func replacingTabIndentationKeepsTheStructure(source: String) throws {
         for options: DocCTableFormat.FormatOptions in [.init(), .init(style: .tight), .init(maxLineWidth: 1)] {
-            let once = DocCTableFormat.format(source, options: options)
+            let once = try DocCTableFormat.format(source, options: options)
             #expect(!once.split(separator: "\n").contains { $0.contains("|") && $0.contains("\t") })
             let before = Document(parsing: source, options: .parseBlockDirectives)
             #expect(Document(parsing: once, options: .parseBlockDirectives).hasSameStructure(as: before))
-            #expect(DocCTableFormat.format(once, options: options) == once)
+            #expect(try DocCTableFormat.format(once, options: options) == once)
         }
     }
 
@@ -100,9 +101,9 @@ import Testing
         ("`a\tb`", "`a b`"),
         ("`\t`", "`  `"),
     ])
-    func expandsTabsFromTheStartOfTheLine(cell: String, expected: String) {
+    func expandsTabsFromTheStartOfTheLine(cell: String, expected: String) throws {
         // Each cell starts at column 1, after the pipe.
-        #expect(DocCTableFormat.format("|\(cell)|\n|-|\n").hasPrefix("| \(expected) |\n"))
+        #expect(try DocCTableFormat.format("|\(cell)|\n|-|\n").hasPrefix("| \(expected) |\n"))
     }
 
     /// The indentation counts toward a tab's position, and a tab in a cell changes no structure.
@@ -112,9 +113,9 @@ import Testing
         ("@A {\n \t|a\tb|\n \t|-|\n}\n", "@A {\n \t|a  b|\n \t|-|\n}\n"),
         ("| a | b |\n| - | - |\n|\tbig\t||\n|\t^\t||\n", "| a | b |\n| - | - |\n|   big ||\n|   ^ ||\n"),
     ])
-    func expandsCellTabsAfterIndentation(source: String, spaced: String) {
-        let formatted = DocCTableFormat.format(source)
-        #expect(formatted == DocCTableFormat.format(spaced))
+    func expandsCellTabsAfterIndentation(source: String, spaced: String) throws {
+        let formatted = try DocCTableFormat.format(source)
+        #expect(try DocCTableFormat.format(spaced) == formatted)
         let before = Document(parsing: spaced, options: .parseBlockDirectives)
         #expect(Document(parsing: formatted, options: .parseBlockDirectives).hasSameStructure(as: before))
     }
@@ -129,9 +130,9 @@ import Testing
 
         """
 
-    @Test func placesCellTextByAlignmentByDefault() {
+    @Test func placesCellTextByAlignmentByDefault() throws {
         #expect(
-            DocCTableFormat.format(Self.alignedTable) == """
+            try DocCTableFormat.format(Self.alignedTable) == """
                 | l    |   c    |     r | n    |
                 | :--- | :----: | ----: | ---- |
                 | left | center | right | none |
@@ -141,9 +142,9 @@ import Testing
                 """)
     }
 
-    @Test func placesCellTextAtTheLeftWhenAsked() {
+    @Test func placesCellTextAtTheLeftWhenAsked() throws {
         #expect(
-            DocCTableFormat.format(Self.alignedTable, options: .init(alignsCellContents: false)) == """
+            try DocCTableFormat.format(Self.alignedTable, options: .init(alignsCellContents: false)) == """
                 | l    | c      | r     | n    |
                 | :--- | :----: | ----: | ---- |
                 | left | center | right | none |
@@ -164,11 +165,11 @@ import Testing
             "| a | b |\n| - | - |\n| 1 | |",
             "| a | b |\n| - | - |\n| 1 | |\n> |\n",
         ])
-    func joinsEmptyCellsOnlyInTablesWithoutErrors(source: String) {
+    func joinsEmptyCellsOnlyInTablesWithoutErrors(source: String) throws {
         let diagnostics = DocCTableFormat.check(source)
         let hasError = diagnostics.contains { $0.severity == .error }
         #expect(!diagnostics.isEmpty)
-        #expect(DocCTableFormat.check(DocCTableFormat.format(source)) == (hasError ? diagnostics : []))
+        #expect(try DocCTableFormat.check(DocCTableFormat.format(source)) == (hasError ? diagnostics : []))
     }
 
     /// Tables that the check reports as errors, which the formatter leaves as written.
@@ -189,10 +190,98 @@ import Testing
     ]
 
     @Test(arguments: tablesLeftAlone)
-    func leavesTablesWithMisplacedCellsAlone(input: String) {
+    func leavesTablesWithMisplacedCellsAlone(input: String) throws {
         // Trailing white space shows that the lines are not rebuilt.
         let table = input.replacingOccurrences(of: "\n", with: "  \n")
         let document = "Text\n\n" + table + "\n| x |\n| - |\n"
-        #expect(DocCTableFormat.format(document) == "Text\n\n" + table + "\n| x   |\n| --- |\n")
+        #expect(try DocCTableFormat.format(document) == "Text\n\n" + table + "\n| x   |\n| --- |\n")
+    }
+
+    /// Spans, full width text, escapes and every alignment, without the empty cells and tabs that formatting changes.
+    static let tableWithEverything = #"""
+        [a]: /u
+        | 項目 | b | c |
+        |:-|:-:|-:|
+        | \^ | a\|b | [a] |
+        | 結合 || `x` |
+        | ^ || a\ |
+        | z | 日本語 ||
+
+        """#
+
+    @Test(
+        arguments: [
+            .init(), .init(alignsCellContents: false), .init(style: .tight), .init(maxLineWidth: 20),
+        ] as [DocCTableFormat.FormatOptions])
+    func keepsTheStructureOfTheSource(options: DocCTableFormat.FormatOptions) throws {
+        let source = Self.tableWithEverything
+        let once = try DocCTableFormat.format(source, options: options)
+        #expect(once != source)
+        let before = Document(parsing: source, options: .parseBlockDirectives)
+        #expect(Document(parsing: once, options: .parseBlockDirectives).hasSameStructure(as: before))
+        #expect(try DocCTableFormat.format(once, options: options) == once)
+    }
+
+    static let directiveWithDeepTable = "@A {\n\ttext\n\n\t\t| a |\n\t\t| - |\n}\n"
+
+    /// Documents whose structure would change, each with the header line of the table that would change it.
+    static let documentsThatWouldChange: [(source: String, line: Int)] = [
+        // Without the `}` at the end of the header line, the directive goes on and takes in the table.
+        ("@A {\nName | Value }\n--- | ---\na | b\n\n}\n", 2),
+        // Spaces for the tabs turn the table into a code block.
+        (directiveWithDeepTable, 4),
+        ("@A {\n    intro\n\n\t\t| a |\n\t\t| - |\n}\n", 4),
+        // These are lined up already for the default options, so there only the tabs can be the reason.
+        ("@A {\n\ttext\n\n\t\t| a   |\n\t\t| --- |\n}\n", 4),
+        ("@A {\n\ttext\n\n\t\t| a   | b   |\n\t\t| --- | --- |\n\t\t| 1        | |\n}\n", 4),
+        // With pipes around it, the header `---` becomes the delimiter row of a table with `[a]: /u` as its header.
+        ("[a]: /u\n---\n|-\n1\n", 2),
+        // The only table that changes the structure is the first, a middle or the last one, and of two it is the first.
+        (directiveWithDeepTable + "\n| a |\n|-|\n\n| b |\n|-|\n", 4),
+        ("| a |\n|-|\n\n" + directiveWithDeepTable + "\n| b |\n|-|\n", 7),
+        ("| a |\n|-|\n\n| b |\n|-|\n\n" + directiveWithDeepTable, 10),
+        ("| a |\n|-|\n\n" + directiveWithDeepTable + directiveWithDeepTable, 7),
+        // A table that is left alone does not shift the line.
+        ("| a |\n|-|\n|| b |\n\n" + directiveWithDeepTable, 8),
+    ]
+
+    @Test(arguments: documentsThatWouldChange)
+    func failsWhenTheStructureWouldChange(source: String, line: Int) {
+        for options: DocCTableFormat.FormatOptions in [.init(), .init(style: .tight), .init(maxLineWidth: 1)] {
+            #expect(throws: DocCTableFormat.FormatError(line: line)) {
+                try DocCTableFormat.format(source, options: options)
+            }
+        }
+    }
+
+    /// Empty cells that become spans and tabs in cells that become spaces change the parsed table, but not by mistake.
+    @Test(arguments: [
+        ("| a | b |\n|-|-|\n| 1 | |\n", "| 1        ||\n"),
+        ("| a | b |\n|-|-|\n| 1 |\t|\n", "| 1        ||\n"),
+        // A full width space is text to swift-cmark, so it needs no pipe after it to be a cell.
+        ("| a | b |\n|-|-|\n| 1 |\u{3000}\n", "| 1        ||\n"),
+        ("a | b | c\n-|-|-\na\\|b | \u{3000} | |\n", "| a\\|b          |||\n"),
+        ("| a | b |\n|-|-|\n| `x\ty` | 2\t3 |\n", "| `x    y` | 2  3 |\n"),
+        // An empty cell after a span, and empty cells up to one without a pipe after it.
+        ("| a | b | c |\n|-|-|-|\n| 1 || |\n", "| 1             |||\n"),
+        ("a | b | c\n-|-|-\n1 | | \u{3000}\n", "| 1             |||\n"),
+        // In a table with an error, the empty cell stays and only the tab goes.
+        ("| a | b |\n|-|-|\n| ^ | |\n| 1\t2 | 3 |\n", "| 1 2 | 3   |\n"),
+        ("| a | b |\n|-|-|\n| 1\t2 | |\n|\n", "| 1 2 |     |\n|\n"),
+    ])
+    func allowsTheChangesThatAreMeant(source: String, lastLine: String) throws {
+        let formatted = try DocCTableFormat.format(source)
+        #expect(formatted.hasSuffix("\n" + lastLine))
+        for options: DocCTableFormat.FormatOptions in [
+            .init(), .init(alignsCellContents: false), .init(style: .tight), .init(maxLineWidth: 1),
+        ] {
+            let once = try DocCTableFormat.format(source, options: options)
+            #expect(try DocCTableFormat.format(once, options: options) == once)
+        }
+    }
+
+    @Test func describesTheErrorWithItsMessage() {
+        let error = DocCTableFormat.FormatError(line: 1)
+        #expect(error.localizedDescription == error.message)
     }
 }
