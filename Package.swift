@@ -29,5 +29,9 @@ let package = Package(
             dependencies: ["DocCTableFormat"],
             exclude: ["Fixtures"]
         ),
+        .testTarget(
+            name: "DocCTableFormatCLITests",
+            dependencies: ["DocCTableFormat", "DocCTableFormatCLI"]
+        ),
     ]
 )
