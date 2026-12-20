@@ -2,8 +2,9 @@
 # Stop hook: keep Claude from ending a turn while `swift build` or `swift test` fails.
 # Failure: exit 2 feeds the output back. After 3 blocks in a row, lets the turn end and
 # tells the user instead, so an unfixable failure cannot loop forever.
+command -v jaq >/dev/null || { echo 'stop-check hook: jaq not found' >&2; exit 1; }
 input=$(cat)
-session=$(jq -r '.session_id' <<<"$input")
+session=$(jaq -r '.session_id' <<<"$input")
 repo() { git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null; }
 # After EnterWorktree, $CLAUDE_PROJECT_DIR still points to the main checkout and only cwd
 # follows the worktree. If cwd has left this repository (cd into an added directory), use
@@ -16,9 +17,9 @@ while IFS= read -r d; do
     break
   fi
 done < <(
-  jq -r '.cwd' <<<"$input"
-  tail -r "$(jq -r '.transcript_path' <<<"$input")" 2>/dev/null |
-    jq -Rr 'fromjson? | .cwd // empty' 2>/dev/null | uniq
+  jaq -r '.cwd' <<<"$input"
+  tail -r "$(jaq -r '.transcript_path' <<<"$input")" 2>/dev/null |
+    jaq -Rr 'fromjson? | .cwd // empty' 2>/dev/null | uniq
 )
 dir=${dir:-$CLAUDE_PROJECT_DIR}
 cd "$(git -C "$dir" rev-parse --show-toplevel)" || exit 0
@@ -53,12 +54,12 @@ fi
 out=$(<"$log")
 
 count=0
-if [ "$(jq -r '.stop_hook_active' <<<"$input")" = true ]; then
+if [ "$(jaq -r '.stop_hook_active' <<<"$input")" = true ]; then
   count=$(cat "$count_file" 2>/dev/null || echo 0)
 fi
 count=$((count + 1))
 if [ "$count" -gt 3 ]; then
-  jq -n --arg m "Stop check gave up: \`$failed\` still fails in $PWD." '{systemMessage: $m}'
+  jaq -n --arg m "Stop check gave up: \`$failed\` still fails in $PWD." '{systemMessage: $m}'
   exit 0
 fi
 mkdir -p .build
