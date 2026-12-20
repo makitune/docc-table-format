@@ -51,6 +51,24 @@ import Testing
                 """)
     }
 
+    /// Tables with empty body cells become tables without any diagnostic, unless they have errors.
+    /// Then formatting fixes none of the empty cells, so that the diagnostics stay the same.
+    @Test(
+        arguments: TableCheckTests.emptyBodyCells.map(\.source) + [
+            // The check of a single table does not find a line with only `|` below it.
+            "| a | b |\n| - | - |\n| 1 | |\n|\n",
+            "@A {\n  | a | b |\n  | - | - |\n  | 1 | |\n  |\n}\n",
+            // No line below the table, and one that has more than a `|`.
+            "| a | b |\n| - | - |\n| 1 | |",
+            "| a | b |\n| - | - |\n| 1 | |\n> |\n",
+        ])
+    func joinsEmptyCellsOnlyInTablesWithoutErrors(source: String) {
+        let diagnostics = DocCTableFormat.check(source)
+        let hasError = diagnostics.contains { $0.severity == .error }
+        #expect(!diagnostics.isEmpty)
+        #expect(DocCTableFormat.check(DocCTableFormat.format(source)) == (hasError ? diagnostics : []))
+    }
+
     /// Tables that the check reports as errors, which the formatter leaves as written.
     static let tablesLeftAlone = [
         // A body row with more cells than the header.
