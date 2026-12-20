@@ -61,7 +61,9 @@ extension DocCTableFormat {
         return cells
     }
 
-    /// Whether `line` has only `|` and white space, which ends a table instead of making a row.
+    /// Whether `line` is a single `|` with at most white space after it, which ends a table instead of making a row.
+    ///
+    /// `| |` and `||` are rows with one empty cell.
     ///
     /// - Parameter line: One line, without indentation or line terminator.
     static func isPipeOnly(_ line: Substring) -> Bool {

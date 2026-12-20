@@ -27,10 +27,10 @@ extension DocCTableFormat {
     /// column span `||`, which joins it to the cell on its left.
     /// To keep such a cell apart, write `-` or `&nbsp;` in it.
     /// If the check finds an error in the table, with those cells taken as `||`, or a line with only `|` right below
-    /// the table, all of its empty cells stay empty cells, and only the columns are lined up.
+    /// the table, all of its empty cells stay empty cells, and at most the columns are lined up.
     ///
-    /// A table is left as it is when a row has more or fewer cells than the header, or a column span in its first
-    /// column, and the check reports both as errors.
+    /// Not even the columns are lined up when a row has more or fewer cells than the header, or a column span in
+    /// its first column, and the check reports both as errors.
     /// Extra cells have no column to line up with, and the first column's `||` must stay as written: DocC drops that
     /// cell, but with a space in it, the cell would become an empty cell that DocC shows.
     /// Tables in block quotes and lists are not formatted yet.
