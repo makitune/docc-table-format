@@ -4,7 +4,7 @@ A formatter and checker for Markdown tables that keeps DocC cell spans intact.
 
 > [!NOTE]
 > This package is under development.
-> The library lines up the columns of tables, but the `docc-table-format` command does not do anything yet.
+> Tables in block quotes and lists are not checked or formatted yet.
 
 ## Why
 
@@ -30,6 +30,71 @@ The requirements and the survey behind them are in [docs/requirements.md](docs/r
 
 - Swift 6.2 or later
 - macOS 13 or later
+
+## Usage
+
+Show the mistakes in tables and the changes that formatting would make, without changing a file:
+
+```bash
+swift run docc-table-format check README.md 'docs/**/*.md'
+```
+
+Line up the columns of the tables, in the files or on the standard output:
+
+```bash
+swift run docc-table-format format --write 'docs/**/*.md'
+swift run docc-table-format format README.md
+```
+
+Without a path, both commands read the standard input.
+Files must be UTF-8.
+
+`check` exits with 1 if there is an error, if formatting would change a file, or if a file cannot be read.
+A warning alone does not make it fail, but the empty cell that it warns about does if formatting would change it.
+`format` exits with 1 if it cannot read, format or write a file, and leaves that file as it was.
+Both exit with 1 if no file matches a pattern.
+It says nothing about the mistakes in tables, some of which it leaves as they are, so run `check` to see them.
+
+### Empty cells
+
+`format` turns an empty cell `| |` in the body into the column span `||`, which joins it to the cell on its left.
+To keep a cell blank, write `-` or `&nbsp;` in it.
+
+The first cell of a row cannot be a span, so `check` reports an error if it is empty.
+`format` turns no empty cell of a table with an error into a span.
+
+### Choosing files
+
+Quote a glob pattern to let the command expand it instead of the shell.
+`*` and `?` match within a name, and `**` matches any number of folders.
+They skip names that start with a dot, such as `.build`.
+
+Leave out files with `--exclude`, which takes a file, a folder or a pattern, relative to the current folder, and can be repeated:
+
+```bash
+swift run docc-table-format check '**/*.md' --exclude docs/archive --exclude '**/node_modules'
+```
+
+### Leaving out a table
+
+A table right below this comment is neither checked nor formatted:
+
+```markdown
+<!-- docc-table-ignore -->
+| a | b |
+| - | - |
+| 1 | |
+```
+
+### Style
+
+| Option                     | Effect                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `--tight`                  | Leave out the spaces around the text, as in `\|a\|`                          |
+| `--max-line-width <n>`     | Do so only in tables with a line wider than `n` columns                      |
+| `--no-align-cell-contents` | Start the text of every cell at the left, whatever its column's alignment is |
+
+Use the same options for `check` and `format`.
 
 ## Development
 

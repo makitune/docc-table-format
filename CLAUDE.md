@@ -16,6 +16,7 @@ Run these in order and fix what fails before moving on:
 2. `swift test`
    To run one suite or test while iterating: `swift test --filter <name>`.
 3. `swift format lint -r -s Package.swift Sources Tests`
+4. `swift run docc-table-format format Tests/DocCTableFormatTests/Fixtures/format/wide-spans/input.md`, and read the output
 
 ## DocC span rules
 

@@ -60,6 +60,9 @@ extension DocCTableFormat {
     /// Extra cells have no column to line up with, and the first column's `||` must stay as written: DocC drops that
     /// cell, but with a space in it, the cell would become an empty cell that DocC shows.
     /// Such a table keeps its tabs too.
+    ///
+    /// A table right below the comment `<!-- docc-table-ignore -->` stays as it is, with or without blank lines between
+    /// them.
     /// Tables in block quotes and lists are not formatted yet.
     ///
     /// - Throws: ``FormatError`` if the result would be parsed into another structure than `source`, apart from the

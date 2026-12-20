@@ -1,3 +1,4 @@
+import Foundation
 import Markdown
 
 extension DocCTableFormat {
@@ -18,6 +19,7 @@ extension DocCTableFormat {
 
     /// Rewrites the tables of `source` and leaves every other byte as it was.
     ///
+    /// Tables right below the comment `<!-- docc-table-ignore -->` are not rewritten.
     /// Tables in block quotes and lists are not rewritten yet.
     ///
     /// - Parameter transform: Returns one replacement line, without a line terminator, for each line of the table.
@@ -77,7 +79,22 @@ extension DocCTableFormat {
         // Lines of a quoted or listed table start with markers that must not be part of the table.
         if markup is BlockQuote || markup is ListItem { return [] }
         if let table = markup as? Markdown.Table { return [table] }
-        return markup.children.flatMap { tables(in: $0) }
+        return childrenNotIgnored(of: markup).flatMap { tables(in: $0) }
+    }
+
+    /// The children of `markup` without each table, or paragraph that may be meant as one, right below the comment
+    /// `<!-- docc-table-ignore -->`.
+    static func childrenNotIgnored(of markup: any Markup) -> [any Markup] {
+        var isBelowComment = false
+        return markup.children.filter { child in
+            defer {
+                isBelowComment =
+                    (child as? HTMLBlock)?.rawHTML.trimmingCharacters(in: .whitespacesAndNewlines)
+                    == "<!-- docc-table-ignore -->"
+            }
+            // An underline turns a paragraph into a heading.
+            return !(isBelowComment && (child is Markdown.Table || child is Paragraph || child is Heading))
+        }
     }
 
     /// The 1-based numbers of the lines from the header to the last row.
