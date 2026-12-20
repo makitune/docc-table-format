@@ -66,7 +66,9 @@ The repository ships a project configuration in `.claude/`:
 
 - `settings.json` allows the build, test and lint commands above to run without a prompt.
 - A PostToolUse hook runs `swift format` on each `.swift` file that Claude edits.
-  It needs `jq`; without it, the hook does nothing.
+- A Stop hook runs `swift build` and `swift test` before Claude finishes, if a `.swift` file is uncommitted or was committed since the session started.
+  While either fails, Claude has to keep working; after three blocks in a row the hook lets the turn end and says so.
+- Both hooks need [`jaq`](https://github.com/01mf02/jaq); without it, they report an error and do nothing.
 - `settings.json` also enables the `swift-lsp` plugin from the `claude-plugins-official` marketplace, which gives Claude go-to-definition, references and type information through `sourcekit-lsp`.
   `sourcekit-lsp` ships with Xcode and the Swift toolchain.
 
