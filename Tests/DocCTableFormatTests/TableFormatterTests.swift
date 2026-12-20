@@ -1,6 +1,7 @@
 // Not `@testable`, so that these tests use only what a client such as the CLI can.
 import DocCTableFormat
 import Foundation
+import Markdown
 import Testing
 
 @Suite struct TableFormatterTests {
@@ -15,6 +16,60 @@ import Testing
         let options = DocCTableFormat.FormatOptions(alignsCellContents: alignsCellContents)
         let once = DocCTableFormat.format(try String(contentsOf: url, encoding: .utf8), options: options)
         #expect(DocCTableFormat.format(once, options: options) == once)
+    }
+
+    @Test(arguments: Golden.cases("tight"))
+    func tight(name: String) throws {
+        try Golden.check("tight", name) { DocCTableFormat.format($0, options: .init(style: .tight)) }
+    }
+
+    @Test(arguments: Golden.cases("max-line-width"))
+    func maxLineWidth(name: String) throws {
+        try Golden.check("max-line-width", name) { DocCTableFormat.format($0, options: .init(maxLineWidth: 20)) }
+    }
+
+    @Test func keepsLongTablesSpacedWithoutALimit() {
+        let table = "| a | \(String(repeating: "x", count: 300)) |\n"
+        let source = table + "| --- | --- |\n"
+        let formatted = DocCTableFormat.format(source)
+        #expect(formatted.hasPrefix("| a   | x"))
+    }
+
+    /// Only the last row is indented, which makes it two columns longer than the others.
+    @Test func switchesWhenOnlyOneLineIsTooLong() {
+        let source = "| a | 123456 |\n| - | - |\n  | 1 | 2 |\n"
+        #expect(DocCTableFormat.format(source, options: .init(maxLineWidth: 18)).hasPrefix("| a   |"))
+        #expect(
+            DocCTableFormat.format(source, options: .init(maxLineWidth: 17))
+                == "|a  |123456|\n|---|------|\n  |1  |2     |\n")
+    }
+
+    @Test func placesCellTextAtTheLeftInTheTightStyle() {
+        #expect(
+            DocCTableFormat.format(Self.alignedTable, options: .init(alignsCellContents: false, style: .tight)) == """
+                |l   |c     |r    |n    |
+                |:---|:----:|----:|-----|
+                |left|center|right|none |
+                |x   |center span||y    |
+                |x   |y     |right span||
+
+                """)
+    }
+
+    @Test(
+        arguments: ["format", "tight", "max-line-width"].flatMap { group in
+            Golden.cases(group).map { "\(group)/\($0)" }
+        })
+    func everyStyleKeepsTheStructureAndIsStable(path: String) throws {
+        let url = Golden.fixturesURL.appendingPathComponent("\(path)/input.md")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        // Only the style differs from the default, so the parsed tables must be the same.
+        let spaced = Document(parsing: DocCTableFormat.format(source), options: .parseBlockDirectives)
+        for options: DocCTableFormat.FormatOptions in [.init(style: .tight), .init(maxLineWidth: 20)] {
+            let once = DocCTableFormat.format(source, options: options)
+            #expect(Document(parsing: once, options: .parseBlockDirectives).hasSameStructure(as: spaced))
+            #expect(DocCTableFormat.format(once, options: options) == once)
+        }
     }
 
     /// Body text wider than the header, in every alignment, and spans that start in a centered and a right column.
