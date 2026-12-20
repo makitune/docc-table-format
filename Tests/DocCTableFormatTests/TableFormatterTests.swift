@@ -33,7 +33,27 @@ import Testing
         let source = table + "| --- | --- |\n"
         let formatted = DocCTableFormat.format(source)
         #expect(formatted.hasPrefix("| a   | x"))
-        #expect(DocCTableFormat.format(source, options: .init(maxLineWidth: nil)) == formatted)
+    }
+
+    /// Only the last row is indented, which makes it two columns longer than the others.
+    @Test func switchesWhenOnlyOneLineIsTooLong() {
+        let source = "| a | 123456 |\n| - | - |\n  | 1 | 2 |\n"
+        #expect(DocCTableFormat.format(source, options: .init(maxLineWidth: 18)).hasPrefix("| a   |"))
+        #expect(
+            DocCTableFormat.format(source, options: .init(maxLineWidth: 17))
+                == "|a  |123456|\n|---|------|\n  |1  |2     |\n")
+    }
+
+    @Test func placesCellTextAtTheLeftInTheTightStyle() {
+        #expect(
+            DocCTableFormat.format(Self.alignedTable, options: .init(alignsCellContents: false, style: .tight)) == """
+                |l   |c     |r    |n    |
+                |:---|:----:|----:|-----|
+                |left|center|right|none |
+                |x   |center span||y    |
+                |x   |y     |right span||
+
+                """)
     }
 
     @Test(

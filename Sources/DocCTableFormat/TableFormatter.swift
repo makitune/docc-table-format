@@ -24,6 +24,7 @@ extension DocCTableFormat {
         ///
         /// A table with a longer line takes the ``TableStyle/tight`` style, even if its lines stay longer than this.
         /// The length is the display width of the whole line, indentation included.
+        /// A tab counts as no columns, so lines with tabs look longer in an editor than they count.
         public var maxLineWidth: Int?
 
         public init(alignsCellContents: Bool = true, style: TableStyle = .spaced, maxLineWidth: Int? = nil) {
