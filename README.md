@@ -53,7 +53,7 @@ Files must be UTF-8.
 A warning alone does not make it fail, but the empty cell that it warns about does if formatting would change it.
 `format` exits with 1 if it cannot read, format or write a file, and leaves that file as it was.
 Both exit with 1 if no file matches a pattern.
-It says nothing about the mistakes in tables, some of which it leaves as they are, so run `check` to see them.
+`format` says nothing about the mistakes in tables, some of which it leaves as they are, so run `check` to see them.
 
 ### Empty cells
 
