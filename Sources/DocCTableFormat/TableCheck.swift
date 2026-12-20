@@ -47,9 +47,7 @@ extension DocCTableFormat {
 
         // An empty body cell after the first one is likely meant as `||`, so the spans are checked as if it were one.
         for row in rows.indices.dropFirst(2) {
-            for index in rows[row].indices.dropFirst() where rows[row][index].isBlank {
-                rows[row][index].isColumnSpan = true
-            }
+            rows[row] = joiningBlankCells(rows[row])
         }
 
         // Rows 0 and 1 are the header and the delimiter row, which the parser checked against each other.
@@ -106,10 +104,6 @@ extension DocCTableFormat {
     private static func checkLines(below tables: [SourceTable], in source: String) -> [Diagnostic] {
         let lines = sourceLines(of: source).map(withoutIndentation)
         let headerLines = Set(tables.map(\.firstLine))
-        // A line that swift-cmark splits into no cells, unlike a blank line, has a pipe.
-        func isPipeOnly(_ line: Substring) -> Bool {
-            line.contains("|") && cells(of: line).isEmpty
-        }
 
         var diagnostics: [Diagnostic] = []
         for table in tables {

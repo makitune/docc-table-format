@@ -49,6 +49,26 @@ extension DocCTableFormat {
         return cells
     }
 
+    /// The cells of a body row with each blank cell after the first one taken as a column span.
+    ///
+    /// A blank cell there is likely meant as `||`.
+    /// The check looks at the spans this way, and formatting writes them so.
+    static func joiningBlankCells(_ cells: [SourceCell]) -> [SourceCell] {
+        var cells = cells
+        for index in cells.indices.dropFirst() where cells[index].isBlank {
+            cells[index].isColumnSpan = true
+        }
+        return cells
+    }
+
+    /// Whether `line` has only `|` and white space, which ends a table instead of making a row.
+    ///
+    /// - Parameter line: One line, without indentation or line terminator.
+    static func isPipeOnly(_ line: Substring) -> Bool {
+        // A line that swift-cmark splits into no cells, unlike a blank line, has a pipe.
+        line.contains("|") && cells(of: line).isEmpty
+    }
+
     /// The end of a pipe and the white space after it, or `start` when no pipe is there (`table_cell_end`).
     private static func pipeEnd(in bytes: Substring.UTF8View, from start: String.Index) -> String.Index {
         guard start < bytes.endIndex, bytes[start] == UInt8(ascii: "|") else { return start }
