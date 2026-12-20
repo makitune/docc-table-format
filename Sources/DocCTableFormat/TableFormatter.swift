@@ -47,6 +47,7 @@ extension DocCTableFormat {
     /// line up.
     /// In a block directive, which swift-markdown unindents by characters and not by columns, this can turn a table
     /// into a code block, for one when tabs indent it deeper than the text of the directive.
+    /// Such a change of the structure throws an error.
     ///
     /// A body cell after the first one that is empty or holds only white space, full width spaces included, becomes a
     /// column span `||`, which joins it to the cell on its left.
@@ -60,9 +61,17 @@ extension DocCTableFormat {
     /// cell, but with a space in it, the cell would become an empty cell that DocC shows.
     /// Such a table keeps its tabs too.
     /// Tables in block quotes and lists are not formatted yet.
-    public static func format(_ source: String, options: FormatOptions = FormatOptions()) -> String {
+    ///
+    /// - Throws: ``FormatError`` if the result would be parsed into another structure than `source`, apart from the
+    ///   empty cells that become column spans and the tabs in cells that become spaces.
+    public static func format(_ source: String, options: FormatOptions = FormatOptions()) throws(FormatError) -> String
+    {
         let lines = sourceLines(of: source)
-        return rewriteTables(in: source) { table, indentations in
+        // The source with only the changes to its structure that are meant.
+        var reference = ""
+        var copied = source.startIndex
+        var headerLines: [Int] = []
+        let result = rewriteTables(in: source) { table, indentations in
             // Columns are counted from the start of the line, so expand whole lines.
             let expanded = table.firstLine..<(table.firstLine + table.lines.count)
             let wholeLines = expanded.map { expandingTabs(lines[$0 - 1]) }
@@ -78,6 +87,15 @@ extension DocCTableFormat {
                 formattedLines(of: spaced, joiningBlankCells: !hasError, style: style, options: options)
             }
             guard var result = formatted(options.style) else { return table.lines.map { String($0) } }
+            headerLines.append(table.firstLine)
+            for (row, line) in table.lines.enumerated() {
+                // The indentation keeps its tabs, so that a change of the structure by expanding them shows.
+                reference += source[copied..<line.startIndex]
+                // The first two rows are the header and the delimiter row.
+                reference +=
+                    row < 2 || hasError ? String(spaced.lines[row]) : writingBlankCellsAsSpans(in: spaced.lines[row])
+                copied = line.endIndex
+            }
             indentations = zip(wholeLines, spaced.lines).map { String($0[..<$1.startIndex]) }
             if options.style == .spaced, let limit = options.maxLineWidth {
                 let isTooLong = zip(indentations, result).contains { indentation, row in
@@ -89,6 +107,71 @@ extension DocCTableFormat {
             }
             return result
         }
+        reference += source[copied...]
+        if let line = firstChange(of: result, from: reference, headerLines: headerLines) {
+            throw FormatError(line: line)
+        }
+        return result
+    }
+
+    /// The header line of a table whose formatting gives `formatted` another structure than `reference`, or `nil` if
+    /// the structures are the same.
+    ///
+    /// - Parameters:
+    ///   - reference: A document with the same lines as `formatted` outside of the tables, and as many lines in them.
+    ///   - headerLines: The 1-based numbers of the header lines of the tables that were formatted, in order.
+    private static func firstChange(of formatted: String, from reference: String, headerLines: [Int]) -> Int? {
+        // Parsing takes most of the time, and a document that was formatted before does not change.
+        guard formatted != reference else { return nil }
+        let structure = Document(parsing: reference, options: .parseBlockDirectives)
+        func isChanged(_ text: String) -> Bool {
+            !Document(parsing: text, options: .parseBlockDirectives).hasSameStructure(as: structure)
+        }
+        guard isChanged(formatted) else { return nil }
+
+        // Search for a table that changes the structure when it is formatted after all tables above it.
+        // Parsing each table's change on its own would take too long in a document with many tables.
+        let formattedLines = sourceLines(of: formatted)
+        let referenceLines = sourceLines(of: reference)
+        var unchanged = 0
+        var changed = headerLines.count
+        while changed - unchanged > 1 {
+            let count = (unchanged + changed) / 2
+            let next = headerLines[count] - 1
+            let text =
+                String(formatted[..<formattedLines[next].startIndex]) + reference[referenceLines[next].startIndex...]
+            if isChanged(text) {
+                changed = count
+            } else {
+                unchanged = count
+            }
+        }
+        return headerLines[changed - 1]
+    }
+
+    /// The body row with each cell that ``joiningBlankCells(_:)`` takes as a column span written as `||`, and everything
+    /// else as it was.
+    ///
+    /// Formatting builds whole rows from their cells.
+    /// This changes as little as possible, so that a change of the structure by the rest of the formatting shows.
+    private static func writingBlankCellsAsSpans(in line: Substring) -> String {
+        let bytes = line.utf8
+        let pipe = UInt8(ascii: "|")
+        var result = ""
+        var copied = line.startIndex
+        for cell in cells(of: line).dropFirst() where cell.isBlank && !cell.isColumnSpan {
+            // A cell after the first one has a pipe before it, and only white space between them.
+            let before = bytes[..<cell.content.startIndex].lastIndex(of: pipe)!
+            result += line[copied..<bytes.index(after: before)]
+            // The last cell of a row may have no pipe after it, but a span needs one.
+            if let after = bytes[cell.content.endIndex...].firstIndex(of: pipe) {
+                copied = after
+            } else {
+                result += "|"
+                copied = line.endIndex
+            }
+        }
+        return result + line[copied...]
     }
 
     /// The line with each tab replaced by spaces up to the next multiple of four columns, as Markdown counts tabs.
