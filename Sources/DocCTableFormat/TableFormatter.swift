@@ -24,7 +24,7 @@ extension DocCTableFormat {
         ///
         /// A table with a longer line takes the ``TableStyle/tight`` style, even if its lines stay longer than this.
         /// The length is the display width of the whole line, indentation included.
-        /// A tab counts as no columns, so lines with tabs look longer in an editor than they count.
+        /// Tabs count as the spaces that formatting turns them into.
         public var maxLineWidth: Int?
 
         public init(alignsCellContents: Bool = true, style: TableStyle = .spaced, maxLineWidth: Int? = nil) {
@@ -40,8 +40,13 @@ extension DocCTableFormat {
     /// Each cell has at least one space on either side in the ``TableStyle/spaced`` style and none is added in the
     /// ``TableStyle/tight`` style, except after text that ends with a backslash, which would escape the pipe.
     /// The last pipe of a column span `||` lines up with the boundary of the column where the span ends.
-    /// Cell text stays as written, escapes included, and white space after a row is removed.
-    /// Each line keeps its indentation, so the pipes of a table whose lines are indented differently do not line up.
+    /// Cell text stays as written, escapes included, except for tabs, and white space after a row is removed.
+    /// Each tab in the lines of a table, in the indentation and in cells, code spans included, becomes spaces up to the
+    /// next multiple of four columns, counted by display width in the line as it was.
+    /// Each line keeps the width of its indentation, so the pipes of a table whose lines are indented differently do not
+    /// line up.
+    /// In a block directive, which swift-markdown unindents by characters and not by columns, this can turn a table
+    /// into a code block, for one when tabs indent it deeper than the text of the directive.
     ///
     /// A body cell after the first one that is empty or holds only white space, full width spaces included, becomes a
     /// column span `||`, which joins it to the cell on its left.
@@ -53,10 +58,16 @@ extension DocCTableFormat {
     /// its first column, and the check reports both as errors.
     /// Extra cells have no column to line up with, and the first column's `||` must stay as written: DocC drops that
     /// cell, but with a space in it, the cell would become an empty cell that DocC shows.
+    /// Such a table keeps its tabs too.
     /// Tables in block quotes and lists are not formatted yet.
     public static func format(_ source: String, options: FormatOptions = FormatOptions()) -> String {
         let lines = sourceLines(of: source)
-        return rewriteTables(in: source) { table in
+        return rewriteTables(in: source) { table, indentations in
+            // Columns are counted from the start of the line, so expand whole lines.
+            let expanded = table.firstLine..<(table.firstLine + table.lines.count)
+            let wholeLines = expanded.map { expandingTabs(lines[$0 - 1]) }
+            var spaced = table
+            spaced.lines = wholeLines.map { withoutIndentation($0[...]) }
             // The index of a line is its number minus one.
             let below = table.firstLine - 1 + table.lines.count
             // The check of a single table does not see the line below it.
@@ -64,14 +75,13 @@ extension DocCTableFormat {
                 below < lines.count && isPipeOnly(withoutIndentation(lines[below]))
                 || check(table).contains { $0.severity == .error }
             func formatted(_ style: TableStyle) -> [String]? {
-                formattedLines(of: table, joiningBlankCells: !hasError, style: style, options: options)
+                formattedLines(of: spaced, joiningBlankCells: !hasError, style: style, options: options)
             }
             guard var result = formatted(options.style) else { return table.lines.map { String($0) } }
+            indentations = zip(wholeLines, spaced.lines).map { String($0[..<$1.startIndex]) }
             if options.style == .spaced, let limit = options.maxLineWidth {
-                let isTooLong = zip(table.lines, result).enumerated().contains { offset, row in
-                    // What stands before the table's part of the line stays there.
-                    let line = lines[table.firstLine - 1 + offset]
-                    return String(line[..<row.0.startIndex]).displayWidth + row.1.displayWidth > limit
+                let isTooLong = zip(indentations, result).contains { indentation, row in
+                    indentation.displayWidth + row.displayWidth > limit
                 }
                 if isTooLong {
                     result = formatted(.tight) ?? result
@@ -79,6 +89,23 @@ extension DocCTableFormat {
             }
             return result
         }
+    }
+
+    /// The line with each tab replaced by spaces up to the next multiple of four columns, as Markdown counts tabs.
+    private static func expandingTabs(_ line: Substring) -> String {
+        var result = ""
+        var column = 0
+        for character in line {
+            if character == "\t" {
+                let count = 4 - column % 4
+                result += String(repeating: " ", count: count)
+                column += count
+            } else {
+                result.append(character)
+                column += character.displayWidth
+            }
+        }
+        return result
     }
 
     /// A cell and the columns it covers: its own and one for each column span `||` right after it.

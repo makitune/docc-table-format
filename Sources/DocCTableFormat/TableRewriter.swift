@@ -23,6 +23,14 @@ extension DocCTableFormat {
     /// - Parameter transform: Returns one replacement line, without a line terminator, for each line of the table.
     ///   Keeping the count lets every line keep its indentation and terminator; anything else stops the program.
     static func rewriteTables(in source: String, _ transform: (SourceTable) -> [String]) -> String {
+        rewriteTables(in: source) { table, _ in transform(table) }
+    }
+
+    /// Rewrites the tables of `source` as ``rewriteTables(in:_:)`` does, and can replace their indentation too.
+    ///
+    /// - Parameter transform: Also gets the indentation of each line of the table, byte order mark included, which
+    ///   stays as it is unless `transform` changes it.
+    static func rewriteTables(in source: String, _ transform: (SourceTable, inout [String]) -> [String]) -> String {
         // Cell spans are always on in swift-markdown, so they need no option.
         let document = Document(parsing: source, options: .parseBlockDirectives)
         let lines = sourceLines(of: source)
@@ -32,14 +40,21 @@ extension DocCTableFormat {
         for table in tables(in: document) {
             let numbers = lineNumbers(of: table)
             let contents = numbers.map { withoutIndentation(lines[$0 - 1]) }
-            let replacements = transform(SourceTable(table: table, lines: contents, firstLine: numbers.lowerBound))
+            var indentations = zip(numbers, contents).map { number, content in
+                String(lines[number - 1][..<content.startIndex])
+            }
+            let replacements = transform(
+                SourceTable(table: table, lines: contents, firstLine: numbers.lowerBound), &indentations)
             // `fatalError`, not `precondition`: a release build drops the message of a `precondition`.
-            guard replacements.count == contents.count, !replacements.joined().contains(where: \.isNewline) else {
+            guard replacements.count == contents.count, indentations.count == contents.count,
+                !replacements.joined().contains(where: \.isNewline), !indentations.joined().contains(where: \.isNewline)
+            else {
                 fatalError("a table must keep its number of lines")
             }
-            for (content, replacement) in zip(contents, replacements) {
-                result += source[copied..<content.startIndex]
-                result += replacement
+            for (index, content) in contents.enumerated() {
+                result += source[copied..<lines[numbers.lowerBound - 1 + index].startIndex]
+                result += indentations[index]
+                result += replacements[index]
                 copied = content.endIndex
             }
         }

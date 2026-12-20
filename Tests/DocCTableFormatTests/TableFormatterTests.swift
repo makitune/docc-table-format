@@ -72,6 +72,53 @@ import Testing
         }
     }
 
+    /// Tables indented with tabs, with no tab in a cell, so formatting may not change their structure.
+    @Test(arguments: [
+        "@A {\n\t| a | b |\n\t| - | - |\n\t| big ||\n\t| ^ ||\n}\n",
+        "@Row {\n\t@Column {\n\t\ttext\n\n\t\t| a | b |\n\t\t| - | - |\n\t\t| 1 | 2 |\n\t}\n}\n",
+        "@A {\n    text\n\n \t| a |\n  \t| - |\n    | 1 |\n}\n",
+    ])
+    func replacingTabIndentationKeepsTheStructure(source: String) {
+        for options: DocCTableFormat.FormatOptions in [.init(), .init(style: .tight), .init(maxLineWidth: 1)] {
+            let once = DocCTableFormat.format(source, options: options)
+            #expect(!once.split(separator: "\n").contains { $0.contains("|") && $0.contains("\t") })
+            let before = Document(parsing: source, options: .parseBlockDirectives)
+            #expect(Document(parsing: once, options: .parseBlockDirectives).hasSameStructure(as: before))
+            #expect(DocCTableFormat.format(once, options: options) == once)
+        }
+    }
+
+    /// A tab reaches the next multiple of four display columns of the line as it was, so a tab after full width
+    /// text or another tab is narrower than four.
+    @Test(arguments: [
+        ("a\tb", "a  b"),
+        ("ab\tb", "ab b"),
+        ("abc\tb", "abc    b"),
+        ("全\tb", "全 b"),
+        ("全a\tb", "全a    b"),
+        ("a\t\tb", "a      b"),
+        ("`a\tb`", "`a b`"),
+        ("`\t`", "`  `"),
+    ])
+    func expandsTabsFromTheStartOfTheLine(cell: String, expected: String) {
+        // Each cell starts at column 1, after the pipe.
+        #expect(DocCTableFormat.format("|\(cell)|\n|-|\n").hasPrefix("| \(expected) |\n"))
+    }
+
+    /// The indentation counts toward a tab's position, and a tab in a cell changes no structure.
+    /// Each pair is a source and the same source with the tabs in its cells written as spaces.
+    @Test(arguments: [
+        ("  |a\tb|\n  |-|\n", "  |a    b|\n  |-|\n"),
+        ("@A {\n \t|a\tb|\n \t|-|\n}\n", "@A {\n \t|a  b|\n \t|-|\n}\n"),
+        ("| a | b |\n| - | - |\n|\tbig\t||\n|\t^\t||\n", "| a | b |\n| - | - |\n|   big ||\n|   ^ ||\n"),
+    ])
+    func expandsCellTabsAfterIndentation(source: String, spaced: String) {
+        let formatted = DocCTableFormat.format(source)
+        #expect(formatted == DocCTableFormat.format(spaced))
+        let before = Document(parsing: spaced, options: .parseBlockDirectives)
+        #expect(Document(parsing: formatted, options: .parseBlockDirectives).hasSameStructure(as: before))
+    }
+
     /// Body text wider than the header, in every alignment, and spans that start in a centered and a right column.
     static let alignedTable = """
         | l | c | r | n |
@@ -136,6 +183,9 @@ import Testing
         // A column span in the first column, in the body and in the header.
         "| a | b |\n| - | - |\n|| 2 |\n",
         "|| b |\n| - | - |\n| 1 | 2 |\n",
+        // Tabs stay in a table that is left alone.
+        "| a | b |\n| - | - |\n|\t1\t| 2 | 3 |\n",
+        "@A {\n\t| a | b |\n\t| - | - |\n\t|| 2 |\n}\n",
     ]
 
     @Test(arguments: tablesLeftAlone)
