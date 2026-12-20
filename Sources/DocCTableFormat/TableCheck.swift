@@ -3,6 +3,8 @@ import Markdown
 extension DocCTableFormat {
     /// Finds the table mistakes in `source` that DocC would render without a complaint, in line order.
     ///
+    /// A table right below the comment `<!-- docc-table-ignore -->` is not checked, with or without blank lines between
+    /// them.
     /// Tables and paragraphs in block quotes and lists are not checked yet.
     public static func check(_ source: String) -> [Diagnostic] {
         var diagnostics: [Diagnostic] = []
@@ -163,7 +165,7 @@ extension DocCTableFormat {
                 return [range.lowerBound.line...(range.upperBound.line - 1)]
             }
         }
-        return markup.children.flatMap { paragraphLines(in: $0) }
+        return childrenNotIgnored(of: markup).flatMap { paragraphLines(in: $0) }
     }
 
     /// Whether `source` has a table with its delimiter row at line `number` once `delimiter`, a part of that line, is a
