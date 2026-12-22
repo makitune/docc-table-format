@@ -127,6 +127,47 @@ import Testing
         #expect(lines == [["| a | b |", "| - | - |", "| 1 | 2 |  "]])
     }
 
+    typealias Container = DocCTableFormat.Container
+    static let item = Container.listItem(firstLine: 1, hasCheckbox: false)
+
+    /// Lines, each with its number, the containers it is in and its text without their markers.
+    static let contents: [(line: String, number: Int, containers: [Container], content: String)] = [
+        ("| a |", 1, [], "| a |"),
+        ("\u{FEFF} \t| a |", 1, [], "| a |"),
+        // One `>` for each block quote, with or without white space around it.
+        ("> | a |", 1, [.blockQuote], "| a |"),
+        (">| a |", 1, [.blockQuote], "| a |"),
+        ("  >\t| a |", 1, [.blockQuote], "| a |"),
+        ("> > | a |", 1, [.blockQuote, .blockQuote], "| a |"),
+        ("> > a | b", 1, [.blockQuote], "> a | b"),
+        // A line out of the quote.
+        ("| a |", 1, [.blockQuote], "| a |"),
+        // The bullet or number on the first line of a list item, and its checkbox.
+        ("- | a |", 1, [item], "| a |"),
+        ("* | a |", 1, [item], "| a |"),
+        ("12) a | b", 3, [.listItem(firstLine: 3, hasCheckbox: false)], "a | b"),
+        ("1. | a |", 1, [item], "| a |"),
+        ("- [x] | a |", 1, [.listItem(firstLine: 1, hasCheckbox: true)], "| a |"),
+        // The other lines of a list item have only indentation.
+        ("  | a |", 2, [item], "| a |"),
+        ("  - | a |", 2, [item], "- | a |"),
+        ("  | a |", 2, [.listItem(firstLine: 1, hasCheckbox: true)], "| a |"),
+        // Nested, outermost first.
+        ("- > | a |", 1, [item, .blockQuote], "| a |"),
+        ("  > | a |", 2, [item, .blockQuote], "| a |"),
+        ("> - | a |", 1, [.blockQuote, item], "| a |"),
+        (">   | a |", 2, [.blockQuote, item], "| a |"),
+        ("- - | a |", 1, [item, .listItem(firstLine: 1, hasCheckbox: false)], "| a |"),
+    ]
+
+    @Test(arguments: contents)
+    func dropsTheMarkersOfTheContainers(line: String, number: Int, containers: [Container], content: String) {
+        let result = DocCTableFormat.content(of: line[...], number: number, in: containers)
+        #expect(result == content)
+        // The rewrite takes the markers from the line by the position of the text.
+        #expect(result.endIndex == line.endIndex)
+    }
+
     // swift-markdown has cell spans on without an option; this fails if that changes.
     @Test func parsesCellSpans() {
         var spans: [[[UInt]]] = []

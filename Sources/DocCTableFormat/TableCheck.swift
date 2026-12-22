@@ -111,11 +111,15 @@ extension DocCTableFormat {
     ///
     /// swift-cmark ends the table at such a line, so it and the rows after it are only in the source lines.
     private static func checkLines(below tables: [SourceTable], in source: String) -> [Diagnostic] {
-        let lines = sourceLines(of: source).map(withoutIndentation)
+        let sourceLines = sourceLines(of: source)
         let headerLines = Set(tables.map(\.firstLine))
 
         var diagnostics: [Diagnostic] = []
         for table in tables {
+            // The lines below are in the table's block quotes and list items, or out of them without their markers.
+            let lines = sourceLines.indices.lazy.map {
+                content(of: sourceLines[$0], number: $0 + 1, in: table.containers)
+            }
             // The index of a line is its number minus one.
             var index = table.firstLine - 1 + table.lines.count
             guard index < lines.count, isPipeOnly(lines[index]) else { continue }
@@ -136,12 +140,12 @@ extension DocCTableFormat {
         let document = Document(parsing: source, options: .parseBlockDirectives)
         let lines = sourceLines(of: source)
         var diagnostics: [Diagnostic] = []
-        for numbers in paragraphLines(in: document) {
+        for (numbers, containers) in paragraphLines(in: document) {
             // The first line has no header above it.
             for number in numbers.dropFirst() {
-                let delimiter = withoutIndentation(lines[number - 1])
+                let delimiter = content(of: lines[number - 1], number: number, in: containers)
                 guard delimiter.contains("|") && isDelimiterRow(delimiter) else { continue }
-                let headerCount = cells(of: withoutIndentation(lines[number - 2])).count
+                let headerCount = cells(of: content(of: lines[number - 2], number: number - 1, in: containers)).count
                 let delimiterCount = cells(of: delimiter).count
                 // swift-cmark does not try a line indented as code, nor any line of a paragraph after a failed try
                 // (`CMARK_NODE__TABLE_VISITED`).
@@ -160,19 +164,21 @@ extension DocCTableFormat {
     }
 
     /// The 1-based numbers of the text lines of each paragraph and setext heading, which swift-cmark parses as a
-    /// paragraph until it finds the underline.
-    private static func paragraphLines(in markup: any Markup) -> [ClosedRange<Int>] {
+    /// paragraph until it finds the underline, with the block quotes and list items that it is in, outermost first.
+    private static func paragraphLines(in markup: any Markup, containers: [Container] = [])
+        -> [(lines: ClosedRange<Int>, containers: [Container])]
+    {
         // Lines of a quoted or listed paragraph start with markers that `cells(of:)` would count.
         if markup is BlockQuote || markup is ListItem { return [] }
         // A paragraph that swift-cmark split from the table below it has no range.
         if let range = markup.range {
-            if markup is Paragraph { return [range.lowerBound.line...range.upperBound.line] }
+            if markup is Paragraph { return [(range.lowerBound.line...range.upperBound.line, containers)] }
             // The last line of a setext heading is its underline.
             if markup is Heading && range.lowerBound.line < range.upperBound.line {
-                return [range.lowerBound.line...(range.upperBound.line - 1)]
+                return [(range.lowerBound.line...(range.upperBound.line - 1), containers)]
             }
         }
-        return childrenNotIgnored(of: markup).flatMap { paragraphLines(in: $0) }
+        return childrenNotIgnored(of: markup).flatMap { paragraphLines(in: $0, containers: containers) }
     }
 
     /// Whether `source` has a table with its delimiter row at line `number` once `delimiter`, a part of that line, is a

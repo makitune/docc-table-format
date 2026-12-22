@@ -5,7 +5,8 @@ extension DocCTableFormat {
     /// A table and the source lines it was parsed from.
     struct SourceTable {
         var table: Markdown.Table
-        /// The header, delimiter and body lines, without indentation, byte order mark or line terminators.
+        /// The header, delimiter and body lines, without the markers of ``containers``, indentation, byte order mark or
+        /// line terminators.
         /// Trailing spaces are kept.
         ///
         /// Build the output and take positions from these lines, not from `table`.
@@ -15,6 +16,16 @@ extension DocCTableFormat {
         var lines: [Substring]
         /// The 1-based number of the header line among the lines of ``DocCTableFormat/sourceLines(of:)``.
         var firstLine: Int
+        /// The block quotes and list items that the table is in, outermost first.
+        var containers: [Container]
+    }
+
+    /// A block whose lines start with a marker before the text in it.
+    enum Container: Equatable {
+        /// A block quote, whose lines start with `>`.
+        case blockQuote
+        /// A list item, whose first line starts with its bullet or number, and its checkbox if it has one.
+        case listItem(firstLine: Int, hasCheckbox: Bool)
     }
 
     /// Rewrites the tables of `source` and leaves every other byte as it was.
@@ -30,8 +41,8 @@ extension DocCTableFormat {
 
     /// Rewrites the tables of `source` as ``rewriteTables(in:_:)`` does, and can replace their indentation too.
     ///
-    /// - Parameter transform: Also gets the indentation of each line of the table, byte order mark included, which
-    ///   stays as it is unless `transform` changes it.
+    /// - Parameter transform: Also gets the indentation of each line of the table, with the markers of the block quotes
+    ///   and list items around it and the byte order mark, which stays as it is unless `transform` changes it.
     static func rewriteTables(in source: String, _ transform: (SourceTable, inout [String]) -> [String]) -> String {
         // Cell spans are always on in swift-markdown, so they need no option.
         let document = Document(parsing: source, options: .parseBlockDirectives)
@@ -39,14 +50,15 @@ extension DocCTableFormat {
 
         var result = ""
         var copied = source.startIndex
-        for table in tables(in: document) {
+        for (table, containers) in tables(in: document) {
             let numbers = lineNumbers(of: table)
-            let contents = numbers.map { withoutIndentation(lines[$0 - 1]) }
+            let contents = numbers.map { content(of: lines[$0 - 1], number: $0, in: containers) }
             var indentations = zip(numbers, contents).map { number, content in
                 String(lines[number - 1][..<content.startIndex])
             }
             let replacements = transform(
-                SourceTable(table: table, lines: contents, firstLine: numbers.lowerBound), &indentations)
+                SourceTable(table: table, lines: contents, firstLine: numbers.lowerBound, containers: containers),
+                &indentations)
             // `fatalError`, not `precondition`: a release build drops the message of a `precondition`.
             guard replacements.count == contents.count, indentations.count == contents.count,
                 !replacements.joined().contains(where: \.isNewline), !indentations.joined().contains(where: \.isNewline)
@@ -88,11 +100,44 @@ extension DocCTableFormat {
         Substring(line.unicodeScalars.drop { $0 == " " || $0 == "\t" || $0 == "\u{FEFF}" })
     }
 
-    private static func tables(in markup: any Markup) -> [Markdown.Table] {
+    /// The text of a line, without the markers of `containers`, its indentation or a byte order mark.
+    ///
+    /// - Parameters:
+    ///   - number: The 1-based number of the line, which tells whether it is the first line of a list item.
+    ///   - containers: The block quotes and list items that the line is in, outermost first.
+    static func content(of line: Substring, number: Int, in containers: [Container]) -> Substring {
+        // Drop scalars, not characters: a combining mark right after the indentation joins it in one `Character`.
+        var rest = line.unicodeScalars[...]
+        func dropSpaces() { rest = rest.drop { $0 == " " || $0 == "\t" || $0 == "\u{FEFF}" } }
+        for container in containers {
+            dropSpaces()
+            switch container {
+            case .blockQuote:
+                // A line below a table, which may be out of the quote, may have no `>`.
+                if rest.first == ">" { rest = rest.dropFirst() }
+            case .listItem(let firstLine, let hasCheckbox):
+                // The other lines of a list item have only indentation.
+                guard number == firstLine else { continue }
+                // A bullet, or a number and `.` or `)`.
+                rest = rest.drop { "0"..."9" ~= $0 }.dropFirst()
+                if hasCheckbox {
+                    dropSpaces()
+                    // `[ ]`, `[x]` or `[X]`.
+                    rest = rest.dropFirst(3)
+                }
+            }
+        }
+        return withoutIndentation(Substring(rest))
+    }
+
+    /// The tables in `markup`, each with the block quotes and list items that it is in, outermost first.
+    private static func tables(in markup: any Markup, containers: [Container] = [])
+        -> [(table: Markdown.Table, containers: [Container])]
+    {
         // Lines of a quoted or listed table start with markers that must not be part of the table.
         if markup is BlockQuote || markup is ListItem { return [] }
-        if let table = markup as? Markdown.Table { return [table] }
-        return childrenNotIgnored(of: markup).flatMap { tables(in: $0) }
+        if let table = markup as? Markdown.Table { return [(table, containers)] }
+        return childrenNotIgnored(of: markup).flatMap { tables(in: $0, containers: containers) }
     }
 
     /// The children of `markup` without each table, or paragraph that may be meant as one, right below the comment

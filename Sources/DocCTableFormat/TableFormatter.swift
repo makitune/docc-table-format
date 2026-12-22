@@ -79,12 +79,12 @@ extension DocCTableFormat {
             let expanded = table.firstLine..<(table.firstLine + table.lines.count)
             let wholeLines = expanded.map { expandingTabs(lines[$0 - 1]) }
             var spaced = table
-            spaced.lines = wholeLines.map { withoutIndentation($0[...]) }
+            spaced.lines = zip(expanded, wholeLines).map { content(of: $1[...], number: $0, in: table.containers) }
             // The index of a line is its number minus one.
             let below = table.firstLine - 1 + table.lines.count
             // The check of a single table does not see the line below it.
             let hasError =
-                below < lines.count && isPipeOnly(withoutIndentation(lines[below]))
+                below < lines.count && isPipeOnly(content(of: lines[below], number: below + 1, in: table.containers))
                 || check(table).contains { $0.severity == .error }
             func formatted(_ style: TableStyle) -> [String]? {
                 formattedLines(of: spaced, joiningBlankCells: !hasError, style: style, options: options)
