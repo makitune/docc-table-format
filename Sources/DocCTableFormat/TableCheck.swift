@@ -43,6 +43,10 @@ extension DocCTableFormat {
             diagnostics.append(Diagnostic(line: table.firstLine + row, severity: severity, problem: problem))
         }
 
+        for (row, column) in tabbedValues(in: table) {
+            report(row: row, .tabInValue(column: column))
+        }
+
         for (index, cell) in header.enumerated() {
             if cell.content == "^" {
                 report(row: 0, .rowSpanInHeader(column: index + 1))
@@ -101,6 +105,58 @@ extension DocCTableFormat {
         return diagnostics
     }
 
+    /// The rows and columns, both counted from 1 for the column and from 0 for the row, of the cells that have a tab in
+    /// a value that formatting would change by turning the tab into spaces: a link destination, a link or image title,
+    /// or an HTML attribute value.
+    ///
+    /// Tabs elsewhere in a cell, code spans included, are meant to become spaces.
+    static func tabbedValues(in table: SourceTable) -> [(row: Int, column: Int)] {
+        // A line without a tab has none in a value either, and parsing is the slow part.
+        guard table.lines.contains(where: { $0.contains("\t") }) else { return [] }
+        let rows: [[Markdown.Table.Cell]] =
+            [Array(table.table.head.cells)] + table.table.body.rows.map { Array($0.cells) }
+        var found: [(row: Int, column: Int)] = []
+        for (row, cells) in rows.enumerated() {
+            for (index, cell) in cells.enumerated() where hasTabbedValue(cell) {
+                found.append((row: row == 0 ? 0 : row + 1, column: index + 1))
+            }
+        }
+        return found
+    }
+
+    private static func hasTabbedValue(_ markup: any Markup) -> Bool {
+        switch markup {
+        case let link as Link:
+            if link.destination?.contains("\t") == true || link.title?.contains("\t") == true { return true }
+        case let image as Image:
+            if image.source?.contains("\t") == true || image.title?.contains("\t") == true { return true }
+        case let html as InlineHTML:
+            if hasTabInQuotes(html.rawHTML) { return true }
+        default:
+            break
+        }
+        return markup.children.contains { hasTabbedValue($0) }
+    }
+
+    /// Whether `tag` has a tab inside a quoted attribute value, as in `<i title="a\tb">`.
+    private static func hasTabInQuotes(_ tag: String) -> Bool {
+        var quote: Character?
+        var previous: Character?
+        for character in tag {
+            if let open = quote {
+                if character == open {
+                    quote = nil
+                } else if character == "\t" {
+                    return true
+                }
+            } else if (character == "\"" || character == "'") && previous == "=" {
+                quote = character
+            }
+            if character != " " && character != "\t" { previous = character }
+        }
+        return false
+    }
+
     /// The number of columns that the cell at `index` covers: itself and the column spans right after it.
     private static func span(of cells: [SourceCell], at index: Int) -> Int {
         1 + cells[(index + 1)...].prefix(while: \.isColumnSpan).count
@@ -109,9 +165,12 @@ extension DocCTableFormat {
     /// Finds the lines with only `|` below the delimiter row of a table.
     ///
     /// swift-cmark ends the table at such a line, so it and the rows after it are only in the source lines.
+    /// They are in the paragraph that starts right below the table, and the search stops where that paragraph does: the
+    /// lines of a code block or an HTML block that interrupts it are not rows meant for the table.
     private static func checkLines(below tables: [SourceTable], in source: String) -> [Diagnostic] {
         let sourceLines = sourceLines(of: source)
         let headerLines = Set(tables.map(\.firstLine))
+        let paragraphEnds = paragraphEnds(in: Document(parsing: source, options: .parseBlockDirectives))
 
         var diagnostics: [Diagnostic] = []
         for table in tables {
@@ -122,8 +181,12 @@ extension DocCTableFormat {
             // The index of a line is its number minus one.
             var index = table.firstLine - 1 + table.lines.count
             guard index < lines.count, isPipeOnly(lines[index]) else { continue }
-            // The rows below were meant for the table too, up to a line without a pipe or the next table.
-            while index < lines.count, lines[index].contains("|"), !headerLines.contains(index + 1) {
+            // A paragraph that swift-cmark split from the table below it has no range, and a line indented as code is no
+            // paragraph; their rows are searched up to the next table, or a line without a pipe.
+            let end = paragraphEnds[index + 1] ?? Int.max
+            // The rows below were meant for the table too, up to a line without a pipe, the next table or the end of
+            // the paragraph.
+            while index < min(lines.count, end), lines[index].contains("|"), !headerLines.contains(index + 1) {
                 if isPipeOnly(lines[index]) {
                     diagnostics.append(Diagnostic(line: index + 1, severity: .error, problem: .pipeOnlyLine))
                 }
@@ -131,6 +194,18 @@ extension DocCTableFormat {
             }
         }
         return diagnostics
+    }
+
+    /// The 1-based number of the last line of each paragraph, by the number of its first line.
+    private static func paragraphEnds(in markup: any Markup) -> [Int: Int] {
+        var ends: [Int: Int] = [:]
+        if markup is Paragraph, let range = markup.range {
+            ends[range.lowerBound.line] = range.upperBound.line
+        }
+        for child in markup.children {
+            ends.merge(paragraphEnds(in: child)) { first, _ in first }
+        }
+        return ends
     }
 
     /// Finds the paragraphs that were meant to be tables but whose header and delimiter rows have different numbers

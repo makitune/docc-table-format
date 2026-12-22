@@ -146,6 +146,7 @@ struct JSONFile: Encodable, Equatable {
             case .rowSpanInsideColumnSpan(let column): (problem, self.column) = ("rowSpanInsideColumnSpan", column)
             case .rowSpanWidth(let column, _, _): (problem, self.column) = ("rowSpanWidth", column)
             case .emptyBodyCell(let column): (problem, self.column) = ("emptyBodyCell", column)
+            case .tabInValue(let column): (problem, self.column) = ("tabInValue", column)
             }
         }
     }
