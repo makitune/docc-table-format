@@ -534,6 +534,12 @@ import Testing
             "Cell 1 is `^` spanning 2 columns below a cell spanning 1."
         ),
         (
+            .tabInValue(column: 2),
+            "Cell 2 has a tab in a link or image destination or title, or in an HTML attribute value, which formatting "
+                + "would turn into spaces. The table is left as it is. Write the tab as `%09` in a destination or `&#9;` in "
+                + "a title or attribute value."
+        ),
+        (
             .emptyBodyCell(column: 2),
             "Cell 2 is empty. In a table without errors, formatting makes it `||`, which joins it to the cell on its left. "
                 + "To keep it apart, write `-` or `&nbsp;` in it."

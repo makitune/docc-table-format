@@ -61,6 +61,8 @@ extension DocCTableFormat {
     /// Extra cells have no column to line up with, and the first column's `||` must stay as written: DocC drops that
     /// cell, but with a space in it, the cell would become an empty cell that DocC shows.
     /// Such a table keeps its tabs too.
+    /// So does a table with a tab in a link destination, a link or image title, or an HTML attribute value, which
+    /// spaces would change, and the check reports an error for it.
     ///
     /// A table right below the comment `<!-- docc-table-ignore -->` stays as it is, with or without blank lines between
     /// them.
@@ -76,6 +78,8 @@ extension DocCTableFormat {
         var copied = source.startIndex
         var headerLines: [Int] = []
         let result = rewriteTables(in: source) { table, indentations in
+            // Turning a tab in a value into spaces would change the value, so leave the table as it is.
+            guard tabbedValues(in: table).isEmpty else { return table.lines.map { String($0) } }
             // Columns are counted from the start of the line, so expand whole lines.
             let expanded = table.firstLine..<(table.firstLine + table.lines.count)
             let wholeLines = expanded.map { expandingTabs(lines[$0 - 1]) }

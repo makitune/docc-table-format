@@ -140,6 +140,13 @@ import Testing
         #expect(json.contains("\"line\" : 4,"))
     }
 
+    @Test func jsonNamesATabInAValueWithItsColumn() throws {
+        let source = "| a   | b   |\n| --- | --- |\n| x | [x](<p\tq>) |\n"
+        let json = try Workspace(["a.md": source]).run("check", "--output-format", "json", "a.md").standardOutput
+        #expect(json.contains("\"problem\" : \"tabInValue\""))
+        #expect(json.contains("\"column\" : 2"))
+    }
+
     @Test func rejectsAnUnknownFormat() throws {
         let output = try Workspace(["a.md": Self.withError]).run("check", "--output-format", "xml", "a.md")
         #expect(output.status == 64)
