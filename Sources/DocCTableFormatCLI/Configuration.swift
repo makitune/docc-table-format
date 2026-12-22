@@ -1,0 +1,105 @@
+import ArgumentParser
+import DocCTableFormat
+import Foundation
+
+/// The style of tables, named in the settings file and by `--style`.
+enum Style: String, Decodable, ExpressibleByArgument, CaseIterable {
+    case spaced, tight
+
+    var tableStyle: DocCTableFormat.TableStyle {
+        switch self {
+        case .spaced: .spaced
+        case .tight: .tight
+        }
+    }
+}
+
+/// The settings file, `.docc-table-format.json` in the current folder, or the one that `--config` names.
+///
+/// Every key is optional, and a key that is not listed here is an error, so that a typo does not go unnoticed.
+struct Configuration: Decodable, Equatable {
+    static let fileName = ".docc-table-format.json"
+
+    var alignCellContents: Bool?
+    var style: Style?
+    var maxLineWidth: Int?
+
+    private enum Key: String, CodingKey, CaseIterable {
+        case alignCellContents, style, maxLineWidth
+    }
+
+    private struct AnyKey: CodingKey {
+        var stringValue: String
+        var intValue: Int? { nil }
+        init(stringValue: String) { self.stringValue = stringValue }
+        init?(intValue: Int) { nil }
+    }
+
+    init() {}
+
+    init(from decoder: any Decoder) throws {
+        let any = try decoder.container(keyedBy: AnyKey.self)
+        let unknown = any.allKeys.map(\.stringValue).filter { Key(rawValue: $0) == nil }.sorted()
+        if !unknown.isEmpty {
+            let known = Key.allCases.map(\.rawValue).joined(separator: ", ")
+            throw DecodingError.dataCorrupted(
+                .init(
+                    codingPath: [],
+                    debugDescription:
+                        "Unknown key \(unknown.map { "`\($0)`" }.joined(separator: ", ")). The keys are \(known)."
+                ))
+        }
+        let container = try decoder.container(keyedBy: Key.self)
+        alignCellContents = try container.decodeIfPresent(Bool.self, forKey: .alignCellContents)
+        style = try container.decodeIfPresent(Style.self, forKey: .style)
+        // As a `Double`, so that `1.5` is told from text and from a number too big for an `Int`.
+        let width = try container.decodeIfPresent(Double.self, forKey: .maxLineWidth)
+        if let width {
+            guard width >= 1, width < Double(Int.max), width == width.rounded() else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .maxLineWidth, in: container, debugDescription: "It must be a whole number, at least 1.")
+            }
+            maxLineWidth = Int(width)
+        }
+    }
+
+    /// Reads the file at `path`, or else the file in the current folder if there is one, or else nothing is set.
+    static func load(path: String?) throws -> Configuration {
+        let file = path ?? fileName
+        guard path != nil || FileManager.default.fileExists(atPath: file) else { return Configuration() }
+        do {
+            return try JSONDecoder().decode(Configuration.self, from: try Data(contentsOf: URL(fileURLWithPath: file)))
+        } catch let error as DecodingError {
+            throw ValidationError("\(file): \(error.explanation)")
+        } catch {
+            throw ValidationError("\(file): \(error.localizedDescription)")
+        }
+    }
+}
+
+extension DecodingError {
+    fileprivate var explanation: String {
+        let context: Context
+        switch self {
+        case .dataCorrupted(let value), .typeMismatch(_, let value), .valueNotFound(_, let value),
+            .keyNotFound(_, let value):
+            context = value
+        @unknown default: return localizedDescription
+        }
+        let path = context.codingPath.map(\.stringValue).joined(separator: ".")
+        return (path.isEmpty ? "" : "`\(path)`: ") + context.debugDescription
+    }
+}
+
+extension DocCTableFormat.FormatOptions {
+    /// Settles the options from the command line, the settings file and the defaults.
+    ///
+    /// An option on the command line wins over the settings file, which wins over the default.
+    /// An option that was not given is `nil`.
+    init(configuration: Configuration, style: Style?, alignCellContents: Bool?, maxLineWidth: Int?) {
+        self.init(
+            alignsCellContents: alignCellContents ?? configuration.alignCellContents ?? true,
+            style: (style ?? configuration.style ?? .spaced).tableStyle,
+            maxLineWidth: maxLineWidth ?? configuration.maxLineWidth)
+    }
+}

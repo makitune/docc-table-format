@@ -117,11 +117,38 @@ One that starts after a checkbox, as in `- [ ] | a |`, does not: with the other 
 
 | Option                     | Effect                                                                       |
 | -------------------------- | ---------------------------------------------------------------------------- |
-| `--tight`                  | Leave out the spaces around the text, as in `\|a\|`                          |
-| `--max-line-width <n>`     | Do so only in tables with a line wider than `n` columns                      |
+| `--style <style>`          | `spaced` (default), as in `\| a \|`, or `tight`, as in `\|a\|`               |
+| `--max-line-width <n>`     | Use `tight` only in tables with a line wider than `n` columns                |
 | `--no-align-cell-contents` | Start the text of every cell at the left, whatever its column's alignment is |
+| `--config <path>`          | Read the [settings file](#settings-file) at `path`                           |
 
 Use the same options for `check` and `format`.
+`--style spaced` and `--align-cell-contents` undo what the settings file sets.
+
+### Settings file
+
+The settings go in a JSON file named `.docc-table-format.json` in the current folder, which both commands read if it exists.
+`--config <path>` reads another file instead.
+A settings file that cannot be read, is not valid JSON or has a wrong value stops the command with the exit code 64.
+That includes a `--config` file that does not exist.
+All keys are optional, and an unknown key is an error, so a typo does not go unnoticed.
+
+```json
+{
+  "style": "tight",
+  "maxLineWidth": 100,
+  "alignCellContents": false
+}
+```
+
+| Key                 | Value                           | Effect                                                                |
+| ------------------- | ------------------------------- | --------------------------------------------------------------------- |
+| `style`             | `"spaced"` (default), `"tight"` | The same as `--style`                                                 |
+| `maxLineWidth`      | a whole number, 1 or more       | The same as `--max-line-width`; there is no limit if you leave it out |
+| `alignCellContents` | `true` (default), `false`       | The opposite of `--no-align-cell-contents`                            |
+
+An option on the command line wins over the file, and the file wins over the default.
+A `maxLineWidth` in the file can be replaced with another width, but not removed from the command line.
 
 ## Development
 
