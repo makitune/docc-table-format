@@ -57,8 +57,8 @@ import Testing
         #expect(output.status == 1)
         #expect(
             output.standardOutput == """
-                a.md:1: error: The header has no cell `Description`, which the configuration requires.
-                a.md:1: error: The header has no cell `Type`, which the configuration requires.
+                a.md:1: error: The header has no cell `Description`, which is required.
+                a.md:1: error: The header has no cell `Type`, which is required.
 
                 """)
     }
@@ -91,7 +91,67 @@ import Testing
         #expect(try format(#"{"requiredHeaders": ["Type"]}"#) == Self.spaced)
     }
 
+    @Test func aNameListedTwiceIsReportedOnce() throws {
+        let workspace = try Workspace([
+            Configuration.fileName: #"{"requiredHeaders": ["Type", "Type"]}"#, "a.md": Self.withNames,
+        ])
+        #expect(try workspace.run("check", "a.md").standardOutput.split(separator: "\n").count == 1)
+    }
+
+    @Test func aNameIsComparedWithTheSourceOfTheCell() throws {
+        let source = "| **Name** | A\\|B |\n| -------- | ---- |\n"
+        let workspace = try Workspace([
+            Configuration.fileName: #"{"requiredHeaders": ["**Name**", "A\\|B"]}"#, "a.md": source,
+        ])
+        #expect(try workspace.run("check", "a.md").status == 0)
+        let plain = try Workspace([Configuration.fileName: #"{"requiredHeaders": ["Name"]}"#, "a.md": source])
+        #expect(try plain.run("check", "a.md").status == 1)
+    }
+
+    @Test func requiredHeadersWorkWithTheOtherOutputsAndInputs() throws {
+        let workspace = try Workspace([Configuration.fileName: #"{"requiredHeaders": ["Type"]}"#])
+        let source = "> | Name |\n> | ---- |\n"
+        let github = try workspace.run(["check", "--output-format", "github"], input: Data(source.utf8))
+        #expect(github.standardOutput.hasPrefix("::error file=<stdin>,line=1::The header has no cell `Type`"))
+    }
+
+    /// Found errors are listed in line order, whichever check found them.
+    @Test func requiredHeadersComeInLineOrder() throws {
+        let source = "| A   | B   |\n| --- | --- |\n| ^   | x   |\n"
+        let workspace = try Workspace([Configuration.fileName: #"{"requiredHeaders": ["Name"]}"#, "a.md": source])
+        let lines = try workspace.run("check", "a.md").standardOutput.split(separator: "\n").map { $0.prefix(6) }
+        #expect(lines == ["a.md:1", "a.md:3"])
+    }
+
     // MARK: Command line and file
+
+    @Test func checkTakesTheSettingsToo() throws {
+        let workspace = try Workspace([Configuration.fileName: #"{"style": "tight"}"#, "a.md": Self.spaced])
+        #expect(try workspace.run("check", "a.md").status == 1)
+        #expect(try workspace.run("check", "--no-tight", "a.md").status == 0)
+        let width = try Workspace(["a.md": Self.spaced, "ci.json": #"{"maxLineWidth": 12}"#])
+        #expect(try width.run("check", "a.md").status == 0)
+        #expect(try width.run("check", "--config", "ci.json", "a.md").status == 1)
+    }
+
+    @Test func onlyTheFileInTheCurrentFolderIsRead() throws {
+        let workspace = try Workspace([
+            Configuration.fileName: #"{"style": "tight"}"#, "docs/a.md": Self.source,
+            "docs/\(Configuration.fileName)": #"{"maxLineWidth": 1}"#,
+        ])
+        #expect(try workspace.run("format", "docs/a.md").standardOutput == Self.tight)
+    }
+
+    @Test func aFileWithAByteOrderMarkIsRead() throws {
+        let workspace = try Workspace(["a.md": Self.source])
+        try workspace.write(Data([0xEF, 0xBB, 0xBF] + Array(#"{"style": "tight"}"#.utf8)), to: Configuration.fileName)
+        #expect(try workspace.run("format", "a.md").standardOutput == Self.tight)
+    }
+
+    @Test func aFolderAsTheConfigFileStopsTheCommand() throws {
+        let workspace = try Workspace(["a.md": Self.source, "dir/x": ""])
+        #expect(try workspace.run("check", "--config", "dir", "a.md").status == 64)
+    }
 
     @Test func theCommandLineWinsOverTheFile() throws {
         #expect(try format(#"{"style": "tight"}"#, "--no-tight") == Self.spaced)
@@ -128,7 +188,10 @@ import Testing
             "Unknown key `stile`. The keys are alignCellContents, style, maxLineWidth, requiredHeaders."
         ),
         (#"{"style": "loose"}"#, "`style`: "),
-        (#"{"maxLineWidth": 0}"#, "`maxLineWidth`: It must be at least 1."),
+        (#"{"maxLineWidth": 0}"#, "`maxLineWidth`: It must be a whole number, at least 1."),
+        (#"{"maxLineWidth": 1.5}"#, "`maxLineWidth`: It must be a whole number, at least 1."),
+        (#"{"maxLineWidth": 99999999999999999999}"#, "`maxLineWidth`: It must be a whole number, at least 1."),
+        (#"{"requiredHeaders": ["Name", " "]}"#, "`requiredHeaders`: A name must not be empty."),
         (#"{"maxLineWidth": "wide"}"#, "`maxLineWidth`: "),
         (#"{"requiredHeaders": "Name"}"#, "`requiredHeaders`: "),
     ])

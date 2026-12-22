@@ -45,11 +45,19 @@ struct Configuration: Decodable, Equatable {
         let container = try decoder.container(keyedBy: Key.self)
         alignCellContents = try container.decodeIfPresent(Bool.self, forKey: .alignCellContents)
         style = try container.decodeIfPresent(Style.self, forKey: .style)
-        maxLineWidth = try container.decodeIfPresent(Int.self, forKey: .maxLineWidth)
+        // As a `Double`, so that `1.5` is told from text and from a number too big for an `Int`.
+        let width = try container.decodeIfPresent(Double.self, forKey: .maxLineWidth)
+        if let width {
+            guard width >= 1, width < Double(Int.max), width == width.rounded() else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .maxLineWidth, in: container, debugDescription: "It must be a whole number, at least 1.")
+            }
+            maxLineWidth = Int(width)
+        }
         requiredHeaders = try container.decodeIfPresent([String].self, forKey: .requiredHeaders)
-        if let maxLineWidth, maxLineWidth < 1 {
+        if let names = requiredHeaders, names.contains(where: { $0.allSatisfy(\.isWhitespace) }) {
             throw DecodingError.dataCorruptedError(
-                forKey: .maxLineWidth, in: container, debugDescription: "It must be at least 1.")
+                forKey: .requiredHeaders, in: container, debugDescription: "A name must not be empty.")
         }
     }
 
@@ -98,15 +106,4 @@ struct Settings: Equatable {
             maxLineWidth: maxLineWidth ?? configuration.maxLineWidth)
         check = .init(requiredHeaders: configuration.requiredHeaders ?? [])
     }
-}
-
-extension DocCTableFormat.FormatOptions: Equatable {
-    public static func == (left: Self, right: Self) -> Bool {
-        left.alignsCellContents == right.alignsCellContents && left.style == right.style
-            && left.maxLineWidth == right.maxLineWidth
-    }
-}
-
-extension DocCTableFormat.CheckOptions: Equatable {
-    public static func == (left: Self, right: Self) -> Bool { left.requiredHeaders == right.requiredHeaders }
 }

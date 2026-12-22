@@ -2,7 +2,7 @@ import Markdown
 
 extension DocCTableFormat {
     /// Settings for ``DocCTableFormat/check(_:options:)``.
-    public struct CheckOptions: Sendable {
+    public struct CheckOptions: Sendable, Equatable {
         /// The names that the header of every table must have, each as the exact text of a header cell.
         public var requiredHeaders: [String]
 
@@ -117,7 +117,8 @@ extension DocCTableFormat {
     /// This is apart from the check of a table, so that formatting does not depend on it.
     private static func missingHeaders(of table: SourceTable, required: [String]) -> [Diagnostic] {
         let header = cells(of: table.lines[0]).map { String($0.content) }
-        return required.filter { !header.contains($0) }.map {
+        var seen: Set<String> = []
+        return required.filter { !header.contains($0) && seen.insert($0).inserted }.map {
             Diagnostic(line: table.firstLine, severity: .error, problem: .missingRequiredHeader(name: $0))
         }
     }

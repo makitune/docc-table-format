@@ -538,6 +538,7 @@ import Testing
             "Cell 2 is empty. In a table without errors, formatting makes it `||`, which joins it to the cell on its left. "
                 + "To keep it apart, write `-` or `&nbsp;` in it."
         ),
+        (.missingRequiredHeader(name: "Type"), "The header has no cell `Type`, which is required."),
     ])
     func describesProblems(problem: Problem, message: String) {
         #expect(DocCTableFormat.Diagnostic(line: 1, severity: .error, problem: problem).message == message)

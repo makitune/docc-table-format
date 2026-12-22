@@ -85,7 +85,7 @@ extension DocCTableFormat {
                 "Cell \(column) is empty. In a table without errors, formatting makes it `||`, which joins it to the cell on its "
                     + "left. To keep it apart, write `-` or `&nbsp;` in it."
             case .missingRequiredHeader(let name):
-                "The header has no cell `\(name)`, which the configuration requires."
+                "The header has no cell `\(name)`, which is required."
             }
         }
 

@@ -120,6 +120,7 @@ One that starts after a checkbox, as in `- [ ] | a |`, does not: with the other 
 | `--tight`                  | Leave out the spaces around the text, as in `\|a\|`                          |
 | `--max-line-width <n>`     | Do so only in tables with a line wider than `n` columns                      |
 | `--no-align-cell-contents` | Start the text of every cell at the left, whatever its column's alignment is |
+| `--config <path>`          | Read the [settings file](#settings-file) at `path`                           |
 
 Use the same options for `check` and `format`.
 `--no-tight` and `--align-cell-contents` undo what the settings file sets.
@@ -128,6 +129,7 @@ Use the same options for `check` and `format`.
 
 The settings go in a JSON file named `.docc-table-format.json` in the current folder, which both commands read if it exists.
 `--config <path>` reads another file instead.
+A file that is missing, is not valid JSON or has a wrong value stops the command with the exit code 64.
 All keys are optional, and an unknown key is an error, so a typo does not go unnoticed.
 
 ```json
@@ -141,16 +143,17 @@ All keys are optional, and an unknown key is an error, so a typo does not go unn
 
 | Key                 | Value                           | Effect                                                                         |
 | ------------------- | ------------------------------- | ------------------------------------------------------------------------------ |
-| `style`             | `"spaced"` (default), `"tight"` | The same as `--tight`                                                          |
+| `style`             | `"spaced"` (default), `"tight"` | `"tight"` is the same as `--tight`                                             |
 | `maxLineWidth`      | 1 or more                       | The same as `--max-line-width`; there is no limit if you leave it out          |
 | `alignCellContents` | `true` (default), `false`       | The opposite of `--no-align-cell-contents`                                     |
 | `requiredHeaders`   | a list of names                 | `check` reports an error for each name that no cell of a table's header equals |
 
-A name must equal the whole text of a header cell, case included.
+A name must equal the whole text of a header cell as it is written in the source, case, escapes and markup included: for the header cell `**Name**`, write `"**Name**"`.
 Every table is checked, except those that `<!-- docc-table-ignore -->` leaves out.
 `format` does not use `requiredHeaders`.
 
 An option on the command line wins over the file, and the file wins over the default.
+A `maxLineWidth` in the file can be replaced with another width, but not removed from the command line.
 
 ## Development
 
