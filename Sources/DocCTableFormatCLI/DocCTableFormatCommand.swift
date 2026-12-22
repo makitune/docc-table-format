@@ -23,10 +23,12 @@ struct DocCTableFormatCommand: ParsableCommand {
         @OptionGroup var style: StyleArguments
 
         func run() throws {
+            let settings = try style.settings()
             var jsonFiles: [JSONFile] = []
             do {
                 try files.forEachInput { input in
-                    let report = CheckReport(of: try input.read(), options: style.formatOptions)
+                    let report = CheckReport(
+                        of: try input.read(), options: settings.format, checkOptions: settings.check)
                     switch outputFormat {
                     case .text: try printOutput(report.description(path: input.name))
                     case .github: try printOutput(report.annotations(path: input.name))
@@ -64,11 +66,12 @@ struct DocCTableFormatCommand: ParsableCommand {
         }
 
         func run() throws {
+            let options = try style.settings().format
             try files.forEachInput { input in
                 let source = try input.read()
                 let formatted: String
                 do throws(DocCTableFormat.FormatError) {
-                    formatted = try DocCTableFormat.format(source, options: style.formatOptions)
+                    formatted = try DocCTableFormat.format(source, options: options)
                 } catch {
                     printError("\(input.name):\(error.line): error: \(error.message)")
                     return false
@@ -89,8 +92,17 @@ enum OutputFormat: String, ExpressibleByArgument, CaseIterable {
 }
 
 struct StyleArguments: ParsableArguments {
-    @Flag(help: "Leave out the spaces around the text of cells.")
-    var tight = false
+    @Option(
+        help: ArgumentHelp(
+            "The settings file. Without it, \(Configuration.fileName) in the current folder is used if there is one.",
+            valueName: "path"),
+        completion: .file())
+    var config: String?
+
+    @Flag(
+        inversion: .prefixedNo,
+        help: "Leave out the spaces around the text of cells. The settings file's style is used if this is not given.")
+    var tight: Bool?
 
     @Option(
         help: ArgumentHelp(
@@ -98,11 +110,16 @@ struct StyleArguments: ParsableArguments {
             valueName: "columns"))
     var maxLineWidth: Int?
 
-    @Flag(inversion: .prefixedNo, help: "Place the text of cells by the alignment of their column.")
-    var alignCellContents = true
+    @Flag(
+        inversion: .prefixedNo,
+        help: "Place the text of cells by the alignment of their column (the default).")
+    var alignCellContents: Bool?
 
-    var formatOptions: DocCTableFormat.FormatOptions {
-        .init(alignsCellContents: alignCellContents, style: tight ? .tight : .spaced, maxLineWidth: maxLineWidth)
+    /// The options from the command line and the settings file.
+    func settings() throws -> Settings {
+        Settings(
+            configuration: try Configuration.load(path: config), tight: tight, alignCellContents: alignCellContents,
+            maxLineWidth: maxLineWidth)
     }
 
     func validate() throws {

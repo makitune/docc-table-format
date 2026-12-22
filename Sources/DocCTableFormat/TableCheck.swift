@@ -1,15 +1,26 @@
 import Markdown
 
 extension DocCTableFormat {
+    /// Settings for ``DocCTableFormat/check(_:options:)``.
+    public struct CheckOptions: Sendable {
+        /// The names that the header of every table must have, each as the exact text of a header cell.
+        public var requiredHeaders: [String]
+
+        public init(requiredHeaders: [String] = []) {
+            self.requiredHeaders = requiredHeaders
+        }
+    }
+
     /// Finds the table mistakes in `source` that DocC would render without a complaint, in line order.
     ///
     /// A table right below the comment `<!-- docc-table-ignore -->` is not checked, with or without blank lines between
     /// them.
-    public static func check(_ source: String) -> [Diagnostic] {
+    public static func check(_ source: String, options: CheckOptions = CheckOptions()) -> [Diagnostic] {
         var diagnostics: [Diagnostic] = []
         var tables: [SourceTable] = []
         _ = rewriteTables(in: source) { table in
             diagnostics += check(table)
+            diagnostics += missingHeaders(of: table, required: options.requiredHeaders)
             tables.append(table)
             return table.lines.map { String($0) }
         }
@@ -99,6 +110,16 @@ extension DocCTableFormat {
             }
         }
         return diagnostics
+    }
+
+    /// Reports each of the `required` names that no header cell of the table has, on the header row.
+    ///
+    /// This is apart from the check of a table, so that formatting does not depend on it.
+    private static func missingHeaders(of table: SourceTable, required: [String]) -> [Diagnostic] {
+        let header = cells(of: table.lines[0]).map { String($0.content) }
+        return required.filter { !header.contains($0) }.map {
+            Diagnostic(line: table.firstLine, severity: .error, problem: .missingRequiredHeader(name: $0))
+        }
     }
 
     /// The number of columns that the cell at `index` covers: itself and the column spans right after it.

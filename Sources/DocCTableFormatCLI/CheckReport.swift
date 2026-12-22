@@ -146,6 +146,7 @@ struct JSONFile: Encodable, Equatable {
             case .rowSpanInsideColumnSpan(let column): (problem, self.column) = ("rowSpanInsideColumnSpan", column)
             case .rowSpanWidth(let column, _, _): (problem, self.column) = ("rowSpanWidth", column)
             case .emptyBodyCell(let column): (problem, self.column) = ("emptyBodyCell", column)
+            case .missingRequiredHeader: problem = "missingRequiredHeader"
             }
         }
     }
@@ -186,9 +187,9 @@ extension DocCTableFormat.Diagnostic.Severity {
 }
 
 extension CheckReport {
-    init(of source: String, options: DocCTableFormat.FormatOptions) {
+    init(of source: String, options: DocCTableFormat.FormatOptions, checkOptions: DocCTableFormat.CheckOptions) {
         self.init(
-            source: source, diagnostics: DocCTableFormat.check(source),
+            source: source, diagnostics: DocCTableFormat.check(source, options: checkOptions),
             formatted: Result { () throws(DocCTableFormat.FormatError) in
                 try DocCTableFormat.format(source, options: options)
             })

@@ -1,5 +1,5 @@
 extension DocCTableFormat {
-    /// A mistake or a possible mistake in a table that ``DocCTableFormat/check(_:)`` found.
+    /// A mistake or a possible mistake in a table that ``DocCTableFormat/check(_:options:)`` found.
     public struct Diagnostic: Equatable, Sendable {
         public enum Severity: Equatable, Sendable {
             case error
@@ -44,6 +44,8 @@ extension DocCTableFormat {
             /// were one.
             /// An empty first cell is ``columnSpanInFirstColumn`` instead.
             case emptyBodyCell(column: Int)
+            /// The header has no cell with the text of a name in ``DocCTableFormat/CheckOptions/requiredHeaders``.
+            case missingRequiredHeader(name: String)
         }
 
         /// The 1-based number of the line in the document.
@@ -82,6 +84,8 @@ extension DocCTableFormat {
             case .emptyBodyCell(let column):
                 "Cell \(column) is empty. In a table without errors, formatting makes it `||`, which joins it to the cell on its "
                     + "left. To keep it apart, write `-` or `&nbsp;` in it."
+            case .missingRequiredHeader(let name):
+                "The header has no cell `\(name)`, which the configuration requires."
             }
         }
 

@@ -543,6 +543,30 @@ import Testing
         #expect(DocCTableFormat.Diagnostic(line: 1, severity: .error, problem: problem).message == message)
     }
 
+    // MARK: Required headers
+
+    private func missing(_ source: String, _ names: [String]) -> [Diagnostic] {
+        DocCTableFormat.check(source, options: .init(requiredHeaders: names))
+    }
+
+    typealias Diagnostic = DocCTableFormat.Diagnostic
+
+    @Test func reportsEachRequiredHeaderThatIsMissingOnTheHeaderRow() {
+        let source = "text\n\n| Name | Type |\n| - | - |\n| a | b |\n"
+        #expect(missing(source, ["Name", "Type"]).isEmpty)
+        #expect(missing(source, []).isEmpty)
+        #expect(
+            missing(source, ["Name", "Size", "Info"]) == [
+                .init(line: 3, severity: .error, problem: .missingRequiredHeader(name: "Size")),
+                .init(line: 3, severity: .error, problem: .missingRequiredHeader(name: "Info")),
+            ])
+    }
+
+    @Test func checksEveryTableBesidesTheIgnoredOnes() {
+        let source = "| A |\n| - |\n\n<!-- docc-table-ignore -->\n| B |\n| - |\n\n> | C |\n> | - |\n"
+        #expect(missing(source, ["A"]).map(\.line) == [8])
+    }
+
     /// Lines, each with whether swift-cmark's `table_start` scanner takes it for a delimiter row.
     static let delimiterRows = [
         ("| - |", true), ("|-|", true), ("-|-", true), ("|:-:|--:|:--|", true), ("| --- | --- |  ", true),
