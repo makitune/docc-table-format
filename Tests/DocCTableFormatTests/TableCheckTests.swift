@@ -538,34 +538,9 @@ import Testing
             "Cell 2 is empty. In a table without errors, formatting makes it `||`, which joins it to the cell on its left. "
                 + "To keep it apart, write `-` or `&nbsp;` in it."
         ),
-        (.missingRequiredHeader(name: "Type"), "The header has no cell `Type`, which is required."),
     ])
     func describesProblems(problem: Problem, message: String) {
         #expect(DocCTableFormat.Diagnostic(line: 1, severity: .error, problem: problem).message == message)
-    }
-
-    // MARK: Required headers
-
-    private func missing(_ source: String, _ names: [String]) -> [Diagnostic] {
-        DocCTableFormat.check(source, options: .init(requiredHeaders: names))
-    }
-
-    typealias Diagnostic = DocCTableFormat.Diagnostic
-
-    @Test func reportsEachRequiredHeaderThatIsMissingOnTheHeaderRow() {
-        let source = "text\n\n| Name | Type |\n| - | - |\n| a | b |\n"
-        #expect(missing(source, ["Name", "Type"]).isEmpty)
-        #expect(missing(source, []).isEmpty)
-        #expect(
-            missing(source, ["Name", "Size", "Info"]) == [
-                .init(line: 3, severity: .error, problem: .missingRequiredHeader(name: "Size")),
-                .init(line: 3, severity: .error, problem: .missingRequiredHeader(name: "Info")),
-            ])
-    }
-
-    @Test func checksEveryTableBesidesTheIgnoredOnes() {
-        let source = "| A |\n| - |\n\n<!-- docc-table-ignore -->\n| B |\n| - |\n\n> | C |\n> | - |\n"
-        #expect(missing(source, ["A"]).map(\.line) == [8])
     }
 
     /// Lines, each with whether swift-cmark's `table_start` scanner takes it for a delimiter row.

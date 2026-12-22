@@ -38,91 +38,6 @@ import Testing
         #expect(try format(#"{"maxLineWidth": 14}"#) == Self.spaced)
     }
 
-    // MARK: Required headers
-
-    static let withNames = "| Name | Notes |\n| ---- | ----- |\n| a    | b     |\n"
-
-    @Test func aTableWithTheRequiredHeadersPasses() throws {
-        let workspace = try Workspace([
-            Configuration.fileName: #"{"requiredHeaders": ["Name", "Notes"]}"#, "a.md": Self.withNames,
-        ])
-        #expect(try workspace.run("check", "a.md") == .init(status: 0, standardOutput: "", standardError: ""))
-    }
-
-    @Test func aTableWithoutARequiredHeaderIsAnError() throws {
-        let workspace = try Workspace([
-            Configuration.fileName: #"{"requiredHeaders": ["Name", "Description", "Type"]}"#, "a.md": Self.withNames,
-        ])
-        let output = try workspace.run("check", "a.md")
-        #expect(output.status == 1)
-        #expect(
-            output.standardOutput == """
-                a.md:1: error: The header has no cell `Description`, which is required.
-                a.md:1: error: The header has no cell `Type`, which is required.
-
-                """)
-    }
-
-    @Test func theJSONNamesTheProblem() throws {
-        let workspace = try Workspace([
-            Configuration.fileName: #"{"requiredHeaders": ["Type"]}"#, "a.md": Self.withNames,
-        ])
-        let output = try workspace.run("check", "--output-format", "json", "a.md")
-        #expect(output.standardOutput.contains(#""problem" : "missingRequiredHeader""#))
-        #expect(!output.standardOutput.contains(#""column""#))
-    }
-
-    @Test func aHeaderNameMustMatchAWholeCell() throws {
-        let workspace = try Workspace([
-            Configuration.fileName: #"{"requiredHeaders": ["Nam", "name"]}"#, "a.md": Self.withNames,
-        ])
-        #expect(try workspace.run("check", "a.md").standardOutput.split(separator: "\n").count == 2)
-    }
-
-    @Test func anIgnoredTableNeedsNoRequiredHeader() throws {
-        let workspace = try Workspace([
-            Configuration.fileName: #"{"requiredHeaders": ["Type"]}"#,
-            "a.md": "<!-- docc-table-ignore -->\n" + Self.withNames,
-        ])
-        #expect(try workspace.run("check", "a.md").status == 0)
-    }
-
-    @Test func formatIgnoresRequiredHeaders() throws {
-        #expect(try format(#"{"requiredHeaders": ["Type"]}"#) == Self.spaced)
-    }
-
-    @Test func aNameListedTwiceIsReportedOnce() throws {
-        let workspace = try Workspace([
-            Configuration.fileName: #"{"requiredHeaders": ["Type", "Type"]}"#, "a.md": Self.withNames,
-        ])
-        #expect(try workspace.run("check", "a.md").standardOutput.split(separator: "\n").count == 1)
-    }
-
-    @Test func aNameIsComparedWithTheSourceOfTheCell() throws {
-        let source = "| **Name** | A\\|B |\n| -------- | ---- |\n"
-        let workspace = try Workspace([
-            Configuration.fileName: #"{"requiredHeaders": ["**Name**", "A\\|B"]}"#, "a.md": source,
-        ])
-        #expect(try workspace.run("check", "a.md").status == 0)
-        let plain = try Workspace([Configuration.fileName: #"{"requiredHeaders": ["Name"]}"#, "a.md": source])
-        #expect(try plain.run("check", "a.md").status == 1)
-    }
-
-    @Test func requiredHeadersWorkWithTheOtherOutputsAndInputs() throws {
-        let workspace = try Workspace([Configuration.fileName: #"{"requiredHeaders": ["Type"]}"#])
-        let source = "> | Name |\n> | ---- |\n"
-        let github = try workspace.run(["check", "--output-format", "github"], input: Data(source.utf8))
-        #expect(github.standardOutput.hasPrefix("::error file=<stdin>,line=1::The header has no cell `Type`"))
-    }
-
-    /// Found errors are listed in line order, whichever check found them.
-    @Test func requiredHeadersComeInLineOrder() throws {
-        let source = "| A   | B   |\n| --- | --- |\n| ^   | x   |\n"
-        let workspace = try Workspace([Configuration.fileName: #"{"requiredHeaders": ["Name"]}"#, "a.md": source])
-        let lines = try workspace.run("check", "a.md").standardOutput.split(separator: "\n").map { $0.prefix(6) }
-        #expect(lines == ["a.md:1", "a.md:3"])
-    }
-
     // MARK: Command line and file
 
     @Test func checkTakesTheSettingsToo() throws {
@@ -185,15 +100,14 @@ import Testing
         ("[]", "found an array"),
         (
             #"{"stile": "tight"}"#,
-            "Unknown key `stile`. The keys are alignCellContents, style, maxLineWidth, requiredHeaders."
+            "Unknown key `stile`. The keys are alignCellContents, style, maxLineWidth."
         ),
+        (#"{"requiredHeaders": ["Name"]}"#, "Unknown key `requiredHeaders`."),
         (#"{"style": "loose"}"#, "`style`: "),
         (#"{"maxLineWidth": 0}"#, "`maxLineWidth`: It must be a whole number, at least 1."),
         (#"{"maxLineWidth": 1.5}"#, "`maxLineWidth`: It must be a whole number, at least 1."),
         (#"{"maxLineWidth": 99999999999999999999}"#, "`maxLineWidth`: It must be a whole number, at least 1."),
-        (#"{"requiredHeaders": ["Name", " "]}"#, "`requiredHeaders`: A name must not be empty."),
         (#"{"maxLineWidth": "wide"}"#, "`maxLineWidth`: "),
-        (#"{"requiredHeaders": "Name"}"#, "`requiredHeaders`: "),
     ])
     func aBadFileStopsTheCommand(contents: String, message: String) throws {
         let workspace = try Workspace([Configuration.fileName: contents, "a.md": Self.source])
@@ -223,8 +137,9 @@ import Testing
     func settlesTheStyle(tight: Bool?, file: Configuration.Style?, isTight: Bool) {
         var configuration = Configuration()
         configuration.style = file
-        let settings = Settings(configuration: configuration, tight: tight, alignCellContents: nil, maxLineWidth: nil)
-        #expect(settings.format.style == (isTight ? .tight : .spaced))
+        let settings = DocCTableFormat.FormatOptions(
+            configuration: configuration, tight: tight, alignCellContents: nil, maxLineWidth: nil)
+        #expect(settings.style == (isTight ? .tight : .spaced))
     }
 
     @Test(arguments: [
@@ -234,15 +149,17 @@ import Testing
     func settlesTheAlignment(option: Bool?, file: Bool?, expected: Bool) {
         var configuration = Configuration()
         configuration.alignCellContents = file
-        let settings = Settings(configuration: configuration, tight: nil, alignCellContents: option, maxLineWidth: nil)
-        #expect(settings.format.alignsCellContents == expected)
+        let settings = DocCTableFormat.FormatOptions(
+            configuration: configuration, tight: nil, alignCellContents: option, maxLineWidth: nil)
+        #expect(settings.alignsCellContents == expected)
     }
 
     @Test(arguments: [(nil as Int?, nil as Int?, nil as Int?), (nil, 30, 30), (20, nil, 20), (20, 30, 20)])
     func settlesTheWidth(option: Int?, file: Int?, expected: Int?) {
         var configuration = Configuration()
         configuration.maxLineWidth = file
-        let settings = Settings(configuration: configuration, tight: nil, alignCellContents: nil, maxLineWidth: option)
-        #expect(settings.format.maxLineWidth == expected)
+        let settings = DocCTableFormat.FormatOptions(
+            configuration: configuration, tight: nil, alignCellContents: nil, maxLineWidth: option)
+        #expect(settings.maxLineWidth == expected)
     }
 }

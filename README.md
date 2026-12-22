@@ -136,21 +136,15 @@ All keys are optional, and an unknown key is an error, so a typo does not go unn
 {
   "style": "tight",
   "maxLineWidth": 100,
-  "alignCellContents": false,
-  "requiredHeaders": ["Name", "Description"]
+  "alignCellContents": false
 }
 ```
 
-| Key                 | Value                              | Effect                                                                         |
-| ------------------- | ---------------------------------- | ------------------------------------------------------------------------------ |
-| `style`             | `"spaced"` (default), `"tight"`    | `"tight"` is the same as `--tight`                                             |
-| `maxLineWidth`      | a whole number, 1 or more          | The same as `--max-line-width`; there is no limit if you leave it out          |
-| `alignCellContents` | `true` (default), `false`          | The opposite of `--no-align-cell-contents`                                     |
-| `requiredHeaders`   | a list of names that are not empty | `check` reports an error for each name that no cell of a table's header equals |
-
-A name must equal the whole text of a header cell as it is written in the source, case, escapes and markup included: for the header cell `**Name**`, write `"**Name**"`.
-Every table is checked, except those that `<!-- docc-table-ignore -->` leaves out.
-`format` does not use `requiredHeaders`.
+| Key                 | Value                           | Effect                                                                |
+| ------------------- | ------------------------------- | --------------------------------------------------------------------- |
+| `style`             | `"spaced"` (default), `"tight"` | `"tight"` is the same as `--tight`                                    |
+| `maxLineWidth`      | a whole number, 1 or more       | The same as `--max-line-width`; there is no limit if you leave it out |
+| `alignCellContents` | `true` (default), `false`       | The opposite of `--no-align-cell-contents`                            |
 
 An option on the command line wins over the file, and the file wins over the default.
 A `maxLineWidth` in the file can be replaced with another width, but not removed from the command line.

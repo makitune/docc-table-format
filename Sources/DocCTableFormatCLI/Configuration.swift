@@ -11,14 +11,13 @@ struct Configuration: Decodable, Equatable {
     var alignCellContents: Bool?
     var style: Style?
     var maxLineWidth: Int?
-    var requiredHeaders: [String]?
 
     enum Style: String, Decodable, Equatable {
         case spaced, tight
     }
 
     private enum Key: String, CodingKey, CaseIterable {
-        case alignCellContents, style, maxLineWidth, requiredHeaders
+        case alignCellContents, style, maxLineWidth
     }
 
     private struct AnyKey: CodingKey {
@@ -54,11 +53,6 @@ struct Configuration: Decodable, Equatable {
             }
             maxLineWidth = Int(width)
         }
-        requiredHeaders = try container.decodeIfPresent([String].self, forKey: .requiredHeaders)
-        if let names = requiredHeaders, names.contains(where: { $0.allSatisfy(\.isWhitespace) }) {
-            throw DecodingError.dataCorruptedError(
-                forKey: .requiredHeaders, in: container, debugDescription: "A name must not be empty.")
-        }
     }
 
     /// Reads the file at `path`, or else the file in the current folder if there is one, or else nothing is set.
@@ -89,21 +83,16 @@ extension DecodingError {
     }
 }
 
-/// The options that the library takes, settled from the command line, the settings file and the defaults.
-struct Settings: Equatable {
-    var format: DocCTableFormat.FormatOptions
-    var check: DocCTableFormat.CheckOptions
-
+extension DocCTableFormat.FormatOptions {
+    /// Settles the options from the command line, the settings file and the defaults.
+    ///
     /// An option on the command line wins over the settings file, which wins over the default.
     /// An option that was not given is `nil`.
-    init(
-        configuration: Configuration, tight: Bool?, alignCellContents: Bool?, maxLineWidth: Int?
-    ) {
+    init(configuration: Configuration, tight: Bool?, alignCellContents: Bool?, maxLineWidth: Int?) {
         let isTight = tight ?? (configuration.style == .tight)
-        format = .init(
+        self.init(
             alignsCellContents: alignCellContents ?? configuration.alignCellContents ?? true,
             style: isTight ? .tight : .spaced,
             maxLineWidth: maxLineWidth ?? configuration.maxLineWidth)
-        check = .init(requiredHeaders: configuration.requiredHeaders ?? [])
     }
 }

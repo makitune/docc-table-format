@@ -23,12 +23,11 @@ struct DocCTableFormatCommand: ParsableCommand {
         @OptionGroup var style: StyleArguments
 
         func run() throws {
-            let settings = try style.settings()
+            let options = try style.formatOptions()
             var jsonFiles: [JSONFile] = []
             do {
                 try files.forEachInput { input in
-                    let report = CheckReport(
-                        of: try input.read(), options: settings.format, checkOptions: settings.check)
+                    let report = CheckReport(of: try input.read(), options: options)
                     switch outputFormat {
                     case .text: try printOutput(report.description(path: input.name))
                     case .github: try printOutput(report.annotations(path: input.name))
@@ -66,7 +65,7 @@ struct DocCTableFormatCommand: ParsableCommand {
         }
 
         func run() throws {
-            let options = try style.settings().format
+            let options = try style.formatOptions()
             try files.forEachInput { input in
                 let source = try input.read()
                 let formatted: String
@@ -116,8 +115,8 @@ struct StyleArguments: ParsableArguments {
     var alignCellContents: Bool?
 
     /// The options from the command line and the settings file.
-    func settings() throws -> Settings {
-        Settings(
+    func formatOptions() throws -> DocCTableFormat.FormatOptions {
+        .init(
             configuration: try Configuration.load(path: config), tight: tight, alignCellContents: alignCellContents,
             maxLineWidth: maxLineWidth)
     }

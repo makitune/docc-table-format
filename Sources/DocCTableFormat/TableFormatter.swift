@@ -11,7 +11,7 @@ extension DocCTableFormat {
     }
 
     /// Settings for ``DocCTableFormat/format(_:options:)``.
-    public struct FormatOptions: Sendable, Equatable {
+    public struct FormatOptions: Sendable {
         /// Whether each cell's text sits where its column's alignment puts it.
         ///
         /// When `true`, the text goes to the right in a `--:` column and to the middle in a `:-:` column.
