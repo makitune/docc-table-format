@@ -17,20 +17,33 @@ import Testing
         return columns
     }
 
+    /// Whether the line is a delimiter row after the markers of block quotes and lists, if any.
+    private static func isDelimiterRow(_ line: Substring) -> Bool {
+        // A line with only `|` has no dash.
+        line.contains("|") && line.contains("-") && line.drop { $0 != "|" }.allSatisfy { "|-: ".contains($0) }
+    }
+
     /// Those pipes stand where the delimiter row, which has one for each column, has one.
+    ///
+    /// The columns count from the start of the line, markers included, since those are where the pipes show.
     @Test(
         arguments: ["tight", "max-line-width"].flatMap { group in
             Golden.cases(group).map { "\(group)/\($0)" }
-        })
+        } + ["format/nested-quote", "format/nested-list"])
     func linesUpThePipes(path: String) throws {
         let url = Golden.fixturesURL.appendingPathComponent("\(path)/expected.md")
         let lines = try String(contentsOf: url, encoding: .utf8).split(omittingEmptySubsequences: false) { $0 == "\n" }
-        let tables = lines.split { !$0.drop { $0 == " " }.hasPrefix("|") }
-        #expect(!tables.isEmpty)
-        for table in tables {
-            let boundaries = Self.pipeColumns(of: table[table.startIndex + 1])
-            for line in table {
-                #expect(Self.pipeColumns(of: line).isSubset(of: boundaries), "\(line)")
+        // A table runs from the line above its delimiter row to a line without a pipe or the next table.
+        let delimiters = lines.indices.filter { Self.isDelimiterRow(lines[$0]) }
+        #expect(!delimiters.isEmpty)
+        for delimiter in delimiters {
+            let boundaries = Self.pipeColumns(of: lines[delimiter])
+            var index = delimiter - 1
+            while index < lines.count, lines[index].contains("|"),
+                index < delimiter || !delimiters.contains(index + 1)
+            {
+                #expect(Self.pipeColumns(of: lines[index]).isSubset(of: boundaries), "\(lines[index])")
+                index += 1
             }
         }
     }

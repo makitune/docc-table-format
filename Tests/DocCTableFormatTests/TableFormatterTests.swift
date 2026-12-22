@@ -120,6 +120,20 @@ import Testing
         #expect(Document(parsing: formatted, options: .parseBlockDirectives).hasSameStructure(as: before))
     }
 
+    /// Tables in block quotes and lists, each with its formatted lines.
+    @Test(arguments: [
+        // A line with only `|` right below the table, read without its `>`, keeps the empty cell.
+        ("> | a | b |\n> |-|-|\n> | 1 | |\n> |\n", "> | a   | b   |\n> | --- | --- |\n> | 1   |     |\n> |\n"),
+        // Markers of different widths, and a header without its `>` on a lazy continuation line, do not line up.
+        (">| a | b |\n> |-|-|\n> | 1 | 2 |\n", ">| a   | b   |\n> | --- | --- |\n> | 1   | 2   |\n"),
+        ("> text\n| a | b |\n> |-|-|\n", "> text\n| a   | b   |\n> | --- | --- |\n"),
+        // Nor does a header after a checkbox.
+        ("- [ ] | a | b |\n  |-|-|\n", "- [ ] | a   | b   |\n  | --- | --- |\n"),
+    ])
+    func formatsTablesInContainers(source: String, expected: String) throws {
+        #expect(try DocCTableFormat.format(source) == expected)
+    }
+
     /// Body text wider than the header, in every alignment, and spans that start in a centered and a right column.
     static let alignedTable = """
         | l | c | r | n |
