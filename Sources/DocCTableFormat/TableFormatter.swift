@@ -112,7 +112,7 @@ extension DocCTableFormat {
         }
         reference += source[copied...]
         if let line = firstChange(of: result, from: reference, headerLines: headerLines) {
-            throw FormatError(line: line)
+            throw FormatError(line: fileLineNumbers(of: source)[line - 1])
         }
         return result
     }

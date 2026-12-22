@@ -243,6 +243,8 @@ import Testing
         ("| a |\n|-|\n\n" + directiveWithDeepTable + directiveWithDeepTable, 7),
         // A table that is left alone does not shift the line.
         ("| a |\n|-|\n|| b |\n\n" + directiveWithDeepTable, 8),
+        // A form feed is no line ending in Markdown.
+        ("a\u{0C}b\n\n" + directiveWithDeepTable, 6),
     ]
 
     @Test(arguments: documentsThatWouldChange)

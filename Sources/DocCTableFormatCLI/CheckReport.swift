@@ -91,8 +91,8 @@ struct CheckReport {
     var hunks: [Hunk] {
         guard case .success(let formatted) = formatted else { return [] }
         // Formatting keeps the number of lines, so the lines can be compared one by one.
-        let old = source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
-        let new = formatted.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        let old = source.split(omittingEmptySubsequences: false, whereSeparator: \.isMarkdownLineEnding)
+        let new = formatted.split(omittingEmptySubsequences: false, whereSeparator: \.isMarkdownLineEnding)
         var result: [Hunk] = []
         var rest = old.indices.filter { old[$0] != new[$0] }[...]
         while let first = rest.first {

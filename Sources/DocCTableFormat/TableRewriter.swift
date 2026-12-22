@@ -13,7 +13,7 @@ extension DocCTableFormat {
         /// With paragraph text right above it, its range starts at that paragraph and the columns of its header cells
         /// are wrong (observed in swift-markdown 0.9.0).
         var lines: [Substring]
-        /// The 1-based number of the header line in the document.
+        /// The 1-based number of the header line among the lines of ``DocCTableFormat/sourceLines(of:)``.
         var firstLine: Int
     }
 
@@ -69,6 +69,19 @@ extension DocCTableFormat {
         source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
     }
 
+    /// The 1-based number in the file, as editors and GitHub count, of the line that each of ``sourceLines(of:)`` is in.
+    ///
+    /// swift-markdown also starts a new line at characters such as a form feed and `U+2028`.
+    static func fileLineNumbers(of source: String) -> [Int] {
+        var number = 1
+        return sourceLines(of: source).map { line in
+            defer {
+                if line.endIndex < source.endIndex, source[line.endIndex].isMarkdownLineEnding { number += 1 }
+            }
+            return number
+        }
+    }
+
     /// The line without its indentation or byte order mark.
     static func withoutIndentation(_ line: Substring) -> Substring {
         // Drop scalars, not characters: a combining mark right after the indentation joins it in one `Character`.
@@ -109,4 +122,9 @@ extension DocCTableFormat {
         }
         return (last - table.body.childCount - 1)...last
     }
+}
+
+extension Character {
+    /// Whether this is one of the line endings of CommonMark.
+    package var isMarkdownLineEnding: Bool { self == "\n" || self == "\r\n" || self == "\r" }
 }

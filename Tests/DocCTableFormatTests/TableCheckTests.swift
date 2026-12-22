@@ -434,6 +434,26 @@ import Testing
         #expect(DocCTableFormat.check(source) == [])
     }
 
+    /// swift-markdown also starts a new line at the characters that Markdown does not end a line at.
+    @Test(arguments: ["\u{0B}", "\u{0C}", "\u{85}", "\u{2028}", "\u{2029}"])
+    func countsOnlyLineEndingsOfMarkdown(separator: String) {
+        let above = "a\(separator)b\r\nc\rd\n\n"
+        func lines(_ table: String) -> [Int] { DocCTableFormat.check(above + table).map(\.line) }
+        #expect(lines("| a | b |\n|---|---|\n| ^ |   |\n") == [7, 7])
+        #expect(lines("| a | b |\n|---|\n") == [5])
+        #expect(lines("| a | b |\n|---|---|\n| 1 | 2 |\n|\n") == [8])
+    }
+
+    /// The paragraph comes first in the file, but tables are checked before paragraphs.
+    @Test func keepsTheOrderOfMistakesOnOneLineOfTheFile() {
+        let diagnostics = DocCTableFormat.check("| a | b |\u{2028}|-|\u{2028}\u{2028}| a |  |\n|-|-|\n")
+        #expect(
+            diagnostics == [
+                .init(line: 1, severity: .error, problem: .headerDelimiterCellCount(header: 2, delimiter: 1)),
+                .init(line: 1, severity: .error, problem: .emptyHeaderCell(column: 2)),
+            ])
+    }
+
     /// swift-markdown makes no table of the lines that `check` reports as a header and delimiter row that disagree,
     /// or as a line that ends a table.
     @Test(arguments: documents)
