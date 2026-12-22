@@ -118,7 +118,7 @@ One that starts after a checkbox, as in `- [ ] | a |`, does not: with the other 
 | Option                     | Effect                                                                       |
 | -------------------------- | ---------------------------------------------------------------------------- |
 | `--style <style>`          | `spaced` (default), as in `\| a \|`, or `tight`, as in `\|a\|`               |
-| `--max-line-width <n>`     | Do so only in tables with a line wider than `n` columns                      |
+| `--max-line-width <n>`     | Use `tight` only in tables with a line wider than `n` columns                |
 | `--no-align-cell-contents` | Start the text of every cell at the left, whatever its column's alignment is |
 | `--config <path>`          | Read the [settings file](#settings-file) at `path`                           |
 

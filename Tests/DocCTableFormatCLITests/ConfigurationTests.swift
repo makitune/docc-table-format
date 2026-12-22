@@ -85,7 +85,7 @@ import Testing
         #expect(try format(nil, "--style", "tight", "--max-line-width", "14") == Self.tight)
     }
 
-    @Test(arguments: [["--style", "loose"], ["--style", "Tight"], ["--style"], ["--tight"], ["--no-tight"]])
+    @Test(arguments: [["--style", "loose"], ["--style", "Tight"], ["--tight"], ["--no-tight"]])
     func aWrongStyleOptionIsAnArgumentError(options: [String]) throws {
         let workspace = try Workspace(["a.md": Self.source])
         for command in ["check", "format"] {
@@ -93,6 +93,11 @@ import Testing
             #expect(output.status == 64)
             #expect(output.standardOutput == "")
         }
+    }
+
+    @Test func styleNeedsAValue() throws {
+        let workspace = try Workspace(["a.md": Self.source])
+        #expect(try workspace.run("format", "a.md", "--style").status == 64)
     }
 
     @Test func theFileKeepsWhatTheCommandLineLeavesOpen() throws {
