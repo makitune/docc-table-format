@@ -24,6 +24,13 @@ Follow the rules in the "DocCの結合ルール" section of [docs/requirements.m
 In short: only `||` with nothing between the pipes is a column span, `| |` is an empty cell, and a cell that is exactly `^` is a row span.
 When in doubt, check how swift-markdown parses the input rather than guessing.
 
+## Swift pitfalls
+
+- Use `fatalError`, not `precondition`, for a halt you add.
+  Release builds drop the `precondition` message, and the exit tests check that message.
+- In a test file that does `import Markdown`, write `Testing.SourceLocation`.
+  swift-markdown also defines a `SourceLocation`, so the bare name is ambiguous.
+
 ## Golden fixtures
 
 - After regenerating expected output with `UPDATE_GOLDEN=1 swift test --filter <Suite>`, read the diff before keeping it.
