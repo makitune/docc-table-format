@@ -44,7 +44,7 @@ extension DocCTableFormat {
             /// were one.
             /// An empty first cell is ``columnSpanInFirstColumn`` instead.
             case emptyBodyCell(column: Int)
-            /// A cell has a tab in a link destination, a link or image title, or an HTML attribute value.
+            /// A cell has a tab in a link or image destination or title, or in an HTML attribute value.
             ///
             /// Formatting turns tabs into spaces, which would change that value, so the table is left as it is.
             case tabInValue(column: Int)
@@ -87,8 +87,9 @@ extension DocCTableFormat {
                 "Cell \(column) is empty. In a table without errors, formatting makes it `||`, which joins it to the cell on its "
                     + "left. To keep it apart, write `-` or `&nbsp;` in it."
             case .tabInValue(let column):
-                "Cell \(column) has a tab in a link destination, a link title or an HTML attribute value, which formatting "
-                    + "would turn into spaces. The table is left as it is. Write the tab as `%09` or `&#9;` instead."
+                "Cell \(column) has a tab in a link or image destination or title, or in an HTML attribute value, which "
+                    + "formatting would turn into spaces. The table is left as it is. Write the tab as `%09` in a destination "
+                    + "or `&#9;` in a title or attribute value."
             }
         }
 

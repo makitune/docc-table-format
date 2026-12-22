@@ -535,8 +535,9 @@ import Testing
         ),
         (
             .tabInValue(column: 2),
-            "Cell 2 has a tab in a link destination, a link title or an HTML attribute value, which formatting would turn "
-                + "into spaces. The table is left as it is. Write the tab as `%09` or `&#9;` instead."
+            "Cell 2 has a tab in a link or image destination or title, or in an HTML attribute value, which formatting "
+                + "would turn into spaces. The table is left as it is. Write the tab as `%09` in a destination or `&#9;` in "
+                + "a title or attribute value."
         ),
         (
             .emptyBodyCell(column: 2),

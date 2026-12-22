@@ -117,8 +117,13 @@ extension DocCTableFormat {
             [Array(table.table.head.cells)] + table.table.body.rows.map { Array($0.cells) }
         var found: [(row: Int, column: Int)] = []
         for (row, cells) in rows.enumerated() {
+            let line = row == 0 ? 0 : row + 1
+            let sourceCells = Self.cells(of: table.lines[line])
             for (index, cell) in cells.enumerated() where hasTabbedValue(cell) {
-                found.append((row: row == 0 ? 0 : row + 1, column: index + 1))
+                // The parsed value has a tab also for `&#9;` and for a link reference defined elsewhere, where the cell
+                // has none to change.
+                guard index < sourceCells.count, sourceCells[index].content.contains("\t") else { continue }
+                found.append((row: line, column: index + 1))
             }
         }
         return found
@@ -140,6 +145,9 @@ extension DocCTableFormat {
 
     /// Whether `tag` has a tab inside a quoted attribute value, as in `<i title="a\tb">`.
     private static func hasTabInQuotes(_ tag: String) -> Bool {
+        // Only a tag has attributes, not a comment, a declaration or a processing instruction.
+        guard tag.first == "<", let second = tag.dropFirst().first, second.isASCII && (second.isLetter || second == "/")
+        else { return false }
         var quote: Character?
         var previous: Character?
         for character in tag {
