@@ -53,6 +53,8 @@ import Testing
         "| a | b |\n| - | - |\n| x\ty | <i\ttitle=\"p q\">x</i> |\n",
         "| a | b |\n| - | - |\n| [x\ty](p) | <!-- a\tb --> |\n",
         "| a | b |\n| - | - |\n| x\ty | <!-- c=\"a\tb\" --> |\n",
+        "| a | b |\n| - | - |\n| x | <?pi a=\"x\ty\"?> |\n",
+        "| a | b |\n| - | - |\n| x | <!DECL a=\"x\ty\"> |\n",
         // The tab is in the value only as `&#9;`, which turns into a tab in the parsed title.
         "| a | b |\n| - | - |\n| x\ty | [x](p \"t&#9;u\") |\n",
         // The tab is in a reference definition, not in the cell.
@@ -62,8 +64,8 @@ import Testing
         #expect(DocCTableFormat.check(source) == [])
         // The tab of a reference definition outside the table stays.
         let formatted = try DocCTableFormat.format(source)
-        #expect(!formatted.contains("x\ty"))
-        #expect(!formatted.contains("\t|"))
+        let tableLines = formatted.split(separator: "\n").filter { $0.hasPrefix("|") }
+        #expect(!tableLines.isEmpty && !tableLines.contains { $0.contains("\t") })
     }
 
     /// The `|`-only line right below the table is an error, and the one inside the block below it is not.
