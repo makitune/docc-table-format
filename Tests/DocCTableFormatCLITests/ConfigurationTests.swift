@@ -43,7 +43,7 @@ import Testing
     @Test func checkTakesTheSettingsToo() throws {
         let workspace = try Workspace([Configuration.fileName: #"{"style": "tight"}"#, "a.md": Self.spaced])
         #expect(try workspace.run("check", "a.md").status == 1)
-        #expect(try workspace.run("check", "--no-tight", "a.md").status == 0)
+        #expect(try workspace.run("check", "--style", "spaced", "a.md").status == 0)
         let width = try Workspace(["a.md": Self.spaced, "ci.json": #"{"maxLineWidth": 12}"#])
         #expect(try width.run("check", "a.md").status == 0)
         #expect(try width.run("check", "--config", "ci.json", "a.md").status == 1)
@@ -69,12 +69,30 @@ import Testing
     }
 
     @Test func theCommandLineWinsOverTheFile() throws {
-        #expect(try format(#"{"style": "tight"}"#, "--no-tight") == Self.spaced)
-        #expect(try format(#"{"style": "spaced"}"#, "--tight") == Self.tight)
+        #expect(try format(#"{"style": "tight"}"#, "--style", "spaced") == Self.spaced)
+        #expect(try format(#"{"style": "spaced"}"#, "--style", "tight") == Self.tight)
         #expect(try format(#"{"alignCellContents": false}"#, "--align-cell-contents") == Self.spaced)
         #expect(try format(#"{"alignCellContents": true}"#, "--no-align-cell-contents") == Self.unaligned)
         #expect(try format(#"{"maxLineWidth": 12}"#, "--max-line-width", "14") == Self.spaced)
         #expect(try format(#"{"maxLineWidth": 14}"#, "--max-line-width", "12") == Self.tight)
+    }
+
+    @Test func styleTakesTheTwoStyles() throws {
+        #expect(try format(nil, "--style", "tight") == Self.tight)
+        #expect(try format(nil, "--style", "spaced") == Self.spaced)
+        // A width limit still turns a spaced table tight, and a limit it fits in leaves it as it is.
+        #expect(try format(nil, "--style", "spaced", "--max-line-width", "12") == Self.tight)
+        #expect(try format(nil, "--style", "tight", "--max-line-width", "14") == Self.tight)
+    }
+
+    @Test(arguments: [["--style", "loose"], ["--style", "Tight"], ["--style"], ["--tight"], ["--no-tight"]])
+    func aWrongStyleOptionIsAnArgumentError(options: [String]) throws {
+        let workspace = try Workspace(["a.md": Self.source])
+        for command in ["check", "format"] {
+            let output = try workspace.run([command] + options + ["a.md"])
+            #expect(output.status == 64)
+            #expect(output.standardOutput == "")
+        }
     }
 
     @Test func theFileKeepsWhatTheCommandLineLeavesOpen() throws {
@@ -130,16 +148,16 @@ import Testing
 
     /// The command line, then the file, then the default, for each of the options.
     @Test(arguments: [
-        (nil as Bool?, nil as Configuration.Style?, false),
-        (nil, .spaced, false), (nil, .tight, true),
-        (false, .tight, false), (true, .spaced, true), (true, nil, true), (false, nil, false),
+        (nil as Style?, nil as Style?, Style.spaced),
+        (nil, .spaced, .spaced), (nil, .tight, .tight),
+        (.spaced, .tight, .spaced), (.tight, .spaced, .tight), (.tight, nil, .tight), (.spaced, nil, .spaced),
     ])
-    func settlesTheStyle(tight: Bool?, file: Configuration.Style?, isTight: Bool) {
+    func settlesTheStyle(option: Style?, file: Style?, expected: Style) {
         var configuration = Configuration()
         configuration.style = file
         let settings = DocCTableFormat.FormatOptions(
-            configuration: configuration, tight: tight, alignCellContents: nil, maxLineWidth: nil)
-        #expect(settings.style == (isTight ? .tight : .spaced))
+            configuration: configuration, style: option, alignCellContents: nil, maxLineWidth: nil)
+        #expect(settings.style == expected.tableStyle)
     }
 
     @Test(arguments: [
@@ -150,7 +168,7 @@ import Testing
         var configuration = Configuration()
         configuration.alignCellContents = file
         let settings = DocCTableFormat.FormatOptions(
-            configuration: configuration, tight: nil, alignCellContents: option, maxLineWidth: nil)
+            configuration: configuration, style: nil, alignCellContents: option, maxLineWidth: nil)
         #expect(settings.alignsCellContents == expected)
     }
 
@@ -159,7 +177,7 @@ import Testing
         var configuration = Configuration()
         configuration.maxLineWidth = file
         let settings = DocCTableFormat.FormatOptions(
-            configuration: configuration, tight: nil, alignCellContents: nil, maxLineWidth: option)
+            configuration: configuration, style: nil, alignCellContents: nil, maxLineWidth: option)
         #expect(settings.maxLineWidth == expected)
     }
 }

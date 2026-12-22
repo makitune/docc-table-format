@@ -197,7 +197,7 @@ import Testing
     }
 
     @Test(arguments: [
-        (["--tight"], "|a   |  b|\n|----|--:|\n|長い|  1|\n"),
+        (["--style", "tight"], "|a   |  b|\n|----|--:|\n|長い|  1|\n"),
         (["--max-line-width", "12"], "|a   |  b|\n|----|--:|\n|長い|  1|\n"),
         (["--max-line-width", "14"], "| a    |   b |\n| ---- | --: |\n| 長い |   1 |\n"),
         (["--no-align-cell-contents"], "| a    | b   |\n| ---- | --: |\n| 長い | 1   |\n"),

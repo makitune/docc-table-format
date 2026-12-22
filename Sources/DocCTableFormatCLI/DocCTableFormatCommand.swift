@@ -98,10 +98,12 @@ struct StyleArguments: ParsableArguments {
         completion: .file())
     var config: String?
 
-    @Flag(
-        inversion: .prefixedNo,
-        help: "Leave out the spaces around the text of cells. The settings file's style is used if this is not given.")
-    var tight: Bool?
+    @Option(
+        help: ArgumentHelp(
+            "How to set the text of cells between the pipes: spaced, as in `| a |`, or tight, as in `|a|`. "
+                + "The settings file's style is used if this is not given, and spaced if it has none.",
+            valueName: "style"))
+    var style: Style?
 
     @Option(
         help: ArgumentHelp(
@@ -117,7 +119,7 @@ struct StyleArguments: ParsableArguments {
     /// The options from the command line and the settings file.
     func formatOptions() throws -> DocCTableFormat.FormatOptions {
         .init(
-            configuration: try Configuration.load(path: config), tight: tight, alignCellContents: alignCellContents,
+            configuration: try Configuration.load(path: config), style: style, alignCellContents: alignCellContents,
             maxLineWidth: maxLineWidth)
     }
 

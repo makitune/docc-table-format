@@ -2,6 +2,18 @@ import ArgumentParser
 import DocCTableFormat
 import Foundation
 
+/// The style of tables, named in the settings file and by `--style`.
+enum Style: String, Decodable, ExpressibleByArgument, CaseIterable {
+    case spaced, tight
+
+    var tableStyle: DocCTableFormat.TableStyle {
+        switch self {
+        case .spaced: .spaced
+        case .tight: .tight
+        }
+    }
+}
+
 /// The settings file, `.docc-table-format.json` in the current folder, or the one that `--config` names.
 ///
 /// Every key is optional, and a key that is not listed here is an error, so that a typo does not go unnoticed.
@@ -11,10 +23,6 @@ struct Configuration: Decodable, Equatable {
     var alignCellContents: Bool?
     var style: Style?
     var maxLineWidth: Int?
-
-    enum Style: String, Decodable, Equatable {
-        case spaced, tight
-    }
 
     private enum Key: String, CodingKey, CaseIterable {
         case alignCellContents, style, maxLineWidth
@@ -88,11 +96,10 @@ extension DocCTableFormat.FormatOptions {
     ///
     /// An option on the command line wins over the settings file, which wins over the default.
     /// An option that was not given is `nil`.
-    init(configuration: Configuration, tight: Bool?, alignCellContents: Bool?, maxLineWidth: Int?) {
-        let isTight = tight ?? (configuration.style == .tight)
+    init(configuration: Configuration, style: Style?, alignCellContents: Bool?, maxLineWidth: Int?) {
         self.init(
             alignsCellContents: alignCellContents ?? configuration.alignCellContents ?? true,
-            style: isTight ? .tight : .spaced,
+            style: (style ?? configuration.style ?? .spaced).tableStyle,
             maxLineWidth: maxLineWidth ?? configuration.maxLineWidth)
     }
 }
