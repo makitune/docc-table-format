@@ -52,7 +52,7 @@ import Testing
     @Test func onlyTheFileInTheCurrentFolderIsRead() throws {
         let workspace = try Workspace([
             Configuration.fileName: #"{"style": "tight"}"#, "docs/a.md": Self.source,
-            "docs/\(Configuration.fileName)": #"{"maxLineWidth": 1}"#,
+            "docs/\(Configuration.fileName)": #"{"alignCellContents": false}"#,
         ])
         #expect(try workspace.run("format", "docs/a.md").standardOutput == Self.tight)
     }

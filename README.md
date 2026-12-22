@@ -129,7 +129,8 @@ Use the same options for `check` and `format`.
 
 The settings go in a JSON file named `.docc-table-format.json` in the current folder, which both commands read if it exists.
 `--config <path>` reads another file instead.
-A `--config` file that is missing, invalid JSON, or a wrong value stops the command with the exit code 64.
+A settings file that cannot be read, is not valid JSON or has a wrong value stops the command with the exit code 64.
+That includes a `--config` file that does not exist.
 All keys are optional, and an unknown key is an error, so a typo does not go unnoticed.
 
 ```json
