@@ -102,6 +102,7 @@ A table right below this comment is neither checked nor formatted:
 ```
 
 In a block quote or a list, put the comment in the same quote or list item, right above the table.
+On the line of a checkbox, as in `- [ ] <!-- docc-table-ignore -->`, the comment is part of the item's text and does not work, so put it on the line below.
 
 ### Block quotes and lists
 

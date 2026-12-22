@@ -19,7 +19,8 @@ import Testing
 
     /// Whether the line is a delimiter row after the markers of block quotes and lists, if any.
     private static func isDelimiterRow(_ line: Substring) -> Bool {
-        line.contains("|") && line.drop { $0 != "|" }.allSatisfy { "|-: ".contains($0) }
+        // A line with only `|` has no dash.
+        line.contains("|") && line.contains("-") && line.drop { $0 != "|" }.allSatisfy { "|-: ".contains($0) }
     }
 
     /// Those pipes stand where the delimiter row, which has one for each column, has one.

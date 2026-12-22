@@ -29,6 +29,8 @@ import Testing
         ("1. [ ] | a | b |\n   | - |\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
         ("- item\n\n  > | a |\n  > | - | - |\n", [(3, .headerDelimiterCellCount(header: 1, delimiter: 2))]),
         ("> - | a | b |\n>   | - |\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        // A header without its `>` on a lazy continuation line.
+        ("> text\n| a | b |\n> | - |\n", [(2, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
         // A setext underline turns the paragraph into a heading.
         ("| a | b |\n| - |\n---\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
         ("intro\n| a | b |\n| - |\n===\n", [(2, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
@@ -76,6 +78,9 @@ import Testing
         // In block quotes and lists, without their markers.
         ("> | a |\n> | - |\n> |\n> | 1 |\n", [(3, .pipeOnlyLine)]),
         ("- > | a |\n  > | - |\n  > |\n", [(3, .pipeOnlyLine)]),
+        // A line below the table out of its quote or list item, without the markers.
+        ("> | a |\n> | - |\n|\n", [(3, .pipeOnlyLine)]),
+        ("- | a |\n  | - |\n|\n", [(3, .pipeOnlyLine)]),
 
         // The rows below the table end at a line without a pipe.
         ("| a |\n| - |\n|\n\n|\n", [(3, .pipeOnlyLine)]),

@@ -25,6 +25,8 @@ import Testing
         "- <!-- docc-table-ignore -->\n  | a | b |\n  |-|-|\n  | ^ | |\n",
         "- item\n\n  > <!-- docc-table-ignore -->\n  >\n  > | a | b |\n  > |-|-|\n  > | ^ | |\n",
         "> <!-- docc-table-ignore -->\n> | a | b |\n> | - |\n",
+        // Below the line of a checkbox, which takes the rest of its line as text.
+        "- [ ]\n  <!-- docc-table-ignore -->\n  | a | b |\n  |-|-|\n  | ^ | |\n",
     ]
 
     @Test(arguments: ignored)
@@ -47,6 +49,7 @@ import Testing
         ("\(comment)text\n| a | b |\n| - |\n", 3),
         ("\(comment)text\n| a | b |\n| - |\n---\n", 3),
         ("> <!-- docc-table-ignore -->\n> text\n> | a | b |\n> | - |\n", 3),
+        ("- <!-- docc-table-ignore -->\n  text\n  | a | b |\n  | - |\n", 3),
     ]
 
     @Test(arguments: brokenTablesBelowText)
@@ -66,6 +69,10 @@ import Testing
         // The comment must be in the block quote or list item with the table.
         "\(comment)> | a | b |\n> |-|-|\n> | ^ | |\n",
         "> \(comment)\n> | a | b |\n> |-|-|\n> | ^ | |\n",
+        "\(comment)- | a | b |\n  |-|-|\n  | ^ | |\n",
+        "- \(comment)- | a | b |\n  |-|-|\n  | ^ | |\n",
+        // On the line of a checkbox, the comment is text, not a block.
+        "- [ ] \(comment)  | a | b |\n  |-|-|\n  | ^ | |\n",
     ]
 
     @Test(arguments: notIgnored)
