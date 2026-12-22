@@ -20,6 +20,11 @@ import Testing
         // Paragraphs that were meant as tables, one of them parsed as a heading.
         "\(comment)| a | b |\n| - |\n",
         "\(comment)| a | b |\n| - |\n---\n",
+        // In block quotes and lists.
+        "> <!-- docc-table-ignore -->\n> | a | b |\n> |-|-|\n> | ^ | |\n",
+        "- <!-- docc-table-ignore -->\n  | a | b |\n  |-|-|\n  | ^ | |\n",
+        "- item\n\n  > <!-- docc-table-ignore -->\n  >\n  > | a | b |\n  > |-|-|\n  > | ^ | |\n",
+        "> <!-- docc-table-ignore -->\n> | a | b |\n> | - |\n",
     ]
 
     @Test(arguments: ignored)
@@ -42,6 +47,9 @@ import Testing
         "<!-- docc-table-ignore this -->\n\(table)",
         "`<!-- docc-table-ignore -->`\n\n\(table)",
         "\(table)\n\(comment)",
+        // The comment must be in the block quote or list item with the table.
+        "\(comment)> | a | b |\n> |-|-|\n> | ^ | |\n",
+        "> \(comment)\n> | a | b |\n> |-|-|\n> | ^ | |\n",
     ]
 
     @Test(arguments: notIgnored)

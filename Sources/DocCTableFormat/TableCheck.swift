@@ -5,7 +5,6 @@ extension DocCTableFormat {
     ///
     /// A table right below the comment `<!-- docc-table-ignore -->` is not checked, with or without blank lines between
     /// them.
-    /// Tables and paragraphs in block quotes and lists are not checked yet.
     public static func check(_ source: String) -> [Diagnostic] {
         var diagnostics: [Diagnostic] = []
         var tables: [SourceTable] = []
@@ -168,8 +167,6 @@ extension DocCTableFormat {
     private static func paragraphLines(in markup: any Markup, containers: [Container] = [])
         -> [(lines: ClosedRange<Int>, containers: [Container])]
     {
-        // Lines of a quoted or listed paragraph start with markers that `cells(of:)` would count.
-        if markup is BlockQuote || markup is ListItem { return [] }
         // A paragraph that swift-cmark split from the table below it has no range.
         if let range = markup.range {
             if markup is Paragraph { return [(range.lowerBound.line...range.upperBound.line, containers)] }
@@ -178,6 +175,7 @@ extension DocCTableFormat {
                 return [(range.lowerBound.line...(range.upperBound.line - 1), containers)]
             }
         }
+        let containers = adding(markup, to: containers)
         return childrenNotIgnored(of: markup).flatMap { paragraphLines(in: $0, containers: containers) }
     }
 

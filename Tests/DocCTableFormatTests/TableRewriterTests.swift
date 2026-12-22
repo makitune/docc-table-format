@@ -37,6 +37,16 @@ import Testing
         ),
         // swift-markdown counts U+2028 as a line break when it parses block directives.
         ("a\u{2028}b\n\n| a |\n| - |\n| 1 |\n\nz\n", "a\u{2028}b\n\nT0\nT1\nT2\n\nz\n", 1),
+        // The markers of block quotes and list items stay outside the table.
+        ("> | a |\n> | - |\n> | 1 |\n", "> T0\n> T1\n> T2\n", 1),
+        (">\t| a |\n>| - |\n", ">\tT0\n>T1\n", 1),
+        ("- item\n\n  | a |\n  | - |\n", "- item\n\n  T0\n  T1\n", 1),
+        ("- | a |\n  | - |\n", "- T0\n  T1\n", 1),
+        ("10) [ ] | a |\n    | - |\n", "10) [ ] T0\n    T1\n", 1),
+        ("- > - | a |\n  >   | - |\n", "- > - T0\n  >   T1\n", 1),
+        ("@A {\n  > | a |\n  > | - |\n}\n", "@A {\n  > T0\n  > T1\n}\n", 1),
+        // A line out of the quote is not a row.
+        ("> | a |\n> | - |\n| 1 |\n", "> T0\n> T1\n| 1 |\n", 1),
         // Block directives, nested and indented.
         (
             "@Row {\n  @Column {\n    text\n\n    | 日本 | b |\n    | - | - |\n    | c || \n  }\n}\n",
@@ -80,11 +90,6 @@ import Testing
         "no table\n",
         "```\n| a |\n| - |\n```\n",
         "<!--\n| a |\n| - |\n-->\n",
-        // Tables in block quotes and lists are left alone for now.
-        "> | a |\n> | - |\n> | 1 |\n",
-        "- item\n\n  | a |\n  | - |\n",
-        "- | a |\n  | - |\n",
-        "@A {\n  > | a |\n  > | - |\n}\n",
     ]
 
     private func numberLines(_ source: String) -> String {

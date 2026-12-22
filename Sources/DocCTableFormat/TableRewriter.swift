@@ -31,7 +31,7 @@ extension DocCTableFormat {
     /// Rewrites the tables of `source` and leaves every other byte as it was.
     ///
     /// Tables right below the comment `<!-- docc-table-ignore -->` are not rewritten.
-    /// Tables in block quotes and lists are not rewritten yet.
+    /// Tables in block quotes and lists are rewritten after the markers that start their lines.
     ///
     /// - Parameter transform: Returns one replacement line, without a line terminator, for each line of the table.
     ///   Keeping the count lets every line keep its indentation and terminator; anything else stops the program.
@@ -134,10 +134,18 @@ extension DocCTableFormat {
     private static func tables(in markup: any Markup, containers: [Container] = [])
         -> [(table: Markdown.Table, containers: [Container])]
     {
-        // Lines of a quoted or listed table start with markers that must not be part of the table.
-        if markup is BlockQuote || markup is ListItem { return [] }
         if let table = markup as? Markdown.Table { return [(table, containers)] }
+        let containers = adding(markup, to: containers)
         return childrenNotIgnored(of: markup).flatMap { tables(in: $0, containers: containers) }
+    }
+
+    /// `containers` with `markup` after them if it is a block quote or a list item, whose markers start the lines in it.
+    static func adding(_ markup: any Markup, to containers: [Container]) -> [Container] {
+        if markup is BlockQuote { return containers + [.blockQuote] }
+        guard let item = markup as? ListItem else { return containers }
+        // swift-cmark gives every list item a position; without one, no line is taken for the first.
+        let firstLine = item.range?.lowerBound.line ?? 0
+        return containers + [.listItem(firstLine: firstLine, hasCheckbox: item.checkbox != nil)]
     }
 
     /// The children of `markup` without each table, or paragraph that may be meant as one, right below the comment

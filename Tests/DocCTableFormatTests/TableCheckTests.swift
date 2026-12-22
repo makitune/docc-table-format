@@ -22,6 +22,13 @@ import Testing
             "@A {\n  @B {\n    text\n\n\t| a | b |\n\t| - |\n  }\n}\n",
             [(5, .headerDelimiterCellCount(header: 2, delimiter: 1))]
         ),
+        // In block quotes and lists, without their markers: a header with the bullet or checkbox would have more cells.
+        ("> | a | b |\n> | - |\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        (">intro\n>| a | b |\n>  | - |\n", [(2, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        ("- | a | b |\n  | - |\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        ("1. [ ] | a | b |\n   | - |\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
+        ("- item\n\n  > | a |\n  > | - | - |\n", [(3, .headerDelimiterCellCount(header: 1, delimiter: 2))]),
+        ("> - | a | b |\n>   | - |\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
         // A setext underline turns the paragraph into a heading.
         ("| a | b |\n| - |\n---\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
         ("intro\n| a | b |\n| - |\n===\n", [(2, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
@@ -65,6 +72,10 @@ import Testing
             "| a |\n| - |\n|\n| b |\n| - |\n| 1 |\n|\n",
             [(3, .pipeOnlyLine), (7, .pipeOnlyLine)]
         ),
+
+        // In block quotes and lists, without their markers.
+        ("> | a |\n> | - |\n> |\n> | 1 |\n", [(3, .pipeOnlyLine)]),
+        ("- > | a |\n  > | - |\n  > |\n", [(3, .pipeOnlyLine)]),
 
         // The rows below the table end at a line without a pipe.
         ("| a |\n| - |\n|\n\n|\n", [(3, .pipeOnlyLine)]),
@@ -199,6 +210,12 @@ import Testing
             [(3, .emptyHeaderCell(column: 2)), (5, .bodyCellCount(header: 2, cells: 1))]
         ),
         ("@A {\n  intro\n  | a | b |\n  | - | - |\n  | 1 | ^ |\n}\n", [(5, .rowSpanInFirstBodyRow(column: 2))]),
+        // Tables in block quotes and lists, where a cell made of a marker would change the counts and the columns.
+        ("> | a | b |\n> | - | - |\n> | ^ | 2 |\n", [(3, .rowSpanInFirstBodyRow(column: 1))]),
+        ("- | a | b |\n  | - | - |\n  | 1 |\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
+        ("- [x] | a | b |\n  | - | - |\n  | 1 |\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
+        ("> - x\n>\n>   | a | b |\n>   | - | - |\n>   || 2 |\n", [(5, .columnSpanInFirstColumn)]),
+        ("1. > | a | b |\n   > | - | - |\n   > | 1 | 2 | 3 |\n", [(3, .bodyCellCount(header: 2, cells: 3))]),
         // Several errors on one line keep their order, and errors from tables and paragraphs come in line order.
         (
             "| a | b |\n| - |\n\n|| ^ |\n| - | - |\n| ^ | 2 | 3 |\n",
@@ -229,8 +246,8 @@ import Testing
         "| a |\n| - |\n| 1 |\n\n|\n",
         "```\n| a |\n| - |\n|\n```\n",
         "| a |\n| - |\n```\n|\n```\n",
-        // Block quotes and lists are not checked yet.
-        "> | a |\n> | - |\n> |\n",
+        // A quoted `|` right below a table that is not in the quote.
+        "| a |\n| - |\n> |\n",
         // Pipes in paragraphs without a delimiter row.
         "a | b\nc | d | e\n",
         "| a | b |\n| c |\n",
@@ -246,9 +263,12 @@ import Testing
         // Code blocks and HTML are not paragraphs.
         "```\n| a | b |\n| - |\n```\n",
         "<!--\n| a | b |\n| - |\n-->\n",
-        // Block quotes and lists are not checked yet.
-        "> | a | b |\n> | - |\n",
-        "- item\n\n  | a | b |\n  | - |\n  | 1 |\n",
+        // In a block quote, a line without `>` is a lazy continuation, which swift-cmark does not take for a delimiter
+        // row.
+        "> | a | b |\n| - |\n",
+        // Tables in block quotes and lists.
+        "> | a | b |\n> | - | - |\n> | 1 | 2 |\n",
+        "- | a | b |\n  | - | - |\n  | 1 || \n",
     ]
 
     @Test(arguments: documents)

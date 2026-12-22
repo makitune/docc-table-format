@@ -4,7 +4,6 @@ A formatter and checker for Markdown tables that keeps DocC cell spans intact.
 
 > [!NOTE]
 > This package is under development.
-> Tables in block quotes and lists are not checked or formatted yet.
 
 ## Why
 
@@ -101,6 +100,17 @@ A table right below this comment is neither checked nor formatted:
 | - | - |
 | 1 | |
 ```
+
+In a block quote or a list, put the comment in the same quote or list item, right above the table.
+
+### Block quotes and lists
+
+Tables in block quotes and lists are checked and formatted too.
+The markers at the start of their lines, such as `>` and `- `, stay as they are, except that tabs among them become spaces.
+
+The pipes line up only between lines whose markers and indentation are as wide.
+A table that starts on the line of a list item's bullet lines up, since the other lines of the item are indented as far.
+One that starts after a checkbox, as in `- [ ] | a |`, does not: with the other lines indented as far, it would no longer be a table.
 
 ### Style
 

@@ -45,6 +45,7 @@ extension DocCTableFormat {
     /// next multiple of four columns, counted by display width in the line as it was.
     /// Each line keeps the width of its indentation, so the pipes of a table whose lines are indented differently do not
     /// line up.
+    /// In block quotes and lists the markers count as indentation, so `>| a |` and `> | a |` do not line up either.
     /// In a block directive, which swift-markdown unindents by characters and not by columns, this can turn a table
     /// into a code block, for one when tabs indent it deeper than the text of the directive.
     /// Such a change of the structure throws an error.
@@ -63,7 +64,7 @@ extension DocCTableFormat {
     ///
     /// A table right below the comment `<!-- docc-table-ignore -->` stays as it is, with or without blank lines between
     /// them.
-    /// Tables in block quotes and lists are not formatted yet.
+    /// Tables in block quotes and lists keep the markers that start their lines, such as `>`.
     ///
     /// - Throws: ``FormatError`` if the result would be parsed into another structure than `source`, apart from the
     ///   empty cells that become column spans and the tabs in cells that become spaces.

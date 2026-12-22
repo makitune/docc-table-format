@@ -31,11 +31,17 @@ import Testing
         "", "", "text", "[a]: /u", "---", "@A {", "}", "```", "|", "| |", "<div>", "- item", "> q", "    code",
     ]
     private static let indentations = ["", "", "", "  ", "\t", " \t", "    ", "\t\t"]
+    /// The markers for the first line and the other lines of a document in a block quote or a list item, or none.
+    private static let containers = [
+        ("", ""), ("", ""), ("", ""), ("> ", "> "), (">", ">"), ("- ", "  "), ("1. ", "   "), ("- [ ] ", "  "),
+        ("> - ", ">   "), ("- > ", "  > "),
+    ]
     private static let options: [DocCTableFormat.FormatOptions] = [
         .init(), .init(alignsCellContents: false), .init(style: .tight), .init(maxLineWidth: 12),
     ]
 
-    private static func document(using generator: inout Generator) -> String {
+    /// A document, and whether it is in a block quote or a list item.
+    private static func document(using generator: inout Generator) -> (String, isNested: Bool) {
         var lines: [String] = []
         let indentation = indentations.randomElement(using: &generator)!
         func add(_ line: String) {
@@ -57,7 +63,9 @@ import Testing
             add(row(delimiters, count: count))
             for _ in 0..<Int.random(in: 0...3, using: &generator) { add(row(cells, count: count)) }
         }
-        return lines.joined(separator: "\n") + "\n"
+        let (first, rest) = containers.randomElement(using: &generator)!
+        let nested = lines.indices.map { ($0 == 0 ? first : rest) + lines[$0] }
+        return (nested.joined(separator: "\n") + "\n", !first.isEmpty)
     }
 
     /// The structure of a document, with the same text for an empty cell and a column span, and without the white space
@@ -82,22 +90,28 @@ import Testing
     func formattingKeepsTheStructureAndIsStable(seed: UInt64) throws {
         var generator = Generator(state: seed)
         var changed = 0
+        var changedNested = 0
         var failed = 0
         for _ in 0..<1000 {
-            let source = Self.document(using: &generator)
+            let (source, isNested) = Self.document(using: &generator)
             let options = Self.options.randomElement(using: &generator)!
             guard let once = try? DocCTableFormat.format(source, options: options) else {
                 failed += 1
                 continue
             }
-            if once != source { changed += 1 }
+            if once != source {
+                changed += 1
+                if isNested { changedNested += 1 }
+            }
             let before = Self.outline(of: Document(parsing: source, options: .parseBlockDirectives))
             let after = Self.outline(of: Document(parsing: once, options: .parseBlockDirectives))
             #expect(after == before, "\(source.debugDescription)")
             #expect(try DocCTableFormat.format(once, options: options) == once, "\(source.debugDescription)")
         }
         // Documents without a table to format, or with too many errors, would prove nothing.
+        // Neither would leaving alone the tables in block quotes and lists.
         #expect(changed > 200)
+        #expect(changedNested > 100)
         #expect(failed < 50)
     }
 }
