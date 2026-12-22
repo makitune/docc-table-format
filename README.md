@@ -55,6 +55,22 @@ A warning alone does not make it fail, but the empty cell that it warns about do
 Both exit with 1 if no file matches a pattern.
 `format` says nothing about the mistakes in tables, some of which it leaves as they are, so run `check` to see them.
 
+`check` shows its results as text by default.
+`--output-format` chooses another form for other tools:
+
+```bash
+swift run docc-table-format check --output-format json 'docs/**/*.md'
+swift run docc-table-format check --output-format github 'docs/**/*.md'
+```
+
+- `text` is the default: one line for each mistake, and the changes as a diff.
+- `json` writes one array for all the files, with an object for each file that has something to report.
+  Files with nothing to report are left out, so the array is empty if there is none.
+- `github` writes GitHub Actions annotations that mark the lines.
+  Its `file` is the path as you passed it, so run it at the root of the repository for the annotations to find the files.
+- The exit code is the same in every form.
+  A file that cannot be read is reported on the standard error, whatever the form.
+
 ### Empty cells
 
 `format` turns an empty cell `| |` in the body into the column span `||`, which joins it to the cell on its left.
