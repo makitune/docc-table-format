@@ -129,6 +129,17 @@ import Testing
         #expect(output == .init(status: 0, standardOutput: "", standardError: ""))
     }
 
+    /// Editors and GitHub do not start a new line at a form feed.
+    @Test func countsTheLinesOfTheFile() throws {
+        let workspace = try Workspace(["a.md": "a\u{0C}b\r\nc\u{2028}\n\n| a |\n|-|\n|long|\n"])
+        let text = try workspace.run("check", "a.md").standardOutput
+        #expect(text.contains("\n@@ -4,3 +4,3 @@\n"))
+        let github = try workspace.run("check", "--output-format", "github", "a.md").standardOutput
+        #expect(github.hasPrefix("::error file=a.md,line=4,endLine=6::"))
+        let json = try workspace.run("check", "--output-format", "json", "a.md").standardOutput
+        #expect(json.contains("\"line\" : 4,"))
+    }
+
     @Test func rejectsAnUnknownFormat() throws {
         let output = try Workspace(["a.md": Self.withError]).run("check", "--output-format", "xml", "a.md")
         #expect(output.status == 64)

@@ -6,6 +6,8 @@ extension DocCTableFormat {
     public struct FormatError: LocalizedError, Equatable {
         /// The 1-based number of the table's header line in the document.
         ///
+        /// Only `\n`, `\r\n` and `\r` end a line, so the number can be lower than the one in swift-markdown.
+        ///
         /// When formatting several tables would change the structure, this is usually the first of them.
         public var line: Int
 

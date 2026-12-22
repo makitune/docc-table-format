@@ -16,10 +16,17 @@ extension DocCTableFormat {
         }
         diagnostics += checkLines(below: tables, in: source)
         diagnostics += checkParagraphs(in: source)
+        guard !diagnostics.isEmpty else { return [] }
+        let fileLines = fileLineNumbers(of: source)
         // Sort by line and keep the order of the diagnostics on one line.
+        // Sort before changing the numbers, because several lines of swift-markdown can be one line of the file.
         return diagnostics.enumerated()
             .sorted { ($0.element.line, $0.offset) < ($1.element.line, $1.offset) }
-            .map(\.element)
+            .map { _, diagnostic in
+                var diagnostic = diagnostic
+                diagnostic.line = fileLines[diagnostic.line - 1]
+                return diagnostic
+            }
     }
 
     /// Checks the header, the number of cells in each body row, empty body cells and the cell spans.

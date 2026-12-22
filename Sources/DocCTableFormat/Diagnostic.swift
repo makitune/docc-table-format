@@ -47,6 +47,8 @@ extension DocCTableFormat {
         }
 
         /// The 1-based number of the line in the document.
+        ///
+        /// Only `\n`, `\r\n` and `\r` end a line, so the number can be lower than the one in swift-markdown.
         public var line: Int
         public var severity: Severity
         public var problem: Problem
