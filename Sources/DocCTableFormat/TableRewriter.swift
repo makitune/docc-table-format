@@ -136,7 +136,8 @@ extension DocCTableFormat {
     {
         if let table = markup as? Markdown.Table { return [(table, containers)] }
         let containers = adding(markup, to: containers)
-        return childrenNotIgnored(of: markup).flatMap { tables(in: $0, containers: containers) }
+        return childrenBelowComment(of: markup).filter { !($0.isBelowComment && $0.child is Markdown.Table) }
+            .flatMap { tables(in: $0.child, containers: containers) }
     }
 
     /// `containers` with `markup` after them if it is a block quote or a list item, whose markers start the lines in it.
@@ -148,18 +149,16 @@ extension DocCTableFormat {
         return containers + [.listItem(firstLine: firstLine, hasCheckbox: item.checkbox != nil)]
     }
 
-    /// The children of `markup` without each table, or paragraph that may be meant as one, right below the comment
-    /// `<!-- docc-table-ignore -->`.
-    static func childrenNotIgnored(of markup: any Markup) -> [any Markup] {
+    /// The children of `markup`, each with whether it is right below the comment `<!-- docc-table-ignore -->`.
+    static func childrenBelowComment(of markup: any Markup) -> [(child: any Markup, isBelowComment: Bool)] {
         var isBelowComment = false
-        return markup.children.filter { child in
+        return markup.children.map { child in
             defer {
                 isBelowComment =
                     (child as? HTMLBlock)?.rawHTML.trimmingCharacters(in: .whitespacesAndNewlines)
                     == "<!-- docc-table-ignore -->"
             }
-            // An underline turns a paragraph into a heading.
-            return !(isBelowComment && (child is Markdown.Table || child is Paragraph || child is Heading))
+            return (child, isBelowComment)
         }
     }
 

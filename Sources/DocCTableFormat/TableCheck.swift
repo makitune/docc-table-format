@@ -164,19 +164,24 @@ extension DocCTableFormat {
 
     /// The 1-based numbers of the text lines of each paragraph and setext heading, which swift-cmark parses as a
     /// paragraph until it finds the underline, with the block quotes and list items that it is in, outermost first.
-    private static func paragraphLines(in markup: any Markup, containers: [Container] = [])
-        -> [(lines: ClosedRange<Int>, containers: [Container])]
-    {
+    ///
+    /// - Parameter isBelowComment: Whether `markup` is right below the comment `<!-- docc-table-ignore -->`, which
+    ///   leaves out the paragraph that it starts with as a table, and only that one.
+    private static func paragraphLines(
+        in markup: any Markup, containers: [Container] = [], isBelowComment: Bool = false
+    ) -> [(lines: ClosedRange<Int>, containers: [Container])] {
         // A paragraph that swift-cmark split from the table below it has no range.
-        if let range = markup.range {
-            if markup is Paragraph { return [(range.lowerBound.line...range.upperBound.line, containers)] }
+        if let range = markup.range, markup is Paragraph || markup is Heading {
+            // The first line is a header only for a delimiter row on the line below it.
+            let first = range.lowerBound.line + (isBelowComment ? 1 : 0)
             // The last line of a setext heading is its underline.
-            if markup is Heading && range.lowerBound.line < range.upperBound.line {
-                return [(range.lowerBound.line...(range.upperBound.line - 1), containers)]
-            }
+            let last = markup is Heading ? range.upperBound.line - 1 : range.upperBound.line
+            return first < last ? [(first...last, containers)] : []
         }
         let containers = adding(markup, to: containers)
-        return childrenNotIgnored(of: markup).flatMap { paragraphLines(in: $0, containers: containers) }
+        return childrenBelowComment(of: markup).flatMap {
+            paragraphLines(in: $0.child, containers: containers, isBelowComment: $0.isBelowComment)
+        }
     }
 
     /// Whether `source` has a table with its delimiter row at line `number` once `delimiter`, a part of that line, is a

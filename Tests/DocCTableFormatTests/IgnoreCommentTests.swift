@@ -41,6 +41,22 @@ import Testing
                 == Self.comment + Self.table + "\n| a   | b   |\n| --- | --- |\n| ^   |     |\n")
     }
 
+    /// A paragraph right below the comment, with a paragraph that was meant as a table in its lines, which the comment
+    /// leaves out only from its first line.
+    static let brokenTablesBelowText: [(source: String, line: Int)] = [
+        ("\(comment)text\n| a | b |\n| - |\n", 3),
+        ("\(comment)text\n| a | b |\n| - |\n---\n", 3),
+        ("> <!-- docc-table-ignore -->\n> text\n> | a | b |\n> | - |\n", 3),
+    ]
+
+    @Test(arguments: brokenTablesBelowText)
+    func checksBrokenTablesBelowText(source: String, line: Int) {
+        #expect(
+            DocCTableFormat.check(source) == [
+                .init(line: line, severity: .error, problem: .headerDelimiterCellCount(header: 2, delimiter: 1))
+            ])
+    }
+
     static let notIgnored: [String] = [
         "\(comment)\ntext\n\n\(table)",
         "\(comment)<!-- other -->\n\(table)",
