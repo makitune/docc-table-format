@@ -16,15 +16,29 @@ struct DocCTableFormatCommand: ParsableCommand {
             discussion: "Exits with 1 if there is an error or a change, or if a file cannot be read."
         )
 
+        @Option(help: "How to show the results: text, json (one array for all files) or github (annotations).")
+        var outputFormat: OutputFormat = .text
+
         @OptionGroup var files: FileArguments
         @OptionGroup var style: StyleArguments
 
         func run() throws {
-            try files.forEachInput { input in
-                let report = CheckReport(of: try input.read(), options: style.formatOptions)
-                try printOutput(report.description(path: input.name))
-                return !report.isFailure
+            var jsonFiles: [JSONFile] = []
+            do {
+                try files.forEachInput { input in
+                    let report = CheckReport(of: try input.read(), options: style.formatOptions)
+                    switch outputFormat {
+                    case .text: try printOutput(report.description(path: input.name))
+                    case .github: try printOutput(report.annotations(path: input.name))
+                    case .json: jsonFiles += report.jsonValue(path: input.name).map { [$0] } ?? []
+                    }
+                    return !report.isFailure
+                }
+            } catch {
+                if outputFormat == .json { try printOutput(JSONFile.encode(jsonFiles)) }
+                throw error
             }
+            if outputFormat == .json { try printOutput(JSONFile.encode(jsonFiles)) }
         }
     }
 
@@ -68,6 +82,10 @@ struct DocCTableFormatCommand: ParsableCommand {
             }
         }
     }
+}
+
+enum OutputFormat: String, ExpressibleByArgument, CaseIterable {
+    case text, json, github
 }
 
 struct StyleArguments: ParsableArguments {

@@ -1,0 +1,136 @@
+import DocCTableFormat
+import Foundation
+import Testing
+
+@testable import DocCTableFormatCLI
+
+/// The `--output-format` of `check`.
+@Suite struct OutputFormatTests {
+    static let loose = CommandTests.loose
+    static let withError = CommandTests.withError
+
+    @Test func textIsTheDefault() throws {
+        let workspace = try Workspace(["a.md": Self.withError])
+        let text = try workspace.run("check", "--output-format", "text", "a.md")
+        #expect(text == (try workspace.run("check", "a.md")))
+    }
+
+    @Test func jsonShowsTheFindingsOfEachFile() throws {
+        let workspace = try Workspace(["a.md": Self.withError, "b.md": CommandTests.formatted, "c.md": Self.loose])
+        let output = try workspace.run("check", "--output-format", "json", "a.md", "b.md", "c.md")
+        #expect(output.status == 1)
+        #expect(output.standardError == "")
+        #expect(
+            output.standardOutput == """
+                [
+                  {
+                    "changes" : [
+
+                    ],
+                    "diagnostics" : [
+                      {
+                        "column" : 1,
+                        "line" : 3,
+                        "message" : "Cell 1 of the first body row is `^`, which would span into the header.",
+                        "problem" : "rowSpanInFirstBodyRow",
+                        "severity" : "error"
+                      }
+                    ],
+                    "path" : "a.md"
+                  },
+                  {
+                    "changes" : [
+                      {
+                        "count" : 3,
+                        "line" : 3,
+                        "new" : [
+                          "| a   | b   |",
+                          "| --- | --- |",
+                          "| 長い     ||"
+                        ],
+                        "old" : [
+                          "| a | b |",
+                          "|-|-|",
+                          "| 長い || "
+                        ]
+                      }
+                    ],
+                    "diagnostics" : [
+
+                    ],
+                    "path" : "c.md"
+                  }
+                ]
+
+                """)
+    }
+
+    @Test func jsonShowsATableThatCannotBeFormatted() throws {
+        let output = try Workspace(["a.md": CommandTests.unformattable]).run("check", "--output-format", "json", "a.md")
+        #expect(output.status == 1)
+        let files = try #require(
+            JSONSerialization.jsonObject(with: Data(output.standardOutput.utf8)) as? [[String: Any]])
+        let error = try #require(files.first?["formatError"] as? [String: Any])
+        #expect(error["line"] as? Int == 4)
+        #expect((error["message"] as? String)?.hasPrefix("Formatting the table that starts here") == true)
+    }
+
+    @Test func jsonIsAnEmptyArrayWithoutFindings() throws {
+        let output = try Workspace(["a.md": CommandTests.formatted]).run("check", "--output-format", "json", "a.md")
+        #expect(output == .init(status: 0, standardOutput: "[\n\n]\n", standardError: ""))
+    }
+
+    @Test func jsonStaysValidWhenAFileCannotBeRead() throws {
+        let output = try Workspace(["a.md": Self.withError]).run(
+            "check", "--output-format", "json", "a.md", "missing.md")
+        #expect(output.status == 1)
+        #expect(output.standardError.hasPrefix("missing.md: error:"))
+        let files = try #require(
+            JSONSerialization.jsonObject(with: Data(output.standardOutput.utf8)) as? [[String: Any]])
+        #expect(files.count == 1)
+    }
+
+    @Test func githubAnnotatesTheLines() throws {
+        let source = "| a   | b   |\n| --- | --- |\n| 1   |     |\n| 2   | 3 |\n"
+        let output = try Workspace(["a.md": source]).run("check", "--output-format", "github", "a.md")
+        #expect(output.status == 1)
+        #expect(
+            output.standardOutput == """
+                ::warning file=a.md,line=3::Cell 2 is empty. In a table without errors, formatting makes it `||`, which joins it to the cell on its left. To keep it apart, write `-` or `&nbsp;` in it.
+                ::error file=a.md,line=3,endLine=4::Formatting would change these lines. Run `docc-table-format format --write`.
+
+                """)
+    }
+
+    @Test func githubAnnotatesAnError() throws {
+        let output = try Workspace(["a.md": Self.withError]).run("check", "--output-format", "github", "a.md")
+        #expect(
+            output.standardOutput
+                == "::error file=a.md,line=3::Cell 1 of the first body row is `^`, which would span into the header.\n")
+    }
+
+    @Test func githubAnnotatesATableThatCannotBeFormatted() throws {
+        let output = try Workspace(["a.md": CommandTests.unformattable]).run(
+            "check", "--output-format", "github", "a.md")
+        #expect(output.standardOutput.hasPrefix("::error file=a.md,line=4::Formatting the table that starts here"))
+    }
+
+    @Test func githubEscapesWhatWouldChangeTheCommand() throws {
+        let line = CheckReport(
+            source: "x", diagnostics: [.init(line: 2, severity: .error, problem: .pipeOnlyLine)],
+            formatted: .success("x")
+        )
+        .annotations(path: "d:1,2%\r\n/a.md")
+        #expect(line.hasPrefix("::error file=d%3A1%2C2%25%0D%0A/a.md,line=2::"))
+    }
+
+    @Test func githubPrintsNothingWithoutFindings() throws {
+        let output = try Workspace(["a.md": CommandTests.formatted]).run("check", "--output-format", "github", "a.md")
+        #expect(output == .init(status: 0, standardOutput: "", standardError: ""))
+    }
+
+    @Test func rejectsAnUnknownFormat() throws {
+        let output = try Workspace(["a.md": Self.withError]).run("check", "--output-format", "xml", "a.md")
+        #expect(output.status == 64)
+    }
+}
