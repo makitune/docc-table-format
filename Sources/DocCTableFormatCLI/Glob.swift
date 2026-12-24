@@ -30,6 +30,7 @@ struct GlobSearch {
     /// The files and folders that could not be reached or read.
     private(set) var failures: [(path: String, error: any Error)] = []
     private let exclusions: [Exclusion]
+    private var folders = ResolvedFolders()
 
     /// As in a shell, `*`, `?` and `**` do not match names that start with a dot, and `**` does not follow links.
     init(_ pattern: String, excluding exclusions: [Exclusion] = []) {
@@ -88,7 +89,7 @@ struct GlobSearch {
     }
 
     private mutating func isExcluded(_ path: String) -> Bool {
-        guard exclusions.contains(path) else { return false }
+        guard exclusions.contains(path, folders: &folders) else { return false }
         hasExclusions = true
         return true
     }
@@ -108,9 +109,10 @@ struct Exclusion {
         // Resolve the links that lead to the file or folder, but not the one that it may be itself: to leave out a link
         // is not to leave out its target.
         var literal = path.names.prefix { !Glob.isPattern($0) }.count
+        var folders = ResolvedFolders()
         // A `/` at the end of `pattern` itself would make it lead to the target.
         if literal == path.names.count && isLink("/" + path.names.joined(separator: "/")) { literal -= 1 }
-        self.pattern = path.resolved(upTo: literal).last ?? path.normalized
+        self.pattern = path.resolved(upTo: literal, folders: &folders).last ?? path.normalized
     }
 
     /// Whether the pattern matches the path or a folder that it is in.
@@ -133,14 +135,23 @@ struct Exclusion {
     }
 }
 
+/// What ``realPath(_:)`` gave for folders, so that the files in one do not resolve it again.
+///
+/// `nil` is for a folder that does not exist.
+typealias ResolvedFolders = [String: String?]
+
 extension [Exclusion] {
     /// Whether the file or folder at `path` is left out, by any of the names that links give it.
-    func contains(_ path: String) -> Bool {
+    func contains(_ path: String, folders: inout ResolvedFolders) -> Bool {
         if isEmpty { return false }
         let path = AbsolutePath(path)
         // Any of the folders may be the one to leave out, whether the links after it are resolved or not.
-        var paths = path.resolved(upTo: path.names.count)
+        var paths = path.resolved(upTo: path.names.count, folders: &folders)
         if paths.isEmpty { paths = [path.normalized] }
+        // Without a link among the folders, all of them give the same names.
+        paths = paths.reduce(into: []) { unique, names in
+            if !unique.contains(names) { unique.append(names) }
+        }
         return contains { exclusion in paths.contains { exclusion.matches($0) } }
     }
 }
@@ -160,12 +171,20 @@ private struct AbsolutePath {
     /// Each has no `..`, which after a link goes up from its target, so the names up to the last one are always
     /// resolved.
     /// Folders that do not exist give no path.
-    func resolved(upTo count: Int) -> [[Substring]] {
+    func resolved(upTo count: Int, folders: inout ResolvedFolders) -> [[Substring]] {
         let start = names.lastIndex(of: "..").map { $0 + 1 } ?? 0
         guard start <= count else { return [] }
         return (start...count).compactMap { count in
-            (try? realPath("/" + names.prefix(count).joined(separator: "/")))
-                .map { $0.split(separator: "/") + names.dropFirst(count) }
+            let prefix = "/" + names.prefix(count).joined(separator: "/")
+            let resolved: String?
+            if let known = folders[prefix] {
+                resolved = known
+            } else {
+                resolved = try? realPath(prefix)
+                // The whole path may be a file, which no other path goes through.
+                if count < names.count { folders.updateValue(resolved, forKey: prefix) }
+            }
+            return resolved.map { $0.split(separator: "/") + names.dropFirst(count) }
         }
     }
 

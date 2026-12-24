@@ -64,6 +64,11 @@ import Testing
         ("/x/a.md", "/x", true),
     ])
     func matchesAFileOrItsFolder(path: String, pattern: String, expected: Bool) {
-        #expect([Exclusion(pattern)].contains(path) == expected)
+        var folders = ResolvedFolders()
+        let isExcluded = [Exclusion(pattern)].contains(path, folders: &folders)
+        #expect(isExcluded == expected)
+        // And again, with the folders already resolved.
+        let isStillExcluded = [Exclusion(pattern)].contains(path, folders: &folders)
+        #expect(isStillExcluded == expected)
     }
 }
