@@ -109,16 +109,12 @@ extension DocCTableFormat {
     }
 
     /// A cell with a tab in a value, by the first line of its table and its row and column in it.
-    struct TabbedCell: Hashable, Comparable {
+    struct TabbedCell {
         var table: Int
         /// Counted from 0, over the lines of the table.
         var row: Int
         /// Counted from 1.
         var column: Int
-
-        static func < (first: Self, second: Self) -> Bool {
-            (first.table, first.row, first.column) < (second.table, second.row, second.column)
-        }
     }
 
     /// The cells of the tables in `source` that have a tab in a value that formatting would change by turning the tab

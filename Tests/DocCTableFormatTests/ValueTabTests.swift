@@ -46,6 +46,21 @@ import Testing
         #expect(try DocCTableFormat.format(source) == source)
     }
 
+    /// Tables that have a tab in a value are left alone and reported each on its own lines, and the others are formatted.
+    @Test func eachTableIsJudgedOnItsOwn() throws {
+        let bad = "| a | b |\n| - | - |\n| x | [y](<p\tq>) |\n"
+        let fine = "| a | b |\n| - | - |\n| x\ty | [y](p \"t&#9;u\") |\n"
+        let fineFormatted = "| a   | b               |\n| --- | --------------- |\n| x y | [y](p \"t&#9;u\") |\n"
+        "| a   | b                   |\n| --- | ------------------- |\n| x y | [y](p \"t&#9;u\") |\n"
+        let ignored = "<!-- docc-table-ignore -->\n| a | b |\n| - | - |\n| x | [y](<p\tq>) |\n"
+        let source = [bad, fine, bad, ignored, fine, bad].joined(separator: "\n")
+        #expect(
+            DocCTableFormat.check(source).map { [$0.line, $0.problem == .tabInValue(column: 2) ? 1 : 0] }
+                == [[3, 1], [11, 1], [24, 1]])
+        let expected = [bad, fineFormatted, bad, ignored, fineFormatted, bad].joined(separator: "\n")
+        #expect(try DocCTableFormat.format(source) == expected)
+    }
+
     /// One cell with a value that has a tab, among cells that have none.
     @Test func onlyTheCellWithATabInAValueIsReported() throws {
         let source =
