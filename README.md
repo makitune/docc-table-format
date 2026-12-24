@@ -88,11 +88,15 @@ swift package --allow-writing-to-package-directory docc-table-format
 
 - `docc-table-check` runs `check` and needs no permission, so it suits CI.
 - `docc-table-format` runs `format --write`, which rewrites files, so SwiftPM asks for the permission to write to the package directory.
-- Without files, both cover every `.md` file of the package.
-  Other arguments go to the command as they are, so `swift package docc-table-check --exclude docs/archive` and `swift package docc-table-check README.md` work.
-- The plugins run the tool in the package's root folder, so patterns and `--exclude` are relative to it.
+- Without files, both cover every `.md` file of the package, except those below folders whose names start with a dot, such as `.build`.
+  That includes folders such as `node_modules`, so leave them out with `--exclude`.
+  A package without a `.md` file fails with "No file matches this pattern."
+- Other arguments go to the command as they are, so `swift package docc-table-check --exclude docs/archive` and `swift package docc-table-check README.md` work.
+- The plugins run the tool in the package's root folder, wherever in the package you run them.
+  Patterns, files and `--exclude` are relative to the root.
   They pass the root's `.docc-table-format.json` with `--config`, unless you pass `--config` yourself.
-- A failure of the command, such as a change that `check` finds, fails the plugin with the same exit code.
+- If the command fails, for example because `check` finds a change, the plugin fails with a nonzero exit code, and SwiftPM may not keep the command's own code.
+- Messages from `check` name the command, as in `docc-table-format format --write`; with the plugin, run `swift package --allow-writing-to-package-directory docc-table-format` instead.
 
 ### Empty cells
 

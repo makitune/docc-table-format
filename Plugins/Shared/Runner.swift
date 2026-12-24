@@ -33,12 +33,18 @@ func runDocCTableFormat(_ subcommand: String, context: PluginContext, arguments:
 }
 
 /// Whether the arguments name a file or pattern, as opposed to only options and their values.
+///
+/// A value that is missing at the end counts as a path, so that the tool reports it and not a pattern we add.
+/// Keep `optionsWithValue` the same as the options of the tool that take a value.
 private func hasPaths(_ arguments: [String]) -> Bool {
     let optionsWithValue: Set<String> = ["--exclude", "--config", "--style", "--max-line-width", "--output-format"]
     var index = 0
     while index < arguments.count {
         let argument = arguments[index]
-        if optionsWithValue.contains(argument) {
+        if argument == "--" {
+            return index + 1 < arguments.count
+        } else if optionsWithValue.contains(argument) {
+            if index + 1 >= arguments.count { return true }
             index += 2
         } else {
             if !argument.hasPrefix("-") { return true }
