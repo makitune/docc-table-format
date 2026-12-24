@@ -77,9 +77,10 @@ extension DocCTableFormat {
         var reference = ""
         var copied = source.startIndex
         var headerLines: [Int] = []
+        let tabbed = tabbedValues(in: source)
         let result = rewriteTables(in: source) { table, indentations in
             // Turning a tab in a value into spaces would change the value, so leave the table as it is.
-            guard tabbedValues(in: table).isEmpty else { return table.lines.map { String($0) } }
+            guard tabbed[table.firstLine] == nil else { return table.lines.map { String($0) } }
             // Columns are counted from the start of the line, so expand whole lines.
             let expanded = table.firstLine..<(table.firstLine + table.lines.count)
             let wholeLines = expanded.map { expandingTabs(lines[$0 - 1]) }
@@ -90,7 +91,7 @@ extension DocCTableFormat {
             // The check of a single table does not see the line below it.
             let hasError =
                 below < lines.count && isPipeOnly(content(of: lines[below], number: below + 1, in: table.containers))
-                || check(table).contains { $0.severity == .error }
+                || check(table, tabbed: tabbed).contains { $0.severity == .error }
             func formatted(_ style: TableStyle) -> [String]? {
                 formattedLines(of: spaced, joiningBlankCells: !hasError, style: style, options: options)
             }

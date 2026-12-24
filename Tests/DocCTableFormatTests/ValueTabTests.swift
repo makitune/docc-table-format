@@ -40,6 +40,47 @@ import Testing
         #expect(try DocCTableFormat.format(source) == source)
     }
 
+    @Test func aTabInTheCellAndInAValueOfTheHeaderIsAnError() throws {
+        let source = "| x\ty [x](<p\tq>) | b |\n| - | - |\n| 1 | 2 |\n"
+        #expect(DocCTableFormat.check(source) == [.init(line: 1, severity: .error, problem: .tabInValue(column: 1))])
+        #expect(try DocCTableFormat.format(source) == source)
+    }
+
+    /// Tables that have a tab in a value are left alone and reported each on its own lines, and the others are formatted.
+    @Test func eachTableIsJudgedOnItsOwn() throws {
+        let bad = "| a | b |\n| - | - |\n| x | [y](<p\tq>) |\n"
+        let fine = "| a | b |\n| - | - |\n| x\ty | [y](p \"t&#9;u\") |\n"
+        let fineFormatted = "| a   | b               |\n| --- | --------------- |\n| x y | [y](p \"t&#9;u\") |\n"
+        let ignored = "<!-- docc-table-ignore -->\n| a | b |\n| - | - |\n| x | [y](<p\tq>) |\n"
+        let source = [bad, fine, bad, ignored, fine, bad].joined(separator: "\n")
+        #expect(
+            DocCTableFormat.check(source).map { [$0.line, $0.problem == .tabInValue(column: 2) ? 1 : 0] }
+                == [[3, 1], [11, 1], [24, 1]])
+        let expected = [bad, fineFormatted, bad, ignored, fineFormatted, bad].joined(separator: "\n")
+        #expect(try DocCTableFormat.format(source) == expected)
+    }
+
+    /// One cell with a value that has a tab, among cells that have none.
+    @Test func onlyTheCellWithATabInAValueIsReported() throws {
+        let source =
+            "[r]: <p\tq>\n\n| x\ty [x][r] | b |\n| - | - |\n| x\ty [x](p \"t&#9;u\") | [y](<p\tq>) |\n"
+        #expect(
+            DocCTableFormat.check(source) == [.init(line: 5, severity: .error, problem: .tabInValue(column: 2))])
+        #expect(try DocCTableFormat.format(source) == source)
+    }
+
+    /// A tab in the cell does not hide a tab in a value that is also there.
+    @Test(arguments: [
+        "| a | b |\n| - | - |\n| x | x\ty [x](<p\tq>) [y](p \"t&#9;u\") |\n",
+        "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x | x\ty [x](<p\tq>) [y][r] |\n",
+        "| a | b |\n| - | - |\n| x | [x](p \"a\tb&#9;c\") |\n",
+        "| a | b |\n| - | - |\n| x | x\ty <i title=\"a\tb\"> [y](p \"t&#9;u\") |\n",
+    ])
+    func aTabInTheCellAndInAValueIsAnError(source: String) throws {
+        #expect(DocCTableFormat.check(source).map(\.problem) == [.tabInValue(column: 2)])
+        #expect(try DocCTableFormat.format(source) == source)
+    }
+
     /// Without this, a formatter that leaves every table alone would pass.
     @Test func otherTablesAreStillFormatted() throws {
         let source = "| a | b |\n| - | - |\n| [x](<p\tq>) | y |\n\n| c | d |\n| - | - |\n| 1\t| 2 |\n"
@@ -59,13 +100,27 @@ import Testing
         "| a | b |\n| - | - |\n| x\ty | [x](p \"t&#9;u\") |\n",
         // The tab is in a reference definition, not in the cell.
         "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x\ty | [x][r] |\n",
+        "| x\ty [x](p \"t&#9;u\") | b |\n| - | - |\n| 1 | 2 |\n",
+        "| a | b |\n| - | - |\n| x | x\ty <i title=\"a&#9;b\"> |\n",
+        // The tab is in the text of a link whose destination is defined elsewhere.
+        "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x | [a\tb][r] |\n",
+        // Two cells with a tab of their own, and neither has one in a value.
+        "[r]: <p\tq>\n\n| x\ty [x][r] | b |\n| - | - |\n| x\ty [x](p \"t&#9;u\") | 2 |\n",
+        // A real tab in the cell and a tab in a value that is not from the cell, in the same cell.
+        "| a | b |\n| - | - |\n| x | x\ty [x](p \"t&#9;u\") |\n",
+        "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x | x\ty [x][r] |\n",
+        "> [r]: <p\tq>\n>\n> | a | b |\n> | - | - |\n> | x | x\ty [x][r] |\n",
+        "- | a | b |\n  | - | - |\n  | x | x\ty ![i](p \"t&#9;u\") |\n",
     ])
     func otherTabsAreNotReportedAndAreExpanded(source: String) throws {
         #expect(DocCTableFormat.check(source) == [])
         // The tab of a reference definition outside the table stays.
         let formatted = try DocCTableFormat.format(source)
-        let tableLines = formatted.split(separator: "\n").filter { $0.hasPrefix("|") }
+        let tableLines = formatted.split(separator: "\n").filter {
+            $0.contains("| a") || $0.contains("| x") || $0.contains("| -")
+        }
         #expect(!tableLines.isEmpty && !tableLines.contains { $0.contains("\t") })
+        if source.contains("[r]:") { #expect(formatted.contains("[r]: <p\tq>")) }
     }
 
     /// The `|`-only line right below the table is an error, and the one inside the block below it is not.
