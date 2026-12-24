@@ -88,6 +88,8 @@ import Testing
         "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x\ty | [x][r] |\n",
         "| x\ty [x](p \"t&#9;u\") | b |\n| - | - |\n| 1 | 2 |\n",
         "| a | b |\n| - | - |\n| x | x\ty <i title=\"a&#9;b\"> |\n",
+        // The tab is in the text of a link whose destination is defined elsewhere.
+        "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x | [a\tb][r] |\n",
         // Two cells with a tab of their own, and neither has one in a value.
         "[r]: <p\tq>\n\n| x\ty [x][r] | b |\n| - | - |\n| x\ty [x](p \"t&#9;u\") | 2 |\n",
         // A real tab in the cell and a tab in a value that is not from the cell, in the same cell.
@@ -104,6 +106,7 @@ import Testing
             $0.contains("| a") || $0.contains("| x") || $0.contains("| -")
         }
         #expect(!tableLines.isEmpty && !tableLines.contains { $0.contains("\t") })
+        if source.contains("[r]:") { #expect(formatted.contains("[r]: <p\tq>")) }
     }
 
     /// The `|`-only line right below the table is an error, and the one inside the block below it is not.

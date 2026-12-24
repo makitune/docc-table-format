@@ -8,8 +8,9 @@ extension DocCTableFormat {
     public static func check(_ source: String) -> [Diagnostic] {
         var diagnostics: [Diagnostic] = []
         var tables: [SourceTable] = []
+        let tabbed = tabbedValues(in: source)
         _ = rewriteTables(in: source) { table in
-            diagnostics += check(table, in: source)
+            diagnostics += check(table, tabbed: tabbed)
             tables.append(table)
             return table.lines.map { String($0) }
         }
@@ -32,8 +33,8 @@ extension DocCTableFormat {
     ///
     /// The spans are checked with each empty body cell after the first one taken as `||`.
     ///
-    /// - Parameter source: The text that `table` is in, whose indices its lines share.
-    static func check(_ table: SourceTable, in source: String) -> [Diagnostic] {
+    /// - Parameter tabbed: The cells with a tab in a value, from ``tabbedValues(in:)``, by the first line of their table.
+    static func check(_ table: SourceTable, tabbed: [Int: [TabbedCell]]) -> [Diagnostic] {
         // The parsed table drops and adds cells to fit the header, so count the cells of the source lines.
         let sourceRows = table.lines.map { cells(of: $0) }
         let header = sourceRows[0]
@@ -45,8 +46,8 @@ extension DocCTableFormat {
             diagnostics.append(Diagnostic(line: table.firstLine + row, severity: severity, problem: problem))
         }
 
-        for (row, column) in tabbedValues(in: table, of: source) {
-            report(row: row, .tabInValue(column: column))
+        for cell in tabbed[table.firstLine] ?? [] {
+            report(row: cell.row, .tabInValue(column: cell.column))
         }
 
         for (index, cell) in header.enumerated() {
@@ -107,36 +108,56 @@ extension DocCTableFormat {
         return diagnostics
     }
 
-    /// The rows and columns, both counted from 1 for the column and from 0 for the row, of the cells that have a tab in
-    /// a value that formatting would change by turning the tab into spaces: a link destination, a link or image title,
-    /// or an HTML attribute value.
+    /// A cell with a tab in a value, by the first line of its table and its row and column in it.
+    struct TabbedCell: Hashable, Comparable {
+        var table: Int
+        /// Counted from 0, over the lines of the table.
+        var row: Int
+        /// Counted from 1.
+        var column: Int
+
+        static func < (first: Self, second: Self) -> Bool {
+            (first.table, first.row, first.column) < (second.table, second.row, second.column)
+        }
+    }
+
+    /// The cells of the tables in `source` that have a tab in a value that formatting would change by turning the tab
+    /// into spaces: a link destination, a link or image title, or an HTML attribute value.
     ///
     /// Tabs elsewhere in a cell, code spans included, are meant to become spaces.
-    ///
-    /// - Parameter source: The text that `table` is in, whose indices its lines share.
-    static func tabbedValues(in table: SourceTable, of source: String) -> [(row: Int, column: Int)] {
+    /// The document is parsed again once, however many tables it has.
+    static func tabbedValues(in source: String) -> [Int: [TabbedCell]] {
         // A line without a tab has none in a value either, and parsing is the slow part.
-        guard table.lines.contains(where: { $0.contains("\t") }) else { return [] }
-        let rows: [[Markdown.Table.Cell]] =
-            [Array(table.table.head.cells)] + table.table.body.rows.map { Array($0.cells) }
+        guard source.contains("\t") else { return [:] }
         // The cells whose parsed values have a tab and whose source has one too.
-        var candidates: [(row: Int, column: Int, content: Substring, values: [String])] = []
-        for (row, cells) in rows.enumerated() {
-            let line = row == 0 ? 0 : row + 1
-            let sourceCells = Self.cells(of: table.lines[line])
-            for (index, cell) in cells.enumerated() {
-                let values = tabbedValues(in: cell)
-                guard !values.isEmpty, index < sourceCells.count, sourceCells[index].content.contains("\t") else {
-                    continue
+        var candidates: [(cell: TabbedCell, content: Substring, values: [String])] = []
+        _ = rewriteTables(in: source) { table in
+            guard table.lines.contains(where: { $0.contains("\t") }) else { return table.lines.map { String($0) } }
+            let rows: [[Markdown.Table.Cell]] =
+                [Array(table.table.head.cells)] + table.table.body.rows.map { Array($0.cells) }
+            for (row, cells) in rows.enumerated() {
+                let line = row == 0 ? 0 : row + 1
+                let sourceCells = Self.cells(of: table.lines[line])
+                for (index, cell) in cells.enumerated() {
+                    let values = tabbedValues(in: cell)
+                    guard !values.isEmpty, index < sourceCells.count, sourceCells[index].content.contains("\t") else {
+                        continue
+                    }
+                    candidates.append(
+                        (
+                            TabbedCell(table: table.firstLine, row: line, column: index + 1),
+                            sourceCells[index].content, values
+                        ))
                 }
-                candidates.append((line, index + 1, sourceCells[index].content, values))
             }
+            return table.lines.map { String($0) }
         }
-        guard !candidates.isEmpty else { return [] }
+        guard !candidates.isEmpty else { return [:] }
 
         // A tab in the source can be in a value, or elsewhere in the cell while the value has its tab from `&#9;` or a
         // link reference defined elsewhere. Turn the tabs of these cells into spaces and parse again: only the values
         // that the tabs of the source made have changed.
+        // The lines of a table share their indices with `source`, and the candidates are in the order of the text.
         var changed = ""
         var copied = source.startIndex
         for candidate in candidates {
@@ -145,18 +166,23 @@ extension DocCTableFormat {
             copied = candidate.content.endIndex
         }
         changed += source[copied...]
-        let reparsed = tables(in: Document(parsing: changed, options: .parseBlockDirectives))
-            .first { lineNumbers(of: $0).lowerBound == table.firstLine }
-        let reparsedRows: [[Markdown.Table.Cell]] =
-            reparsed.map { [Array($0.head.cells)] + $0.body.rows.map { Array($0.cells) } } ?? []
-        return candidates.compactMap { candidate in
-            let row = candidate.row == 0 ? 0 : candidate.row - 1
-            guard row < reparsedRows.count, candidate.column <= reparsedRows[row].count else {
-                return (candidate.row, candidate.column)
-            }
-            let values = tabbedValues(in: reparsedRows[row][candidate.column - 1])
-            return values == candidate.values ? nil : (candidate.row, candidate.column)
+        var reparsed: [Int: [[Markdown.Table.Cell]]] = [:]
+        for table in tables(in: Document(parsing: changed, options: .parseBlockDirectives)) {
+            reparsed[lineNumbers(of: table).lowerBound] =
+                [Array(table.head.cells)] + table.body.rows.map { Array($0.cells) }
         }
+        var found: [TabbedCell] = []
+        for (cell, _, values) in candidates {
+            let row = cell.row == 0 ? 0 : cell.row - 1
+            if let rows = reparsed[cell.table], row < rows.count, cell.column <= rows[row].count,
+                tabbedValues(in: rows[row][cell.column - 1]) == values
+            {
+                continue
+            }
+            found.append(cell)
+        }
+        // Candidates are in the order of the text, so each table's cells are in order of row and column.
+        return Dictionary(grouping: found, by: \.table)
     }
 
     /// The values in `markup` that have a tab and that formatting would change, in order.
