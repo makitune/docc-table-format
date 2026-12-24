@@ -170,7 +170,9 @@ To build a release binary that runs on both Apple silicon and Intel Macs without
 Scripts/build-universal.sh
 ```
 
-It writes `.build/universal/docc-table-format`; pass a path to write it elsewhere.
+It writes `.build/universal/docc-table-format`; pass a file path (not a directory) to write it elsewhere.
+Building needs a Swift toolchain with Xcode, and takes about half a minute.
+The binary is not signed or notarized, so Gatekeeper may warn about a copy that was downloaded.
 Linux is not covered.
 
 ### Golden tests
