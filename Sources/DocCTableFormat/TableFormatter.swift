@@ -82,10 +82,9 @@ extension DocCTableFormat {
     {
         let parsed = ParsedDocument(source)
         let tabbed = tabbedValues(in: parsed)
-        return (
-            check(parsed, tabbed: tabbed),
-            Result { () throws(FormatError) in try format(parsed, tabbed: tabbed, options: options) }
-        )
+        let diagnostics = Background { check(parsed, tabbed: tabbed) }
+        let formatted = Result { () throws(FormatError) in try format(parsed, tabbed: tabbed, options: options) }
+        return (diagnostics.wait(), formatted)
     }
 
     /// Formats a parsed document as ``format(_:options:)`` does.
@@ -166,13 +165,12 @@ extension DocCTableFormat {
         guard formatted != reference else { return nil }
         // Without a blank cell to join or a tab to expand, `reference` is the source.
         // Compare the bytes, as `==` also takes composed and decomposed text as equal.
-        let structure =
+        let parsedReference =
             reference.utf8.elementsEqual(parsed.source.utf8)
-            ? parsed.document : Document(parsing: reference, options: .parseBlockDirectives)
-        func isChanged(_ text: String) -> Bool {
-            !Document(parsing: text, options: .parseBlockDirectives).hasSameStructure(as: structure)
-        }
-        guard isChanged(formatted) else { return nil }
+            ? nil : Background { Document(parsing: reference, options: .parseBlockDirectives) }
+        let result = Document(parsing: formatted, options: .parseBlockDirectives)
+        let structure = parsedReference?.wait() ?? parsed.document
+        guard !result.hasSameStructure(as: structure) else { return nil }
 
         // Search for a table that changes the structure when it is formatted after all tables above it.
         // Parsing each table's change on its own would take too long in a document with many tables.
@@ -185,10 +183,10 @@ extension DocCTableFormat {
             let next = headerLines[count] - 1
             let text =
                 String(formatted[..<formattedLines[next].startIndex]) + reference[referenceLines[next].startIndex...]
-            if isChanged(text) {
-                changed = count
-            } else {
+            if Document(parsing: text, options: .parseBlockDirectives).hasSameStructure(as: structure) {
                 unchanged = count
+            } else {
+                changed = count
             }
         }
         return headerLines[changed - 1]

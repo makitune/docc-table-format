@@ -106,6 +106,17 @@ import Testing
 
     // MARK: format
 
+    /// Parsing needs more stack for deeper nesting than most threads have.
+    @Test(arguments: ["check", "format"])
+    func handlesDeepNesting(command: String) throws {
+        let quote = String(repeating: ">", count: 1000)
+        // The blank cell makes formatting parse a reference on a thread of its own.
+        let source = "\(quote)| a | b |\n\(quote)|---|---|\n\(quote)| c | |\n"
+        let output = try Workspace().run(command, input: Data(source.utf8))
+        #expect(output.standardError == "")
+        #expect(output.standardOutput.contains("\(quote)| c        ||\n"))
+    }
+
     @Test func formatWritesTheResultToTheStandardOutput() throws {
         let workspace = try Workspace(["a.md": Self.loose])
         let output = try workspace.run("format", "a.md")

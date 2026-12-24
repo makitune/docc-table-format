@@ -21,13 +21,15 @@ extension DocCTableFormat {
     }
 
     /// A document parsed once, for a check and a rewrite of it to share, as parsing takes most of their time.
-    struct ParsedDocument {
-        var source: String
-        var document: Document
+    // `@unchecked`: swift-markdown's types are not `Sendable`, but nothing changes a tree after it is parsed (checked in
+    // swift-markdown 0.9.0).
+    struct ParsedDocument: @unchecked Sendable {
+        let source: String
+        let document: Document
         /// The lines of ``DocCTableFormat/sourceLines(of:)``.
-        var lines: [Substring]
+        let lines: [Substring]
         /// The tables except those right below the comment `<!-- docc-table-ignore -->`, in order.
-        var tables: [SourceTable]
+        let tables: [SourceTable]
 
         init(_ source: String) {
             self.source = source
