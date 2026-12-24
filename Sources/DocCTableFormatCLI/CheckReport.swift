@@ -91,8 +91,8 @@ struct CheckReport {
     var hunks: [Hunk] {
         guard case .success(let formatted) = formatted else { return [] }
         // Formatting keeps the number of lines, so the lines can be compared one by one.
-        let old = source.split(omittingEmptySubsequences: false, whereSeparator: \.isMarkdownLineEnding)
-        let new = formatted.split(omittingEmptySubsequences: false, whereSeparator: \.isMarkdownLineEnding)
+        let old = Self.lines(of: source)
+        let new = Self.lines(of: formatted)
         var result: [Hunk] = []
         var rest = old.indices.filter { old[$0] != new[$0] }[...]
         while let first = rest.first {
@@ -102,6 +102,24 @@ struct CheckReport {
             result.append(.init(line: first + 1, old: old[range].map(String.init), new: new[range].map(String.init)))
             rest = rest.dropFirst(count)
         }
+        return result
+    }
+
+    /// The lines of `text`, without the line endings of CommonMark.
+    ///
+    /// By bytes, because splitting by characters is slow for long lines.
+    private static func lines(of text: String) -> [Substring] {
+        let bytes = text.utf8
+        var result: [Substring] = []
+        var start = bytes.startIndex
+        while let end = bytes[start...].firstIndex(where: { $0 == UInt8(ascii: "\n") || $0 == UInt8(ascii: "\r") }) {
+            result.append(text[start..<end])
+            start = bytes.index(after: end)
+            if bytes[end] == UInt8(ascii: "\r"), start < bytes.endIndex, bytes[start] == UInt8(ascii: "\n") {
+                start = bytes.index(after: start)
+            }
+        }
+        result.append(text[start...])
         return result
     }
 

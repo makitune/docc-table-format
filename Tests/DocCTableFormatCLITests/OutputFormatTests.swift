@@ -140,6 +140,18 @@ import Testing
         #expect(json.contains("\"line\" : 4,"))
     }
 
+    @Test func splitsLinesAtEachLineEnding() {
+        let report = CheckReport(
+            source: "a\rb\r\nc\n\u{301}d\r\r\ne\n", diagnostics: [],
+            formatted: .success("a\rB\r\nc\n\u{301}D\r\r\nE\n"))
+        #expect(
+            report.hunks == [
+                .init(line: 2, old: ["b"], new: ["B"]),
+                .init(line: 4, old: ["\u{301}d"], new: ["\u{301}D"]),
+                .init(line: 6, old: ["e"], new: ["E"]),
+            ])
+    }
+
     @Test func jsonNamesATabInAValueWithItsColumn() throws {
         let source = "| a   | b   |\n| --- | --- |\n| x | [x](<p\tq>) |\n"
         let json = try Workspace(["a.md": source]).run("check", "--output-format", "json", "a.md").standardOutput
