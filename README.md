@@ -70,6 +70,34 @@ swift run docc-table-format check --output-format github 'docs/**/*.md'
 - The exit code is the same in every form.
   A file that cannot be read is reported on the standard error, whatever the form.
 
+### SwiftPM plugins
+
+Two command plugins run the tool from a SwiftPM project.
+Add the package as a dependency:
+
+```swift
+.package(url: "https://github.com/<owner>/docc-table-format.git", from: "<version>")
+```
+
+Then run them in the project:
+
+```bash
+swift package docc-table-check
+swift package --allow-writing-to-package-directory docc-table-format
+```
+
+- `docc-table-check` runs `check` and needs no permission, so it suits CI.
+- `docc-table-format` runs `format --write`, which rewrites files, so SwiftPM asks for the permission to write to the package directory.
+- Without files, both cover every `.md` file of the package, except those below folders whose names start with a dot, such as `.build`.
+  Other folders, such as `node_modules`, are still covered, so leave them out with `--exclude`.
+  A package without a `.md` file fails with "No file matches this pattern."
+- Other arguments go to the command as they are, so `swift package docc-table-check --exclude docs/archive` and `swift package docc-table-check README.md` work.
+- The plugins run the tool in the package's root folder, wherever in the package you run them.
+  Patterns, files and `--exclude` are relative to the root.
+  They pass the root's `.docc-table-format.json` with `--config`, unless you pass `--config` yourself.
+- If the command fails, for example because `check` finds a change, the plugin fails with a nonzero exit code, and SwiftPM may not keep the command's own code.
+- Messages from `check` name the command, as in `docc-table-format format --write`; with the plugin, run `swift package --allow-writing-to-package-directory docc-table-format` instead.
+
 ### Empty cells
 
 `format` turns an empty cell `| |` in the body into the column span `||`, which joins it to the cell on its left.
@@ -157,10 +185,18 @@ Build, test and lint:
 ```bash
 swift build
 swift test
-swift format lint -r -s Package.swift Sources Tests
+swift format lint -r -s Package.swift Plugins Sources Tests
 ```
 
 Code style follows [.swift-format](.swift-format).
+
+To test the [SwiftPM plugins](#swiftpm-plugins), which `swift test` does not cover, run:
+
+```bash
+Scripts/test-plugins.sh
+```
+
+It runs them on a scratch package that depends on this one, and takes about half a minute.
 
 ### Universal binary (macOS)
 
