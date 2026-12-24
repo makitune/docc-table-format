@@ -94,7 +94,7 @@ swift package --allow-writing-to-package-directory docc-table-format
 - Other arguments go to the command as they are, so `swift package docc-table-check --exclude docs/archive` and `swift package docc-table-check README.md` work.
 - The plugins run the tool in the package's root folder, wherever in the package you run them.
   Patterns, files and `--exclude` are relative to the root.
-  They pass the root's `.docc-table-format.json` with `--config`, unless you pass `--config` yourself.
+  The command reads the root's `.docc-table-format.json`, unless you pass `--config`.
 - If the command fails, for example because `check` finds a change, the plugin fails with a nonzero exit code, and SwiftPM may not keep the command's own code.
 - Messages from `check` name the command, as in `docc-table-format format --write`; with the plugin, run `swift package --allow-writing-to-package-directory docc-table-format` instead.
 

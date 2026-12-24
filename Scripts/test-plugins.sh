@@ -50,6 +50,33 @@ expect() {
 
 swift_package() { swift package --package-path "$pkg" "$@"; }
 
+# expect_json <name> <exit code> <command...>: the standard output alone must be JSON.
+expect_json() {
+    local name="$1" code="$2" status
+    shift 2
+    (cd "$work" && "$@" >"$work/stdout" 2>"$work/stderr" </dev/null)
+    status=$?
+    # plutil also accepts some text that is not JSON, such as a single word, so the first character is checked too.
+    if [ "$status" -eq "$code" ] && [ "$(head -c 1 "$work/stdout")" = "[" ] &&
+        plutil -convert xml1 -o /dev/null - <"$work/stdout" >/dev/null 2>&1; then
+        echo "ok   $name"
+    else
+        echo "FAIL $name: exit $status, expected $code and only JSON on the standard output"
+        sed 's/^/    /' "$work/stdout" "$work/stderr"
+        failures=$((failures + 1))
+    fi
+}
+
+# expect_file <name> <file> <file with the expected content>
+expect_file() {
+    if cmp -s "$2" "$3"; then
+        echo "ok   $1"
+    else
+        echo "FAIL $1: $2 differs from $3"
+        failures=$((failures + 1))
+    fi
+}
+
 expect "check finds the messy file" 1 "docs/messy.md" swift_package docc-table-check
 expect "check does not repeat the finding" 1 "!exited with" swift_package docc-table-check
 expect "check passes without it" 0 "" swift_package docc-table-check --exclude docs/messy.md
@@ -59,8 +86,18 @@ expect "a missing option value reaches the tool" 1 "Missing value" swift_package
 expect "a usage error is reported with its code" 1 "exited with 64" swift_package docc-table-check --exclude
 expect "a path after -- is a path" 0 "" swift_package docc-table-check -- docs/good.md
 expect "format asks for the permission" 1 "allow-writing-to-package-directory" swift_package docc-table-format
+expect_json "check writes only JSON to the standard output" 1 swift_package docc-table-check --output-format json
+# Copies of the messy file: one to name, and one in a folder that the pattern of the plugins skips.
+mkdir "$pkg/.hidden" || exit 1
+cp "$pkg/docs/messy.md" "$work/messy.md" || exit 1
+cp "$pkg/docs/messy.md" "$pkg/docs/named.md" || exit 1
+cp "$pkg/docs/messy.md" "$pkg/.hidden/messy.md" || exit 1
+expect "format --write takes a file" 0 "" swift_package --allow-writing-to-package-directory docc-table-format --write docs/named.md
+expect "format --write rewrites the named file" 0 "" swift_package docc-table-check docs/named.md
+expect_file "format --write leaves the other files" "$pkg/docs/messy.md" "$work/messy.md"
 expect "format rewrites" 0 "" swift_package --allow-writing-to-package-directory docc-table-format
 expect "check passes after format" 0 "" swift_package docc-table-check
+expect_file "format leaves the folders that start with a dot" "$pkg/.hidden/messy.md" "$work/messy.md"
 echo '{"style": "tight"}' >"$pkg/.docc-table-format.json"
 expect "the settings file of the package is used" 1 "docs/good.md" swift_package docc-table-check
 echo '{}' >"$work/other.json"
