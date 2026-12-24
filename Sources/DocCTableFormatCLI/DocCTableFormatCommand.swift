@@ -26,14 +26,21 @@ struct DocCTableFormatCommand: ParsableCommand {
             let options = try style.formatOptions()
             var jsonFiles: [JSONFile] = []
             do {
-                try files.forEachInput { input in
+                try files.forEachInput { [outputFormat] input in
                     let report = CheckReport(of: try input.read(), options: options)
-                    switch outputFormat {
-                    case .text: try printOutput(report.description(path: input.name))
-                    case .github: try printOutput(report.annotations(path: input.name))
-                    case .json: jsonFiles += report.jsonValue(path: input.name).map { [$0] } ?? []
-                    }
-                    return !report.isFailure
+                    // Finding the changed lines takes long in a large document, so do it here and not in `body`.
+                    let text: String? =
+                        switch outputFormat {
+                        case .text: report.description(path: input.name)
+                        case .github: report.annotations(path: input.name)
+                        case .json: nil
+                        }
+                    let jsonFile = outputFormat == .json ? report.jsonValue(path: input.name) : nil
+                    return (text: text, jsonFile: jsonFile, isFailure: report.isFailure)
+                } body: { _, result in
+                    if let text = result.text { try printOutput(text) }
+                    if let jsonFile = result.jsonFile { jsonFiles.append(jsonFile) }
+                    return !result.isFailure
                 }
             } catch {
                 if outputFormat == .json { try printOutput(JSONFile.encode(jsonFiles)) }
@@ -66,20 +73,24 @@ struct DocCTableFormatCommand: ParsableCommand {
 
         func run() throws {
             let options = try style.formatOptions()
-            try files.forEachInput { input in
+            if write { openStandardErrorIfClosed() }
+            try files.forEachInput { [write] input in
                 let source = try input.read()
+                let formatted = Result { () throws(DocCTableFormat.FormatError) in
+                    try DocCTableFormat.format(source, options: options)
+                }
+                // Write at once: until `body` runs, another program could save the file, and this would undo that.
+                if write, case .success(let text) = formatted, text != source { try input.write(text) }
+                return formatted
+            } body: { input, result in
                 let formatted: String
                 do throws(DocCTableFormat.FormatError) {
-                    formatted = try DocCTableFormat.format(source, options: options)
+                    formatted = try result.get()
                 } catch {
                     printError("\(input.name):\(error.line): error: \(error.message)")
                     return false
                 }
-                if !write {
-                    try printOutput(formatted)
-                } else if formatted != source {
-                    try input.write(formatted)
-                }
+                if !write { try printOutput(formatted) }
                 return true
             }
         }
@@ -128,6 +139,19 @@ struct StyleArguments: ParsableArguments {
             throw ValidationError("--max-line-width must be at least 1.")
         }
     }
+}
+
+/// Sends the standard error to `/dev/null` if it is closed.
+///
+/// A file that another thread opens for writing would otherwise get its number, and an error printed at that moment would
+/// go into the file.
+func openStandardErrorIfClosed() {
+    guard fcntl(STDERR_FILENO, F_GETFD) == -1 else { return }
+    let null = open("/dev/null", O_WRONLY)
+    // Opening gives the lowest free number, which is another one if the standard input or output is closed too.
+    guard null != -1, null != STDERR_FILENO else { return }
+    dup2(null, STDERR_FILENO)
+    close(null)
 }
 
 func printError(_ message: String) {
