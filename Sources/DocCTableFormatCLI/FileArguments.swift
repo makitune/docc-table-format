@@ -41,6 +41,7 @@ struct FileArguments: ParsableArguments {
 
         if paths.isEmpty { process(.standardInput) }
         let exclusions = exclude.map { Exclusion($0) }
+        var folders = ResolvedFolders()
         var seen: Set<String> = []
         for path in paths {
             var files = [path]
@@ -52,7 +53,7 @@ struct FileArguments: ParsableArguments {
                 if files.isEmpty && search.failures.isEmpty && !search.hasExclusions {
                     fail(path, InputError(errorDescription: "No file matches this pattern."))
                 }
-            } else if exclusions.contains(path) {
+            } else if exclusions.contains(path, folders: &folders) {
                 continue
             } else if isFolder(path) {
                 fail(path, InputError(errorDescription: "This is a folder. Use a pattern such as '\(path)/**/*.md'."))

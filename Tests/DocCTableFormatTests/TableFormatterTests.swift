@@ -73,6 +73,20 @@ import Testing
         }
     }
 
+    @Test(
+        arguments: [
+            "| a | b |\n|-|-|\n| 1 | |\n| ^ | ^ |\n\n| c |\n| - | - |\n\n|x\n|\n",
+            "| a\tb | [l](<x\ty>) |\n|-|-|\n| c\td | e |\n",
+            directiveWithDeepTable,
+        ])
+    func checkingAndFormattingAtOnceGivesTheSameResults(source: String) {
+        let both = DocCTableFormat.checkAndFormat(source, options: .init())
+        #expect(both.diagnostics == DocCTableFormat.check(source))
+        #expect(
+            both.formatted
+                == Result { () throws(DocCTableFormat.FormatError) in try DocCTableFormat.format(source) })
+    }
+
     /// Tables indented with tabs, with no tab in a cell, so formatting may not change their structure.
     @Test(arguments: [
         "@A {\n\t| a | b |\n\t| - | - |\n\t| big ||\n\t| ^ ||\n}\n",
@@ -255,6 +269,9 @@ import Testing
         ("| a |\n|-|\n\n" + directiveWithDeepTable + "\n| b |\n|-|\n", 7),
         ("| a |\n|-|\n\n| b |\n|-|\n\n" + directiveWithDeepTable, 10),
         ("| a |\n|-|\n\n" + directiveWithDeepTable + directiveWithDeepTable, 7),
+        // Tables that are lined up already stay out of the search for the table.
+        ("| a   |\n| --- |\n\n" + directiveWithDeepTable + "\n| b   |\n| --- |\n", 7),
+        ("| a   |\n| --- |\n\n| b |\n|-|\n\n| c   |\n| --- |\n\n" + directiveWithDeepTable, 13),
         // A table that is left alone does not shift the line.
         ("| a |\n|-|\n|| b |\n\n" + directiveWithDeepTable, 8),
         // A form feed is no line ending in Markdown.

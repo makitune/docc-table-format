@@ -188,10 +188,7 @@ extension DocCTableFormat.Diagnostic.Severity {
 
 extension CheckReport {
     init(of source: String, options: DocCTableFormat.FormatOptions) {
-        self.init(
-            source: source, diagnostics: DocCTableFormat.check(source),
-            formatted: Result { () throws(DocCTableFormat.FormatError) in
-                try DocCTableFormat.format(source, options: options)
-            })
+        let (diagnostics, formatted) = DocCTableFormat.checkAndFormat(source, options: options)
+        self.init(source: source, diagnostics: diagnostics, formatted: formatted)
     }
 }

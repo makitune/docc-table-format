@@ -6,18 +6,17 @@ extension DocCTableFormat {
     /// A table right below the comment `<!-- docc-table-ignore -->` is not checked, with or without blank lines between
     /// them.
     public static func check(_ source: String) -> [Diagnostic] {
-        var diagnostics: [Diagnostic] = []
-        var tables: [SourceTable] = []
-        let tabbed = tabbedValues(in: source)
-        _ = rewriteTables(in: source) { table in
-            diagnostics += check(table, tabbed: tabbed)
-            tables.append(table)
-            return table.lines.map { String($0) }
-        }
-        diagnostics += checkLines(below: tables, in: source)
-        diagnostics += checkParagraphs(in: source)
+        let parsed = ParsedDocument(source)
+        return check(parsed, tabbed: tabbedValues(in: parsed))
+    }
+
+    /// Finds the mistakes of ``check(_:)`` in a parsed document.
+    static func check(_ parsed: ParsedDocument, tabbed: [Int: [TabbedCell]]) -> [Diagnostic] {
+        var diagnostics = parsed.tables.flatMap { check($0, tabbed: tabbed) }
+        diagnostics += checkLines(below: parsed)
+        diagnostics += checkParagraphs(in: parsed)
         guard !diagnostics.isEmpty else { return [] }
-        let fileLines = fileLineNumbers(of: source)
+        let fileLines = fileLineNumbers(of: parsed.source)
         // Sort by line and keep the order of the diagnostics on one line.
         // Sort before changing the numbers, because several lines of swift-markdown can be one line of the file.
         return diagnostics.enumerated()
@@ -65,6 +64,10 @@ extension DocCTableFormat {
             rows[row] = joiningBlankCells(rows[row])
         }
 
+        // For each column, the row that a `^` in the next row extends, so that a long span is walked up only once.
+        // It is the last row above without a `^` there, or the first body row.
+        var extendedRows = Array(repeating: 2, count: header.count)
+
         // Rows 0 and 1 are the header and the delimiter row, which the parser checked against each other.
         for row in rows.indices.dropFirst(2) {
             let cells = rows[row]
@@ -80,11 +83,7 @@ extension DocCTableFormat {
                     continue
                 }
                 // As swift-cmark does, go up past the `^` cells to the cell that this one extends.
-                var extended = row - 1
-                while extended > 2, index < rows[extended].count, rows[extended][index].content == "^" {
-                    extended -= 1
-                }
-                let above = rows[extended]
+                let above = rows[extendedRows[index]]
                 // A `^` below a `^` of the first body row is part of a span that is already reported, and a shorter
                 // row above is reported for its count.
                 guard index < above.count, above[index].content != "^" else { continue }
@@ -104,6 +103,9 @@ extension DocCTableFormat {
             where cell.isBlank && !cell.isColumnSpan {
                 report(row: row, .emptyBodyCell(column: index + 1), severity: .warning)
             }
+            for index in extendedRows.indices where !(index < cells.count && cells[index].content == "^") {
+                extendedRows[index] = row
+            }
         }
         return diagnostics
     }
@@ -117,18 +119,19 @@ extension DocCTableFormat {
         var column: Int
     }
 
-    /// The cells of the tables in `source` that have a tab in a value that formatting would change by turning the tab
+    /// The cells of the tables in `parsed` that have a tab in a value that formatting would change by turning the tab
     /// into spaces: a link destination, a link or image title, or an HTML attribute value.
     ///
     /// Tabs elsewhere in a cell, code spans included, are meant to become spaces.
-    /// The document is parsed again once, however many tables it has.
-    static func tabbedValues(in source: String) -> [Int: [TabbedCell]] {
-        // A line without a tab has none in a value either, and parsing is the slow part.
-        guard source.contains("\t") else { return [:] }
+    /// The document is parsed once more at most, however many tables it has.
+    static func tabbedValues(in parsed: ParsedDocument) -> [Int: [TabbedCell]] {
+        let source = parsed.source
+        // A line without a tab has none in a value either.
+        // Searching the bytes is much faster than searching the characters.
+        guard source.utf8.contains(UInt8(ascii: "\t")) else { return [:] }
         // The cells whose parsed values have a tab and whose source has one too.
         var candidates: [(cell: TabbedCell, content: Substring, values: [String])] = []
-        _ = rewriteTables(in: source) { table in
-            guard table.lines.contains(where: { $0.contains("\t") }) else { return table.lines.map { String($0) } }
+        for table in parsed.tables where table.lines.contains(where: { $0.contains("\t") }) {
             let rows: [[Markdown.Table.Cell]] =
                 [Array(table.table.head.cells)] + table.table.body.rows.map { Array($0.cells) }
             for (row, cells) in rows.enumerated() {
@@ -146,7 +149,6 @@ extension DocCTableFormat {
                         ))
                 }
             }
-            return table.lines.map { String($0) }
         }
         guard !candidates.isEmpty else { return [:] }
 
@@ -229,10 +231,11 @@ extension DocCTableFormat {
     /// swift-cmark ends the table at such a line, so it and the rows after it are only in the source lines.
     /// They are in the paragraph that starts right below the table, and the search stops where that paragraph does: the
     /// lines of a code block or an HTML block that interrupts it are not rows meant for the table.
-    private static func checkLines(below tables: [SourceTable], in source: String) -> [Diagnostic] {
-        let sourceLines = sourceLines(of: source)
+    private static func checkLines(below parsed: ParsedDocument) -> [Diagnostic] {
+        let tables = parsed.tables
+        let sourceLines = parsed.lines
         let headerLines = Set(tables.map(\.firstLine))
-        let paragraphEnds = paragraphEnds(in: Document(parsing: source, options: .parseBlockDirectives))
+        let paragraphEnds = paragraphEnds(in: parsed.document)
 
         var diagnostics: [Diagnostic] = []
         for table in tables {
@@ -296,7 +299,8 @@ extension DocCTableFormat {
 
     /// Finds the paragraphs that were meant to be tables but whose header and delimiter rows have different numbers
     /// of cells, which keeps swift-cmark from parsing them as tables.
-    private static func checkParagraphs(in source: String) -> [Diagnostic] {
+    private static func checkParagraphs(in parsed: ParsedDocument) -> [Diagnostic] {
+        let source = parsed.source
         // swift-cmark does not try a line indented as code, nor any line of a paragraph after a failed try
         // (`CMARK_NODE__TABLE_VISITED`).
         // A delimiter row of the header's width makes a table only on a line that it tries, so the count is the mistake
@@ -304,7 +308,7 @@ extension DocCTableFormat {
         // Parsing is the slow part, so each round tries one row of every paragraph that is left.
         // Another round is needed only for a paragraph whose row was not tried and that has one more.
         var diagnostics: [Diagnostic] = []
-        var paragraphs = suspectParagraphs(in: source)
+        var paragraphs = suspectParagraphs(in: parsed)
         var round = 0
         while !paragraphs.isEmpty {
             let (changed, lines) = fittingDelimiterRows(at: round, of: paragraphs, in: source)
@@ -330,10 +334,10 @@ extension DocCTableFormat {
         return diagnostics
     }
 
-    /// The paragraphs and setext headings of `source` that may be tables with a mistake in the delimiter row, in order.
-    static func suspectParagraphs(in source: String) -> [SuspectParagraph] {
-        let document = Document(parsing: source, options: .parseBlockDirectives)
-        let lines = sourceLines(of: source)
+    /// The paragraphs and setext headings of `parsed` that may be tables with a mistake in the delimiter row, in order.
+    static func suspectParagraphs(in parsed: ParsedDocument) -> [SuspectParagraph] {
+        let document = parsed.document
+        let lines = parsed.lines
         lazy var blockStarts = Set(blockStartLines(in: document))
         return paragraphLines(in: document).compactMap { numbers, containers, isHeading, isBelowComment in
             func content(at number: Int) -> Substring {

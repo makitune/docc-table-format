@@ -236,6 +236,17 @@ import Testing
             [(5, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
         ),
         ("| a | b |\n| - | - |\n| 1 | 2 |\n| ^ | ^ |\n", []),
+        // A `^` extends the nearest cell above, not the one of an earlier span, also below the first body row.
+        (
+            "| a | b | c |\n| - | - | - |\n| 1 | 2 | 3 |\n| big || 3 |\n| ^ || 3 |\n| ^ | 2 | 3 |\n",
+            [(6, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
+        ),
+        (
+            "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ || 3 |\n| 1 | 2 | 3 |\n| ^ | 2 | 3 |\n| ^ | 2 | 3 |\n",
+            []
+        ),
+        // A row without the column ends the span there.
+        ("| a | b |\n| - | - |\n| big ||\n| 1 |\n| 2 | ^ |\n", [(4, .bodyCellCount(header: 2, cells: 1))]),
         // A `^` below a `^` is checked against the cell that both extend.
         (
             "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ | 2 | 3 |\n| ^ | 2 | 3 |\n",
@@ -548,7 +559,7 @@ import Testing
                 return lines[random(below: lines.count)].split(separator: "\n", omittingEmptySubsequences: false)
                     .map { marker + $0 + "\n" }.joined()
             }.joined()
-            let expected = DocCTableFormat.suspectParagraphs(in: source).flatMap(\.delimiterRows).filter { row in
+            let expected = DocCTableFormat.suspectParagraphs(in: .init(source)).flatMap(\.delimiterRows).filter { row in
                 let changed =
                     source[..<row.content.startIndex] + "|" + String(repeating: " - |", count: row.headerCount)
                     + source[row.content.endIndex...]

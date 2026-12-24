@@ -72,13 +72,34 @@ extension DocCTableFormat {
     ///   empty cells that become column spans and the tabs in cells that become spaces.
     public static func format(_ source: String, options: FormatOptions = FormatOptions()) throws(FormatError) -> String
     {
-        let lines = sourceLines(of: source)
+        let parsed = ParsedDocument(source)
+        return try format(parsed, tabbed: tabbedValues(in: parsed), options: options)
+    }
+
+    /// What ``check(_:)`` and ``format(_:options:)`` give for `source`, which is parsed once for both.
+    package static func checkAndFormat(_ source: String, options: FormatOptions)
+        -> (diagnostics: [Diagnostic], formatted: Result<String, FormatError>)
+    {
+        let parsed = ParsedDocument(source)
+        let tabbed = tabbedValues(in: parsed)
+        return (
+            check(parsed, tabbed: tabbed),
+            Result { () throws(FormatError) in try format(parsed, tabbed: tabbed, options: options) }
+        )
+    }
+
+    /// Formats a parsed document as ``format(_:options:)`` does.
+    private static func format(_ parsed: ParsedDocument, tabbed: [Int: [TabbedCell]], options: FormatOptions)
+        throws(FormatError) -> String
+    {
+        let source = parsed.source
+        let lines = parsed.lines
         // The source with only the changes to its structure that are meant.
         var reference = ""
         var copied = source.startIndex
-        var headerLines: [Int] = []
-        let tabbed = tabbedValues(in: source)
-        let result = rewriteTables(in: source) { table, indentations in
+        // The header lines of the tables whose lines differ between the result and `reference`.
+        var changedHeaderLines: [Int] = []
+        let result = rewriteTables(in: parsed) { table, indentations in
             // Turning a tab in a value into spaces would change the value, so leave the table as it is.
             guard tabbed[table.firstLine] == nil else { return table.lines.map { String($0) } }
             // Columns are counted from the start of the line, so expand whole lines.
@@ -96,13 +117,15 @@ extension DocCTableFormat {
                 formattedLines(of: spaced, joiningBlankCells: !hasError, style: style, options: options)
             }
             guard var result = formatted(options.style) else { return table.lines.map { String($0) } }
-            headerLines.append(table.firstLine)
-            for (row, line) in table.lines.enumerated() {
-                // The indentation keeps its tabs, so that a change of the structure by expanding them shows.
+            // The indentation of `reference` keeps its tabs, so that a change of the structure by expanding them shows.
+            let oldIndentations = indentations
+            // The first two rows are the header and the delimiter row.
+            let referenceLines = spaced.lines.enumerated().map { row, line in
+                row < 2 || hasError ? String(line) : writingBlankCellsAsSpans(in: line)
+            }
+            for (line, referenceLine) in zip(table.lines, referenceLines) {
                 reference += source[copied..<line.startIndex]
-                // The first two rows are the header and the delimiter row.
-                reference +=
-                    row < 2 || hasError ? String(spaced.lines[row]) : writingBlankCellsAsSpans(in: spaced.lines[row])
+                reference += referenceLine
                 copied = line.endIndex
             }
             indentations = zip(wholeLines, spaced.lines).map { String($0[..<$1.startIndex]) }
@@ -114,10 +137,15 @@ extension DocCTableFormat {
                     result = formatted(.tight) ?? result
                 }
             }
+            if result.indices.contains(where: {
+                indentations[$0] != oldIndentations[$0] || !result[$0].utf8.elementsEqual(referenceLines[$0].utf8)
+            }) {
+                changedHeaderLines.append(table.firstLine)
+            }
             return result
         }
         reference += source[copied...]
-        if let line = firstChange(of: result, from: reference, headerLines: headerLines) {
+        if let line = firstChange(of: result, from: reference, parsed: parsed, headerLines: changedHeaderLines) {
             throw FormatError(line: fileLineNumbers(of: source)[line - 1])
         }
         return result
@@ -128,11 +156,19 @@ extension DocCTableFormat {
     ///
     /// - Parameters:
     ///   - reference: A document with the same lines as `formatted` outside of the tables, and as many lines in them.
-    ///   - headerLines: The 1-based numbers of the header lines of the tables that were formatted, in order.
-    private static func firstChange(of formatted: String, from reference: String, headerLines: [Int]) -> Int? {
+    ///   - parsed: The source, whose document stands for the one of `reference` if the two have the same text.
+    ///   - headerLines: The 1-based numbers of the header lines of the tables whose lines differ between the two, in
+    ///     order.
+    private static func firstChange(
+        of formatted: String, from reference: String, parsed: ParsedDocument, headerLines: [Int]
+    ) -> Int? {
         // Parsing takes most of the time, and a document that was formatted before does not change.
         guard formatted != reference else { return nil }
-        let structure = Document(parsing: reference, options: .parseBlockDirectives)
+        // Without a blank cell to join or a tab to expand, `reference` is the source.
+        // Compare the bytes, as `==` also takes composed and decomposed text as equal.
+        let structure =
+            reference.utf8.elementsEqual(parsed.source.utf8)
+            ? parsed.document : Document(parsing: reference, options: .parseBlockDirectives)
         func isChanged(_ text: String) -> Bool {
             !Document(parsing: text, options: .parseBlockDirectives).hasSameStructure(as: structure)
         }
@@ -185,6 +221,7 @@ extension DocCTableFormat {
 
     /// The line with each tab replaced by spaces up to the next multiple of four columns, as Markdown counts tabs.
     private static func expandingTabs(_ line: Substring) -> String {
+        guard line.utf8.contains(UInt8(ascii: "\t")) else { return String(line) }
         var result = ""
         var column = 0
         for character in line {
