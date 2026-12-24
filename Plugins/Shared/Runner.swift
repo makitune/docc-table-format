@@ -9,13 +9,6 @@ func runDocCTableFormat(_ subcommand: String, context: PluginContext, arguments:
     let root = context.package.directoryURL
     var tool = [subcommand]
     if subcommand == "format" && !arguments.contains("--write") { tool.append("--write") }
-    // The tool reads its settings file from the current folder only, and a plugin does not run in the package.
-    let settings = root.appending(path: ".docc-table-format.json")
-    if !arguments.contains(where: { $0 == "--config" || $0.hasPrefix("--config=") }),
-        FileManager.default.fileExists(atPath: settings.path)
-    {
-        tool += ["--config", settings.path]
-    }
     tool += arguments
     if !hasPaths(arguments) { tool.append("**/*.md") }
 
