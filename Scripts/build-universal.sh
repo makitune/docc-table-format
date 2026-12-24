@@ -21,6 +21,7 @@ mkdir -p "$(dirname "$out")"
 # binary can be killed by macOS for a stale code signature.
 tmp="$(mktemp "$(dirname "$out")/.docc-table-format.XXXXXX")"
 cp "$bin_dir/docc-table-format" "$tmp"
+chmod 755 "$tmp"
 mv -f "$tmp" "$out"
 
 lipo -info "$out"
