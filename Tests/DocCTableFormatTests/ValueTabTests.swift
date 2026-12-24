@@ -51,7 +51,6 @@ import Testing
         let bad = "| a | b |\n| - | - |\n| x | [y](<p\tq>) |\n"
         let fine = "| a | b |\n| - | - |\n| x\ty | [y](p \"t&#9;u\") |\n"
         let fineFormatted = "| a   | b               |\n| --- | --------------- |\n| x y | [y](p \"t&#9;u\") |\n"
-        "| a   | b                   |\n| --- | ------------------- |\n| x y | [y](p \"t&#9;u\") |\n"
         let ignored = "<!-- docc-table-ignore -->\n| a | b |\n| - | - |\n| x | [y](<p\tq>) |\n"
         let source = [bad, fine, bad, ignored, fine, bad].joined(separator: "\n")
         #expect(
