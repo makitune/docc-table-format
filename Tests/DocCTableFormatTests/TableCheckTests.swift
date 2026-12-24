@@ -44,6 +44,80 @@ import Testing
             "@A {\n    x\n\n  | a | b |\n      | - |\n}\n",
             [(4, .headerDelimiterCellCount(header: 2, delimiter: 1))]
         ),
+        // Several paragraphs, where the first of them has lines below its delimiter row.
+        // `<b>` cannot interrupt a paragraph, but below a table it would hide the start of the code block.
+        (
+            "| a | b |\n| - |\n<b>\n```\n\n```\n\n| c |\n| - | - |\n",
+            [
+                (1, .headerDelimiterCellCount(header: 2, delimiter: 1)),
+                (8, .headerDelimiterCellCount(header: 1, delimiter: 2)),
+            ]
+        ),
+        // A lazy continuation line below a delimiter row in a block quote does not end the quote.
+        (
+            "> - | a | b |\n>   | - |\nlazy\n>\n>       | c | d |\n>       | - |\n>\n>   | e |\n>   | - | - |\n",
+            [
+                (1, .headerDelimiterCellCount(header: 2, delimiter: 1)),
+                (8, .headerDelimiterCellCount(header: 1, delimiter: 2)),
+            ]
+        ),
+        // Right below a setext heading, also in a block quote.
+        (
+            "| a | b |\n| - |\n===\n| c |\n| - | - |\n",
+            [
+                (1, .headerDelimiterCellCount(header: 2, delimiter: 1)),
+                (4, .headerDelimiterCellCount(header: 1, delimiter: 2)),
+            ]
+        ),
+        (
+            "> | a | b |\n> | - |\n> ===\n> | c |\n> | - | - |\n",
+            [
+                (1, .headerDelimiterCellCount(header: 2, delimiter: 1)),
+                (4, .headerDelimiterCellCount(header: 1, delimiter: 2)),
+            ]
+        ),
+        // swift-markdown takes the indented backticks for a fence, so `@A(` below is text.
+        // As a directive, it would take the lines below as its arguments.
+        (
+            "| a | b |\n| - |\n    ```\n\n@A(\n| c |\n| - | - |\n",
+            [
+                (1, .headerDelimiterCellCount(header: 2, delimiter: 1)),
+                (6, .headerDelimiterCellCount(header: 1, delimiter: 2)),
+            ]
+        ),
+        // The same with text above the header, and with a header that is text because of an unclosed fence above.
+        (
+            "text\n| a | b |\n| - |\n    ```\n\n@A(\n| c |\n| - | - |\n",
+            [
+                (2, .headerDelimiterCellCount(header: 2, delimiter: 1)),
+                (7, .headerDelimiterCellCount(header: 1, delimiter: 2)),
+            ]
+        ),
+        (
+            "        ```\n- x\n  @A {\n  | - | - |\n    ```a`b\n",
+            [(3, .headerDelimiterCellCount(header: 1, delimiter: 2))]
+        ),
+        (
+            "@A {\nx\n\n        ```\n- y\n  }\n  | - | - |\n    ```a`b\n",
+            [(6, .headerDelimiterCellCount(header: 1, delimiter: 2))]
+        ),
+        // The other kind of fence.
+        (
+            "| a | b |\n| - |\n    ~~~\n\n@A(\n| c |\n| - | - |\n",
+            [
+                (1, .headerDelimiterCellCount(header: 2, delimiter: 1)),
+                (6, .headerDelimiterCellCount(header: 1, delimiter: 2)),
+            ]
+        ),
+        // A paragraph whose first delimiter row is not tried, between others.
+        (
+            "| a | b |\n| - |\n\n| c |\n    | - | - |\n| - |\ntext\n\n| d |\n| - | - |\n",
+            [
+                (1, .headerDelimiterCellCount(header: 2, delimiter: 1)),
+                (5, .headerDelimiterCellCount(header: 2, delimiter: 1)),
+                (9, .headerDelimiterCellCount(header: 1, delimiter: 2)),
+            ]
+        ),
         // Line terminators other than LF, no final line terminator and a byte order mark.
         ("\u{FEFF}| a | b |\r\n| - |\r\n", [(1, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
         ("x\r\r| a | b |\r| - |", [(3, .headerDelimiterCellCount(header: 2, delimiter: 1))]),
@@ -449,6 +523,53 @@ import Testing
         ),
     ]
 
+    /// `check` tries the delimiter rows of all paragraphs in one document, which must give the same result as trying
+    /// each row alone in the document as it is.
+    @Test(arguments: [1, 2, 3, 4] as [UInt64])
+    func triesTheDelimiterRowsOfAllParagraphsAtOnce(seed: UInt64) {
+        let lines = [
+            "| a | b |\n| - |", "| a |\n| - | - |", "x|\n| - | - |", "| a | b |\n    | - |\n| - |", "| a |", "| - |",
+            "| - | - |", "text", "===", "===", "---", "", "", "<b>", "```", "    ```", "```a`b", "@A {", "    @A {",
+            "}",
+            "2. x", "|",
+        ]
+        let markers = ["", "", "", "> ", "- ", "  ", "> - ", ">   "]
+        // A linear congruential generator, for the same documents in every run.
+        var state = seed
+        func random(below count: Int) -> Int {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Int((state >> 33) % UInt64(count))
+        }
+        var several = 0
+        for _ in 0..<1000 {
+            var marker = ""
+            let source = (0..<random(below: 20) + 5).map { _ in
+                if random(below: 4) == 0 { marker = markers[random(below: markers.count)] }
+                return lines[random(below: lines.count)].split(separator: "\n", omittingEmptySubsequences: false)
+                    .map { marker + $0 + "\n" }.joined()
+            }.joined()
+            let expected = DocCTableFormat.suspectParagraphs(in: source).flatMap(\.delimiterRows).filter { row in
+                let changed =
+                    source[..<row.content.startIndex] + "|" + String(repeating: " - |", count: row.headerCount)
+                    + source[row.content.endIndex...]
+                return Self.tables(in: Document(parsing: String(changed), options: .parseBlockDirectives)).contains {
+                    DocCTableFormat.lineNumbers(of: $0).lowerBound + 1 == row.line
+                }
+            }
+            let found = DocCTableFormat.check(source).filter {
+                if case .headerDelimiterCellCount = $0.problem { true } else { false }
+            }
+            #expect(found.map(\.line) == expected.map { $0.line - 1 }, "\(source.debugDescription)")
+            if found.count > 1 { several += 1 }
+        }
+        // Documents with one mistake at most would prove nothing.
+        #expect(several > 100)
+    }
+
+    private static func tables(in markup: any Markup) -> [Markdown.Table] {
+        (markup as? Markdown.Table).map { [$0] } ?? markup.children.flatMap { tables(in: $0) }
+    }
+
     @Test(arguments: emptyBodyCells)
     func findsEmptyBodyCells(source: String, diagnostics: [DocCTableFormat.Diagnostic]) {
         #expect(DocCTableFormat.check(source) == diagnostics)
@@ -484,10 +605,7 @@ import Testing
     @Test(arguments: documents)
     func reportsOnlyLinesThatAreNotTables(source: String, errors: [(line: Int, problem: Problem)]) {
         let document = Document(parsing: source, options: .parseBlockDirectives)
-        func tables(in markup: any Markup) -> [Markdown.Table] {
-            (markup as? Markdown.Table).map { [$0] } ?? markup.children.flatMap { tables(in: $0) }
-        }
-        let lines = tables(in: document).compactMap(\.range).map { $0.lowerBound.line...$0.upperBound.line }
+        let lines = Self.tables(in: document).compactMap(\.range).map { $0.lowerBound.line...$0.upperBound.line }
         for error in errors {
             switch error.problem {
             case .headerDelimiterCellCount:
