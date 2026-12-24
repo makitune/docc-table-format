@@ -40,6 +40,16 @@ import Testing
         #expect(try DocCTableFormat.format(source) == source)
     }
 
+    /// A tab in the cell does not hide a tab in a value that is also there.
+    @Test(arguments: [
+        "| a | b |\n| - | - |\n| x | x\ty [x](<p\tq>) [y](p \"t&#9;u\") |\n",
+        "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x | x\ty [x](<p\tq>) [y][r] |\n",
+    ])
+    func aTabInTheCellAndInAValueIsAnError(source: String) throws {
+        #expect(DocCTableFormat.check(source).map(\.problem) == [.tabInValue(column: 2)])
+        #expect(try DocCTableFormat.format(source) == source)
+    }
+
     /// Without this, a formatter that leaves every table alone would pass.
     @Test func otherTablesAreStillFormatted() throws {
         let source = "| a | b |\n| - | - |\n| [x](<p\tq>) | y |\n\n| c | d |\n| - | - |\n| 1\t| 2 |\n"
@@ -59,12 +69,19 @@ import Testing
         "| a | b |\n| - | - |\n| x\ty | [x](p \"t&#9;u\") |\n",
         // The tab is in a reference definition, not in the cell.
         "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x\ty | [x][r] |\n",
+        // A real tab in the cell and a tab in a value that is not from the cell, in the same cell.
+        "| a | b |\n| - | - |\n| x | x\ty [x](p \"t&#9;u\") |\n",
+        "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x | x\ty [x][r] |\n",
+        "> [r]: <p\tq>\n>\n> | a | b |\n> | - | - |\n> | x | x\ty [x][r] |\n",
+        "- | a | b |\n  | - | - |\n  | x | x\ty ![i](p \"t&#9;u\") |\n",
     ])
     func otherTabsAreNotReportedAndAreExpanded(source: String) throws {
         #expect(DocCTableFormat.check(source) == [])
         // The tab of a reference definition outside the table stays.
         let formatted = try DocCTableFormat.format(source)
-        let tableLines = formatted.split(separator: "\n").filter { $0.hasPrefix("|") }
+        let tableLines = formatted.split(separator: "\n").filter {
+            $0.contains("| a") || $0.contains("| x") || $0.contains("| -")
+        }
         #expect(!tableLines.isEmpty && !tableLines.contains { $0.contains("\t") })
     }
 
