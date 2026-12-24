@@ -162,6 +162,19 @@ swift format lint -r -s Package.swift Sources Tests
 
 Code style follows [.swift-format](.swift-format).
 
+### Universal binary (macOS)
+
+To build a release binary that runs on both Apple silicon and Intel Macs without a Swift toolchain on the target machine, run:
+
+```bash
+Scripts/build-universal.sh
+```
+
+It writes `.build/universal/docc-table-format`; pass a file path (not a directory) to write it elsewhere.
+Building needs a Swift toolchain with Xcode, and takes about half a minute.
+The binary is not signed or notarized, so Gatekeeper may warn about a copy that was downloaded.
+Linux is not covered.
+
 ### Golden tests
 
 Table cases live in `Tests/DocCTableFormatTests/Fixtures/<group>/<case>/`, each with an `input.md` and an `expected.md`.
