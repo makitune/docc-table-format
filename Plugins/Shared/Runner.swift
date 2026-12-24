@@ -26,8 +26,15 @@ func runDocCTableFormat(_ subcommand: String, context: PluginContext, arguments:
     process.currentDirectoryURL = root
     try process.run()
     process.waitUntilExit()
+    if process.terminationReason == .uncaughtSignal {
+        Diagnostics.error("docc-table-format \(subcommand) was stopped by signal \(process.terminationStatus).")
+        exit(1)
+    }
+    // Exit code 1 is a finding of the tool, which it has already reported.
     if process.terminationStatus != 0 {
-        Diagnostics.error("docc-table-format \(subcommand) exited with \(process.terminationStatus).")
+        if process.terminationStatus != 1 {
+            Diagnostics.error("docc-table-format \(subcommand) exited with \(process.terminationStatus).")
+        }
         exit(process.terminationStatus)
     }
 }

@@ -190,6 +190,14 @@ swift format lint -r -s Package.swift Plugins Sources Tests
 
 Code style follows [.swift-format](.swift-format).
 
+To test the [SwiftPM plugins](#swiftpm-plugins), which `swift test` does not cover, run:
+
+```bash
+Scripts/test-plugins.sh
+```
+
+It runs them on a scratch package that depends on this one, and takes about half a minute.
+
 ### Universal binary (macOS)
 
 To build a release binary that runs on both Apple silicon and Intel Macs without a Swift toolchain on the target machine, run:
