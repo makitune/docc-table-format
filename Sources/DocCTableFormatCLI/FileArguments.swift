@@ -1,4 +1,5 @@
 import ArgumentParser
+import DocCTableFormat
 import Foundation
 
 struct FileArguments: ParsableArguments {
@@ -22,24 +23,42 @@ struct FileArguments: ParsableArguments {
         if exclude.contains("") { throw ValidationError("--exclude needs a pattern.") }
     }
 
-    /// Calls `body` with each input once, and exits with 1 at the end if it returned `false` or threw for any of them.
+    /// Calls `body` with what `compute` gives for each input, and exits with 1 at the end if it returned `false` or
+    /// either of them threw for any input.
     ///
+    /// `compute` runs for several inputs at the same time.
+    /// `body` runs for one input after the other, in the order of the arguments, so output belongs there.
     /// An input that fails does not keep the others from being processed.
-    func forEachInput(_ body: (Input) throws -> Bool) throws {
+    func forEachInput<Value>(
+        compute: @escaping @Sendable (Input) throws -> Value, body: (Input, Value) throws -> Bool
+    ) throws {
+        // The threads that parse one document keep about two cores busy.
+        // More documents at a time were not faster, and need more memory.
+        let limit = max(1, ProcessInfo.processInfo.activeProcessorCount / 2)
+        var waiting = inputs()[...]
+        var started: [(input: Input, value: Background<Result<Value, any Error>>)] = []
         var succeeded = true
-        func fail(_ name: String, _ error: any Error) {
-            printError("\(name): error: \(error.localizedDescription)")
-            succeeded = false
-        }
-        func process(_ input: Input) {
+        while true {
+            while started.count < limit, let (input, failure) = waiting.popFirst() {
+                started.append(
+                    (input, Background { Result { if let failure { throw failure } else { try compute(input) } } }))
+            }
+            if started.isEmpty { break }
+            let (input, value) = started.removeFirst()
             do {
-                if try !body(input) { succeeded = false }
+                if try !body(input, value.wait().get()) { succeeded = false }
             } catch {
-                fail(input.name, error)
+                printError("\(input.name): error: \(error.localizedDescription)")
+                succeeded = false
             }
         }
+        if !succeeded { throw ExitCode.failure }
+    }
 
-        if paths.isEmpty { process(.standardInput) }
+    /// The inputs in the order of the arguments, each once, and the paths and patterns that give none, with the reason.
+    private func inputs() -> [(input: Input, failure: (any Error)?)] {
+        if paths.isEmpty { return [(.standardInput, nil)] }
+        var inputs: [(input: Input, failure: (any Error)?)] = []
         let exclusions = exclude.map { Exclusion($0) }
         var folders = ResolvedFolders()
         var seen: Set<String> = []
@@ -49,22 +68,23 @@ struct FileArguments: ParsableArguments {
             if !FileManager.default.fileExists(atPath: path) && Glob.isPattern(path) {
                 let search = GlobSearch(path, excluding: exclusions)
                 files = search.files
-                for failure in search.failures { fail(failure.path, failure.error) }
+                inputs += search.failures.map { (.file($0.path), $0.error) }
                 if files.isEmpty && search.failures.isEmpty && !search.hasExclusions {
-                    fail(path, InputError(errorDescription: "No file matches this pattern."))
+                    inputs.append((.file(path), InputError(errorDescription: "No file matches this pattern.")))
                 }
             } else if exclusions.contains(path, folders: &folders) {
                 continue
             } else if isFolder(path) {
-                fail(path, InputError(errorDescription: "This is a folder. Use a pattern such as '\(path)/**/*.md'."))
+                let message = "This is a folder. Use a pattern such as '\(path)/**/*.md'."
+                inputs.append((.file(path), InputError(errorDescription: message)))
                 continue
             }
             // Patterns can overlap, and a link can lead to another file of the list.
             for file in files where seen.insert((try? realPath(file)) ?? file).inserted {
-                process(.file(file))
+                inputs.append((.file(file), nil))
             }
         }
-        if !succeeded { throw ExitCode.failure }
+        return inputs
     }
 }
 

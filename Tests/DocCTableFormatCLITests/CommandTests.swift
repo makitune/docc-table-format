@@ -106,6 +106,80 @@ import Testing
 
     // MARK: format
 
+    /// More files than are processed at a time, the first of which takes the longest, and arguments that fail.
+    @Test(arguments: ["check", "check --output-format github", "format"])
+    func showsTheResultsInTheOrderOfTheArguments(command: String) throws {
+        var files = ["0.md": "| a | b |\n|-|-|\n" + String(repeating: "| 1 | |\n", count: 1000), "folder/a.md": ""]
+        for number in 1...30 {
+            files["\(number).md"] = number % 7 == 0 ? Self.unformattable : "| \(number) | b |\n|-|-|\n"
+        }
+        let workspace = try Workspace(files)
+        try workspace.write(Data([0xFF]), to: "invalid.md")
+        var arguments = (0...30).map { "\($0).md" }
+        for (index, argument) in [(3, "missing.md"), (9, "folder"), (15, "'no*.md'"), (20, "invalid.md")] {
+            arguments.insert(argument, at: index)
+        }
+        // One pipe for both outputs shows the order between them too.
+        func run(_ arguments: [String]) throws -> String {
+            try workspace.runScript("\"$0\" \(command) \(arguments.joined(separator: " ")) 2>&1").standardOutput
+        }
+        #expect(try run(arguments) == arguments.map { try run([$0]) }.joined())
+    }
+
+    @Test func jsonKeepsTheOrderOfTheArguments() throws {
+        let paths = (0..<30).map { "\($0).md" }
+        var files = Dictionary(uniqueKeysWithValues: paths.map { ($0, Self.loose) })
+        files["0.md"] = "| a | b |\n|-|-|\n" + String(repeating: "| 1 | |\n", count: 1000)
+        let output = try Workspace(files).run(["check", "--output-format", "json"] + paths)
+        let results = try #require(
+            try JSONSerialization.jsonObject(with: Data(output.standardOutput.utf8)) as? [[String: Any]])
+        #expect(results.map { $0["path"] as? String } == paths)
+    }
+
+    @Test func formatRewritesTheFilesAroundThoseItCannot() throws {
+        let paths = (0..<30).map { "\($0).md" }
+        var files = Dictionary(uniqueKeysWithValues: paths.map { ($0, Self.loose) })
+        files["7.md"] = Self.unformattable
+        let workspace = try Workspace(files)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o444], ofItemAtPath: workspace.url.appendingPathComponent("14.md").path)
+        let output = try workspace.run(["format", "--write"] + paths)
+        #expect(output.status == 1)
+        let errors = output.standardError.split(separator: "\n").map { $0.prefix { $0 != ":" } }
+        #expect(errors == ["7.md", "14.md"])
+        for path in paths {
+            let expected = ["7.md": Self.unformattable, "14.md": Self.loose][path] ?? Self.formatted
+            #expect(try workspace.text(path) == expected)
+        }
+    }
+
+    /// With fewer cores, the files are processed one after the other.
+    @Test(.enabled(if: ProcessInfo.processInfo.activeProcessorCount >= 4))
+    func formatWritesAFileWhileAnEarlierOneIsFormatted() throws {
+        // A file that waited for its turn would undo what another program saves in the meantime.
+        let large = "| a | b |\n|-|-|\n" + String(repeating: "| 1 | |\n", count: 10_000)
+        let workspace = try Workspace(["a.md": large, "a-old.md": large, "b.md": Self.loose, "b-old.md": Self.loose])
+        let script = """
+            "$0" format --write a.md b.md &
+            while cmp -s b.md b-old.md && kill -0 $! 2>/dev/null; do sleep 0.01; done
+            cmp -s a.md a-old.md; echo $?
+            wait
+            """
+        #expect(try workspace.runScript(script).standardOutput == "0\n")
+        #expect(try workspace.text("b.md") == Self.formatted)
+    }
+
+    /// Parsing needs more stack for deeper nesting than most threads have.
+    @Test(arguments: ["check", "format"])
+    func handlesDeepNesting(command: String) throws {
+        let quote = String(repeating: ">", count: 1000)
+        // The blank cell makes formatting parse a reference on a thread of its own.
+        let source = "\(quote)| a | b |\n\(quote)|---|---|\n\(quote)| c | |\n"
+        let output = try Workspace().run(command, input: Data(source.utf8))
+        #expect(output.standardError == "")
+        #expect(output.standardOutput.contains("\(quote)| c        ||\n"))
+    }
+
     @Test func formatWritesTheResultToTheStandardOutput() throws {
         let workspace = try Workspace(["a.md": Self.loose])
         let output = try workspace.run("format", "a.md")
@@ -138,6 +212,15 @@ import Testing
         let workspace = try Workspace(["a.md": Self.unformattable, "b.md": Self.loose])
         #expect(try workspace.runScript("exec \"$0\" format --write a.md b.md 2>&-").status == 1)
         #expect(try workspace.text("b.md") == Self.formatted)
+    }
+
+    @Test(arguments: ["2>&-", ">&- 2>&-", "<&- >&- 2>&-"])
+    func formatKeepsErrorsOutOfTheFilesWithoutAStandardError(redirections: String) throws {
+        let names = (0..<300).map { "\($0).md" }
+        let workspace = try Workspace(Dictionary(uniqueKeysWithValues: names.map { ($0, Self.loose) }))
+        let arguments = names.map { "\($0) missing-\($0)" }.joined(separator: " ")
+        #expect(try workspace.runScript("exec \"$0\" format --write \(arguments) \(redirections)").status == 1)
+        for name in names { #expect(try workspace.text(name) == Self.formatted) }
     }
 
     @Test func formatWritesNothingForADocumentItCannotFormat() throws {
