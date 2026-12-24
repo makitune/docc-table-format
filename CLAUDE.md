@@ -10,14 +10,9 @@ Before the first change, enter one with `EnterWorktree`, unless the session is a
 
 ## Before handing work back
 
-Run these in order and fix what fails before moving on:
-
-1. `swift build`
-2. `swift test`
-   To run one suite or test while iterating: `swift test --filter <name>`.
-3. `swift format lint -r -s Package.swift Plugins Sources Tests`
-4. If you changed `Plugins/`, run `Scripts/test-plugins.sh`; `swift test` does not cover the plugins.
-5. `swift run docc-table-format format Tests/DocCTableFormatTests/Fixtures/format/wide-spans/input.md`, and read the output
+Run `Scripts/check.sh`, fix what fails, and read the formatted table it prints last.
+It runs `swift build`, `swift test` and the lint, and also `Scripts/test-plugins.sh` when `Plugins/` or that script differ from `main`.
+To run one suite or test while iterating: `swift test --filter <name>`.
 
 ## DocC span rules
 
