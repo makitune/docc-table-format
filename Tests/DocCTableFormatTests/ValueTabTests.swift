@@ -40,10 +40,27 @@ import Testing
         #expect(try DocCTableFormat.format(source) == source)
     }
 
+    @Test func aTabInTheCellAndInAValueOfTheHeaderIsAnError() throws {
+        let source = "| x\ty [x](<p\tq>) | b |\n| - | - |\n| 1 | 2 |\n"
+        #expect(DocCTableFormat.check(source) == [.init(line: 1, severity: .error, problem: .tabInValue(column: 1))])
+        #expect(try DocCTableFormat.format(source) == source)
+    }
+
+    /// One cell with a value that has a tab, among cells that have none.
+    @Test func onlyTheCellWithATabInAValueIsReported() throws {
+        let source =
+            "[r]: <p\tq>\n\n| x\ty [x][r] | b |\n| - | - |\n| x\ty [x](p \"t&#9;u\") | [y](<p\tq>) |\n"
+        #expect(
+            DocCTableFormat.check(source) == [.init(line: 5, severity: .error, problem: .tabInValue(column: 2))])
+        #expect(try DocCTableFormat.format(source) == source)
+    }
+
     /// A tab in the cell does not hide a tab in a value that is also there.
     @Test(arguments: [
         "| a | b |\n| - | - |\n| x | x\ty [x](<p\tq>) [y](p \"t&#9;u\") |\n",
         "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x | x\ty [x](<p\tq>) [y][r] |\n",
+        "| a | b |\n| - | - |\n| x | [x](p \"a\tb&#9;c\") |\n",
+        "| a | b |\n| - | - |\n| x | x\ty <i title=\"a\tb\"> [y](p \"t&#9;u\") |\n",
     ])
     func aTabInTheCellAndInAValueIsAnError(source: String) throws {
         #expect(DocCTableFormat.check(source).map(\.problem) == [.tabInValue(column: 2)])
@@ -69,6 +86,10 @@ import Testing
         "| a | b |\n| - | - |\n| x\ty | [x](p \"t&#9;u\") |\n",
         // The tab is in a reference definition, not in the cell.
         "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x\ty | [x][r] |\n",
+        "| x\ty [x](p \"t&#9;u\") | b |\n| - | - |\n| 1 | 2 |\n",
+        "| a | b |\n| - | - |\n| x | x\ty <i title=\"a&#9;b\"> |\n",
+        // Two cells with a tab of their own, and neither has one in a value.
+        "[r]: <p\tq>\n\n| x\ty [x][r] | b |\n| - | - |\n| x\ty [x](p \"t&#9;u\") | 2 |\n",
         // A real tab in the cell and a tab in a value that is not from the cell, in the same cell.
         "| a | b |\n| - | - |\n| x | x\ty [x](p \"t&#9;u\") |\n",
         "[r]: <p\tq>\n\n| a | b |\n| - | - |\n| x | x\ty [x][r] |\n",

@@ -31,6 +31,8 @@ extension DocCTableFormat {
     /// Checks the header, the number of cells in each body row, empty body cells and the cell spans.
     ///
     /// The spans are checked with each empty body cell after the first one taken as `||`.
+    ///
+    /// - Parameter source: The text that `table` is in, whose indices its lines share.
     static func check(_ table: SourceTable, in source: String) -> [Diagnostic] {
         // The parsed table drops and adds cells to fit the header, so count the cells of the source lines.
         let sourceRows = table.lines.map { cells(of: $0) }
