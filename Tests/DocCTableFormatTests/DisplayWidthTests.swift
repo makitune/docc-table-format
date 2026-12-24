@@ -68,6 +68,8 @@ import Testing
         #expect("\u{200B}".displayWidth == 0)
         #expect("\u{301}".displayWidth == 0)
         #expect("\t".displayWidth == 0)
+        // Text that is ASCII only, with characters that take no column among the others.
+        #expect("a\tb\u{7F}".displayWidth == 2)
     }
 
     @Test func tableIsSortedAndDisjoint() {

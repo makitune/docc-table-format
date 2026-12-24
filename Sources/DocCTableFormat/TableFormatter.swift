@@ -221,6 +221,7 @@ extension DocCTableFormat {
 
     /// The line with each tab replaced by spaces up to the next multiple of four columns, as Markdown counts tabs.
     private static func expandingTabs(_ line: Substring) -> String {
+        guard line.utf8.contains(UInt8(ascii: "\t")) else { return String(line) }
         var result = ""
         var column = 0
         for character in line {

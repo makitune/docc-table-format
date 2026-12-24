@@ -1,7 +1,9 @@
 extension StringProtocol {
     /// The number of columns this text takes in a monospaced font, summed over its grapheme clusters.
     var displayWidth: Int {
-        reduce(0) { $0 + $1.displayWidth }
+        // Each printable ASCII character takes one column, and counting bytes is much faster than finding the clusters.
+        if utf8.allSatisfy({ 0x20..<0x7F ~= $0 }) { return utf8.count }
+        return reduce(0) { $0 + $1.displayWidth }
     }
 }
 
