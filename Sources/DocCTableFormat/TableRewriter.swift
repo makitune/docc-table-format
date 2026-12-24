@@ -208,5 +208,5 @@ extension DocCTableFormat {
 
 extension Character {
     /// Whether this is one of the line endings of CommonMark.
-    package var isMarkdownLineEnding: Bool { self == "\n" || self == "\r\n" || self == "\r" }
+    var isMarkdownLineEnding: Bool { self == "\n" || self == "\r\n" || self == "\r" }
 }

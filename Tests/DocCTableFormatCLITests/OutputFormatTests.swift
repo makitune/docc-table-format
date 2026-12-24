@@ -142,13 +142,14 @@ import Testing
 
     @Test func splitsLinesAtEachLineEnding() {
         let report = CheckReport(
-            source: "a\rb\r\nc\n\u{301}d\r\r\ne\n", diagnostics: [],
-            formatted: .success("a\rB\r\nc\n\u{301}D\r\r\nE\n"))
+            source: "a\rb\r\nc\n\u{301}d\r\r\ne\n\rf\r", diagnostics: [],
+            formatted: .success("a\rB\r\nc\n\u{301}D\r\r\nE\n\rF\r"))
         #expect(
             report.hunks == [
                 .init(line: 2, old: ["b"], new: ["B"]),
                 .init(line: 4, old: ["\u{301}d"], new: ["\u{301}D"]),
                 .init(line: 6, old: ["e"], new: ["E"]),
+                .init(line: 8, old: ["f"], new: ["F"]),
             ])
     }
 
