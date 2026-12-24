@@ -64,6 +64,10 @@ extension DocCTableFormat {
             rows[row] = joiningBlankCells(rows[row])
         }
 
+        // For each column, the row that a `^` in the next row extends, so that a long span is walked up only once.
+        // It is the last row above without a `^` there, or the first body row.
+        var extendedRows = Array(repeating: 2, count: header.count)
+
         // Rows 0 and 1 are the header and the delimiter row, which the parser checked against each other.
         for row in rows.indices.dropFirst(2) {
             let cells = rows[row]
@@ -79,11 +83,7 @@ extension DocCTableFormat {
                     continue
                 }
                 // As swift-cmark does, go up past the `^` cells to the cell that this one extends.
-                var extended = row - 1
-                while extended > 2, index < rows[extended].count, rows[extended][index].content == "^" {
-                    extended -= 1
-                }
-                let above = rows[extended]
+                let above = rows[extendedRows[index]]
                 // A `^` below a `^` of the first body row is part of a span that is already reported, and a shorter
                 // row above is reported for its count.
                 guard index < above.count, above[index].content != "^" else { continue }
@@ -102,6 +102,9 @@ extension DocCTableFormat {
             for (index, cell) in sourceRows[row].prefix(header.count).enumerated().dropFirst()
             where cell.isBlank && !cell.isColumnSpan {
                 report(row: row, .emptyBodyCell(column: index + 1), severity: .warning)
+            }
+            for index in extendedRows.indices where !(index < cells.count && cells[index].content == "^") {
+                extendedRows[index] = row
             }
         }
         return diagnostics
