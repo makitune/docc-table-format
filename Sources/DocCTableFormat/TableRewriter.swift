@@ -20,6 +20,31 @@ extension DocCTableFormat {
         var containers: [Container]
     }
 
+    /// A document parsed once, for a check and a rewrite of it to share, as parsing takes most of their time.
+    struct ParsedDocument {
+        var source: String
+        var document: Document
+        /// The lines of ``DocCTableFormat/sourceLines(of:)``.
+        var lines: [Substring]
+        /// The tables except those right below the comment `<!-- docc-table-ignore -->`, in order.
+        var tables: [SourceTable]
+
+        init(_ source: String) {
+            self.source = source
+            // Cell spans are always on in swift-markdown, so they need no option.
+            document = Document(parsing: source, options: .parseBlockDirectives)
+            let lines = DocCTableFormat.sourceLines(of: source)
+            self.lines = lines
+            tables = DocCTableFormat.tables(in: document).map { table, containers in
+                let numbers = DocCTableFormat.lineNumbers(of: table)
+                let contents = numbers.map {
+                    DocCTableFormat.content(of: lines[$0 - 1], number: $0, in: containers)
+                }
+                return SourceTable(table: table, lines: contents, firstLine: numbers.lowerBound, containers: containers)
+            }
+        }
+    }
+
     /// A block whose lines start with a marker before the text in it.
     enum Container: Equatable {
         /// A block quote, whose lines start with `>`.
@@ -44,21 +69,24 @@ extension DocCTableFormat {
     /// - Parameter transform: Also gets the indentation of each line of the table, with the markers of the block quotes
     ///   and list items around it and the byte order mark, which stays as it is unless `transform` changes it.
     static func rewriteTables(in source: String, _ transform: (SourceTable, inout [String]) -> [String]) -> String {
-        // Cell spans are always on in swift-markdown, so they need no option.
-        let document = Document(parsing: source, options: .parseBlockDirectives)
-        let lines = sourceLines(of: source)
+        rewriteTables(in: ParsedDocument(source), transform)
+    }
+
+    /// Rewrites the tables of a parsed document as the other two do.
+    static func rewriteTables(in parsed: ParsedDocument, _ transform: (SourceTable, inout [String]) -> [String])
+        -> String
+    {
+        let source = parsed.source
+        let lines = parsed.lines
 
         var result = ""
         var copied = source.startIndex
-        for (table, containers) in tables(in: document) {
-            let numbers = lineNumbers(of: table)
-            let contents = numbers.map { content(of: lines[$0 - 1], number: $0, in: containers) }
-            var indentations = zip(numbers, contents).map { number, content in
-                String(lines[number - 1][..<content.startIndex])
+        for table in parsed.tables {
+            let contents = table.lines
+            var indentations = contents.enumerated().map { index, content in
+                String(lines[table.firstLine - 1 + index][..<content.startIndex])
             }
-            let replacements = transform(
-                SourceTable(table: table, lines: contents, firstLine: numbers.lowerBound, containers: containers),
-                &indentations)
+            let replacements = transform(table, &indentations)
             // `fatalError`, not `precondition`: a release build drops the message of a `precondition`.
             guard replacements.count == contents.count, indentations.count == contents.count,
                 !replacements.joined().contains(where: \.isNewline), !indentations.joined().contains(where: \.isNewline)
@@ -66,7 +94,7 @@ extension DocCTableFormat {
                 fatalError("a table must keep its number of lines")
             }
             for (index, content) in contents.enumerated() {
-                result += source[copied..<lines[numbers.lowerBound - 1 + index].startIndex]
+                result += source[copied..<lines[table.firstLine - 1 + index].startIndex]
                 result += indentations[index]
                 result += replacements[index]
                 copied = content.endIndex
@@ -131,7 +159,7 @@ extension DocCTableFormat {
     }
 
     /// The tables in `markup`, each with the block quotes and list items that it is in, outermost first.
-    private static func tables(in markup: any Markup, containers: [Container] = [])
+    fileprivate static func tables(in markup: any Markup, containers: [Container] = [])
         -> [(table: Markdown.Table, containers: [Container])]
     {
         if let table = markup as? Markdown.Table { return [(table, containers)] }
