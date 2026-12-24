@@ -1,6 +1,6 @@
 #!/bin/bash
 # Stop hook: once the session has changed a .swift file, keep Claude from ending a turn
-# while `swift build` or `swift test` fails.
+# while `swift build`, `swift test` or the lint fails.
 # Failure: exit 2 feeds the output back. After 3 blocks in a row, lets the turn end and
 # tells the user instead, so an unfixable failure cannot loop forever.
 command -v jaq >/dev/null || { echo 'stop-check hook: jaq not found' >&2; exit 1; }
@@ -53,7 +53,7 @@ count_file=.build/stop-check-$session
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 failed=
-for cmd in "swift build" "swift test"; do
+for cmd in "swift build" "swift test" "swift format lint -r -s Package.swift Plugins Sources Tests"; do
   limited $cmd >"$log" 2>&1 || { failed=$cmd; break; }
 done
 if [ -z "$failed" ]; then
