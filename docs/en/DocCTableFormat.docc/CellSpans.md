@@ -47,9 +47,14 @@ The table looks like this.
 | ^         | Orange |
 | Vegetable | Carrot |
 
+The first row of the body cannot use `^`, because the cell above it is in the header.
+`docc-table-format check` reports it as an error.
+
 ### Join columns and rows together
 
 Below a cell that spans columns, write `^` followed by `||` to extend it over both columns and rows.
+The lower row must join as many columns as the cell above.
+If the numbers differ, `check` reports an error.
 
 ```markdown
 | Item | Description | Notes  |

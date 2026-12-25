@@ -1,4 +1,5 @@
 <!-- Opens the same page in the other language, or its top page if there is none.
+     A click with a modifier key, such as one for a new tab, always opens the top page.
      This file is cloned into a shadow DOM, where a script element would not run, so the code is in onclick. -->
 <style>
   nav { padding: 8px 16px; text-align: right; font: 14px sans-serif; }
@@ -10,7 +11,7 @@
     const top = this.href;
     const page = location.pathname.replace('/docc-table-format/en/', '/docc-table-format/ja/');
     fetch(page, { method: 'HEAD' }).then(
-      (response) => { location.href = response.ok ? page + location.hash : top; },
+      (response) => { location.href = response.ok ? page : top; },
       () => { location.href = top; });
   ">日本語</a>
 </nav>

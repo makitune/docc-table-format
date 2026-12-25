@@ -29,7 +29,7 @@ done
 find "$site/ja" -name '*.html' -exec sed -i '' 's/<html lang="en-US"/<html lang="ja"/' {} +
 sed -i '' -e 's/"slug":"en-US","default":true/"slug":"en-US"/' \
   -e 's/"slug":"ja-JP"/"slug":"ja-JP","default":true/' "$site"/ja/js/index.*.js
-if grep -rq --include='*.html' '<html lang="en-US"' "$site/ja" ||
+if [ -n "$(find "$site/ja" -name '*.html' -exec grep -L '<html lang="ja"' {} +)" ] ||
   ! grep -q '"slug":"ja-JP","default":true' "$site"/ja/js/index.*.js ||
   grep -q '"slug":"en-US","default":true' "$site"/ja/js/index.*.js; then
   echo "error: could not set the language of the Japanese pages; docc's output may have changed" >&2
