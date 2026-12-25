@@ -1,0 +1,167 @@
+# CIとSwiftPMプラグイン
+
+表の検査をCIやSwiftPMのプロジェクトに組み込む方法と、`check`の出力の読み方です。
+
+## 概要
+
+`check`は、表にエラーがあるか、整形で変わる行があると、0以外の終了コードで終わります。
+CIでは、`check`を実行するだけで、そろっていない表に気づけます。
+
+### SwiftPMプラグインを使う
+
+SwiftPMのプロジェクトでは、`Package.swift`の`dependencies`に、このパッケージを加えます。
+公開前のため、`<owner>`と`<version>`はまだ決まっていません。
+
+```swift
+.package(url: "https://github.com/<owner>/docc-table-format.git", from: "<version>")
+```
+
+これで、検査と整形のプラグインを実行できます。
+
+```bash
+swift package docc-table-check
+swift package --allow-writing-to-package-directory docc-table-format
+```
+
+`docc-table-check`は、`check`を実行します。
+ファイルを書き換えないので許可が要らず、CIに向いています。
+`docc-table-format`は、`format --write`を実行します。
+ファイルを書き換えるので、`--allow-writing-to-package-directory`を付けないと、SwiftPMが許可を求めます。
+
+ファイルを指定しなければ、パッケージの中の`.md`ファイルがすべて対象です。
+ただし、`.build`のようにドットで始まるフォルダーの中は含みません。
+`node_modules`のようなほかのフォルダーは含むので、要らなければ`--exclude`で外します。
+`.md`ファイルが1つもないパッケージでは、`No file matches this pattern.`と表示して失敗します。
+
+ファイルやオプションは、コマンドと同じように渡せます。
+
+```bash
+swift package docc-table-check README.md
+swift package docc-table-check --exclude docs/archive
+```
+
+パッケージの中のどのフォルダーで実行しても、プラグインはパッケージのルートで動きます。
+ファイル、パターン、`--exclude`は、ルートからの相対パスで書きます。
+設定ファイルも、`--config`を付けなければ、ルートの`.docc-table-format.json`を読みます。
+
+プラグインで使うときは、次の2点がコマンドと違います。
+
+- 失敗すると0以外の終了コードになりますが、コマンドの終了コードと同じとは限りません
+- `check`の文言にある`docc-table-format format --write`は、`swift package --allow-writing-to-package-directory docc-table-format`に読み替えます
+
+### 終了コード
+
+| 終了コード | `check`                  | `format`                       |
+| ---------- | ------------------------ | ------------------------------ |
+| 0          | エラーも整形の差分もない | すべて処理できた               |
+| 1          | エラーか整形の差分がある | 整形か書き込みに失敗した       |
+| ^          | 読めないファイルか、一致するファイルのないパターンがある ||
+| 64         | オプションか設定ファイルに誤りがある                     ||
+
+警告そのものは、失敗になりません。
+ただし、エラーのない表では、`format`が空のセルを`||`に変えるので差分になり、終了コードは1になります。
+
+失敗したファイルがあっても、残りのファイルは処理します。
+`format --write`で失敗したファイルは、元のまま残ります。
+
+### 出力形式を選ぶ
+
+`check`の結果の形は、`--output-format`で選びます。
+
+| 値            | 出力                                               |
+| ------------- | -------------------------------------------------- |
+| `text` (既定) | 誤りを1行に1つずつ、整形で変わる行を差分で表示する |
+| `github`      | GitHub Actionsの注釈として、該当する行に印を付ける |
+| `json`        | ほかのツールで処理するための、1つの配列にまとめる  |
+
+どの形式でも、終了コードは同じです。
+読めないファイルと、一致するファイルのないパターンのエラーは、どの形式でも標準エラーに出ます。
+
+例として、次の`broken.md`を検査します。
+
+```markdown
+| 項目 | 値 |
+| --- | --- |
+| ^ | 1 |
+| 色 | 赤 |
+```
+
+### GitHub Actionsの注釈にする
+
+リポジトリのルートで、次のように実行します。
+
+```bash
+docc-table-format check --output-format github broken.md
+```
+
+```
+::error file=broken.md,line=3::Cell 1 of the first body row is `^`, which would span into the header.
+::error file=broken.md,line=1,endLine=4::Formatting would change these lines. Run `docc-table-format format --write`.
+```
+
+GitHub Actionsは、この出力を読んで、該当する行に注釈を付けます。
+`file`には、渡したパスがそのまま入ります。
+注釈がファイルに結び付くように、リポジトリのルートで実行してください。
+
+### JSONで受け取る
+
+`--output-format json`の結果は、ファイルごとの項目を並べた配列です。
+同じ`broken.md`では、次のようになります。
+
+```json
+[
+  {
+    "changes" : [
+      {
+        "count" : 4,
+        "line" : 1,
+        "new" : [
+          "| 項目 | 値  |",
+          "| ---- | --- |",
+          "| ^    | 1   |",
+          "| 色   | 赤  |"
+        ],
+        "old" : [
+          "| 項目 | 値 |",
+          "| --- | --- |",
+          "| ^ | 1 |",
+          "| 色 | 赤 |"
+        ]
+      }
+    ],
+    "diagnostics" : [
+      {
+        "column" : 1,
+        "line" : 3,
+        "message" : "Cell 1 of the first body row is `^`, which would span into the header.",
+        "problem" : "rowSpanInFirstBodyRow",
+        "severity" : "error"
+      }
+    ],
+    "path" : "broken.md"
+  }
+]
+```
+
+報告することがないファイルは、配列に入りません。
+どのファイルにもなければ、空の配列になります。
+
+| 場所          | キー          | 内容                                          |
+| ------------- | ------------- | --------------------------------------------- |
+| ファイル      | `path`        | 渡したパス                                    |
+| ^             | `diagnostics` | エラーと警告の配列                            |
+| ^             | `changes`     | 整形で変わる行の配列 (連続する行ごとに1項目)  |
+| ^             | `formatError` | 整形できない文書だけに付く、`line`と`message` |
+| `diagnostics` | `line`        | 行番号                                        |
+| ^             | `column`      | 左から数えたセルの番号 (セルの誤りだけ)       |
+| ^             | `severity`    | `error`か`warning`                            |
+| ^             | `problem`     | 誤りの種類の名前                              |
+| ^             | `message`     | 英語の文言                                    |
+| `changes`     | `line`        | 変わる範囲の最初の行番号                      |
+| ^             | `count`       | 変わる行数                                    |
+| ^             | `old`         | 今の行の配列                                  |
+| ^             | `new`         | 整形した後の行の配列                          |
+
+行番号とセルの番号は、1から数えます。
+`problem`に入る名前は、<doc:Problems>にあります。
+`formatError`があるときは、`changes`は空の配列です。
