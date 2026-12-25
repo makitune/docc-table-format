@@ -39,6 +39,7 @@ docc-table-format check '**/*.md' --exclude docs/archive --exclude '**/node_modu
 ```
 
 名前を直接渡したファイルも、`--exclude`に一致すれば外れます。
+すべてのファイルが外れたときは、エラーにならず、何も処理せずに終わります。
 
 ### 表を1つだけ外す
 

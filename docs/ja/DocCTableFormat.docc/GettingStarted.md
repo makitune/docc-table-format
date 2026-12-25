@@ -98,4 +98,5 @@ docc-table-format check README.md 'docs/**/*.md'
 パターンの書き方と、ファイルや表を対象から外す方法は、<doc:ChoosingTables>にあります。
 
 ファイルを渡さなければ、`check`も`format`も標準入力を読みます。
+ただし、`--write`を付けるときは、ファイルの指定が必要です。
 ファイルの文字コードは、UTF-8だけに対応しています。
