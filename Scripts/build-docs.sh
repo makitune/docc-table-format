@@ -1,0 +1,49 @@
+#!/bin/bash
+# Build the documentation site, in Japanese and English, into .build/docs/docc-table-format.
+# Fails if a table in the articles has a mistake or is not formatted, or if docc gives a warning.
+# To view it: python3 -m http.server -d .build/docs, then open http://localhost:8000/docc-table-format/
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+swift run docc-table-format check 'docs/ja/DocCTableFormat.docc/**/*.md' 'docs/en/DocCTableFormat.docc/**/*.md'
+
+# The site is served under the name of the repository, as on GitHub Pages.
+base=docc-table-format
+site=".build/docs/$base"
+rm -rf "$site"
+mkdir -p "$site"
+
+for lang in ja en; do
+  xcrun docc convert "docs/$lang/DocCTableFormat.docc" \
+    --output-path "$site/$lang" \
+    --fallback-display-name DocCTableFormat \
+    --fallback-bundle-identifier docc-table-format \
+    --hosting-base-path "$base/$lang" \
+    --experimental-enable-custom-templates \
+    --warnings-as-errors
+done
+
+# docc has no option for the language: its pages say en-US, and its script sets that again when a page opens.
+# So change both the pages and the default locale of the script, which also translates headings such as "Topics".
+find "$site/ja" -name '*.html' -exec sed -i '' 's/<html lang="en-US"/<html lang="ja"/' {} +
+sed -i '' -e 's/"slug":"en-US","default":true/"slug":"en-US"/' \
+  -e 's/"slug":"ja-JP"/"slug":"ja-JP","default":true/' "$site"/ja/js/index.*.js
+if grep -rq --include='*.html' '<html lang="en-US"' "$site/ja" ||
+  ! grep -q '"slug":"ja-JP","default":true' "$site"/ja/js/index.*.js ||
+  grep -q '"slug":"en-US","default":true' "$site"/ja/js/index.*.js; then
+  echo "error: could not set the language of the Japanese pages; docc's output may have changed" >&2
+  exit 1
+fi
+
+cat >"$site/index.html" <<HTML
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>DocCTableFormat</title>
+<meta http-equiv="refresh" content="0; url=/$base/ja/documentation/docctableformat/">
+<a href="/$base/ja/documentation/docctableformat/">DocCTableFormat</a>
+</html>
+HTML
+
+echo "$site"

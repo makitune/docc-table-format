@@ -1,0 +1,16 @@
+<!-- Opens the same page in the other language, or its top page if there is none.
+     This file is cloned into a shadow DOM, where a script element would not run, so the code is in onclick. -->
+<style>
+  nav { padding: 8px 16px; text-align: right; font: 14px sans-serif; }
+</style>
+<nav>
+  <a href="/docc-table-format/en/documentation/docctableformat/" lang="en" hreflang="en" onclick="
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    const top = this.href;
+    const page = location.pathname.replace('/docc-table-format/ja/', '/docc-table-format/en/');
+    fetch(page, { method: 'HEAD' }).then(
+      (response) => { location.href = response.ok ? page + location.hash : top; },
+      () => { location.href = top; });
+  ">English</a>
+</nav>
