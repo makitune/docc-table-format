@@ -211,6 +211,22 @@ Building needs a Swift toolchain with Xcode, and takes about half a minute.
 The binary is not signed or notarized, so Gatekeeper may warn about a copy that was downloaded.
 Linux is not covered.
 
+### Documentation site
+
+The articles are DocC catalogs in Japanese (`docs/ja`) and English (`docs/en`), with the same file names in both, so that the link at the top of a page can switch the language.
+To check their tables and build the site, which needs Xcode, run:
+
+```bash
+Scripts/build-docs.sh
+```
+
+It writes `.build/docs/docc-table-format`.
+To view the site, serve `.build/docs` and open <http://localhost:8000/docc-table-format/>:
+
+```bash
+python3 -m http.server -d .build/docs
+```
+
 ### Golden tests
 
 Table cases live in `Tests/DocCTableFormatTests/Fixtures/<group>/<case>/`, each with an `input.md` and an `expected.md`.
