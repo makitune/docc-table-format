@@ -56,3 +56,9 @@ PrettierやmarkdownlintなどのMarkdown用の整形ツールは、DocCのセル
 ### 変更の記録
 
 - <doc:ReleaseNotes>
+
+### 開発者向け
+
+- <doc:DevelopmentGuide>
+- <doc:Specification>
+- <doc:DesignBackground>
