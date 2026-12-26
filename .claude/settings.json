@@ -4,7 +4,7 @@
       "Bash(swift build)",
       "Bash(swift test)",
       "Bash(swift test --filter *)",
-      "Bash(swift format lint -r -s Package.swift Sources Tests)",
+      "Bash(swift format lint -r -s Package.swift Plugins Sources Tests)",
       "Bash(Scripts/check.sh)"
     ],
     "ask": [

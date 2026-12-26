@@ -81,12 +81,13 @@ Linux向けのバイナリは作れません。
 記事は、日本語 (`docs/ja`) と英語 (`docs/en`) のDocCのカタログです。
 ページの上のリンクで言語を切り替えられるように、同じページは同じファイル名にします。
 
-| 記事       | 置き場所                                   | 言語                                      |
-| ---------- | ------------------------------------------ | ----------------------------------------- |
-| 利用者向け | カタログの`Usage`フォルダー                | 日本語と英語 (英語は翻訳の済んだものだけ) |
-| 開発者向け | `docs/ja/DocCTableFormat.docc/Development` | 日本語だけ                                |
+| 記事       | 置き場所                                   | 言語         |
+| ---------- | ------------------------------------------ | ------------ |
+| 利用者向け | カタログの`Usage`フォルダー                | 日本語と英語 |
+| 開発者向け | `docs/ja/DocCTableFormat.docc/Development` | 日本語だけ   |
 
 記事を足したら、同じフォルダーのまとめのページ (`Usage.md`か`Development.md`) の`## Topics`に、リンクを足します。
+利用者向けの記事が日本語と英語の片方にしかなければ、`Scripts/build-docs.sh`が失敗します。
 
 記事を書いている間は、`docc preview`で見ます。
 記事を保存するたびに、ページを作り直します。
@@ -113,12 +114,36 @@ Scripts/build-docs.sh
 python3 -m http.server -d .build/docs
 ```
 
+### 英語の記事を訳し直す
+
+利用者向けの記事は、日本語版を正とし、英語版はそれを翻訳して作ります。
+日本語の記事を変えたら、リリースの前に、変わった記事だけを訳し直します。
+
+まず、前の版のタグから変わった記事を調べます。
+最初の版では、タグの代わりに、英語の記事を最後に訳したコミットを指定します。
+
+```bash
+git diff --stat <前の版のタグ> -- docs/ja/DocCTableFormat.docc/DocCTableFormat.md docs/ja/DocCTableFormat.docc/Usage
+```
+
+変わった箇所を、`docs/en`の同じ名前の記事に反映します。
+
+- コマンド、オプション名、ツールの出力の文言は、日本語版と同じにする
+- 例の表は中身を英語にし、ツールの出力の例は、その表で実行した結果に置き換える
+- 用語は今の英語の記事に合わせ、「誤り」はmistake、「エラー」はerror、「警告」はwarningとする
+
+最後に表を整形し、`Scripts/build-docs.sh`で確かめます。
+
+```bash
+swift run docc-table-format format --write 'docs/en/**/*.md'
+```
+
 ### Claude Codeの設定
 
 リポジトリには、Claude Codeの設定が入っています (`.claude/`)。
 エージェント向けの指示は、ルートの`CLAUDE.md`にあります。
 
-- `settings.json`で、ビルド、テスト、`Scripts/check.sh`を、確認なしで実行できるようにしている
+- `settings.json`で、ビルド、テスト、lint、`Scripts/check.sh`を、確認なしで実行できるようにしている
 
 - PostToolUseフックが、Claudeが編集した`.swift`ファイルに`swift format`をかける
 
