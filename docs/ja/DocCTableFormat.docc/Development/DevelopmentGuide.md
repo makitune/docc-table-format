@@ -100,12 +100,19 @@ python3 -m http.server -d .build/docs
 エージェント向けの指示は、ルートの`CLAUDE.md`にあります。
 
 - `settings.json`で、ビルド、テスト、`Scripts/check.sh`を、確認なしで実行できるようにしている
+
 - PostToolUseフックが、Claudeが編集した`.swift`ファイルに`swift format`をかける
+
 - Stopフックが、Claudeが作業を終える前に、`swift build`、`swift test`、lintを実行する
+
   実行するのは、コミットしていない`.swift`ファイルの変更があるか、セッションの開始後に`.swift`ファイルの変更をコミットしたときだけである。
   どれかが失敗している間、Claudeは作業を続ける。
   3回続けて止めた後は、失敗したままであることを知らせて、終了を許す。
+
 - フックは、JSONの処理に`jq`ではなく[`jaq`](https://github.com/01mf02/jaq)を使う
+
   `jaq`がなければ、エラーを出して何もしない。
+
 - `settings.json`で、`claude-plugins-official`マーケットプレイスの`swift-lsp`プラグインを有効にしている
+
   XcodeとSwiftのツールチェーンに付属する`sourcekit-lsp`を通して、定義への移動、参照の検索、型の情報をClaudeが使える。

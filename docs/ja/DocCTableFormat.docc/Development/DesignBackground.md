@@ -11,7 +11,9 @@
 結論は、次の2つでした。
 
 - DocCのセル結合を壊さずに、lint、整形、検査、表の検証まですべてこなせる既製のツールは見つからなかった
+
   一番近いのは、Apple公式の[swift-markdown](https://github.com/swiftlang/swift-markdown) (`MarkupFormatter`と、同梱の`markdown-tool format`) だった。
+
 - 現実的な選択は、汎用のlintと整形のツールと、表だけを扱う自作のツールの組み合わせである
 
 ### 検証結果
@@ -19,10 +21,15 @@
 各ツールのソースや公式の説明を読み、Prettier、markdownlint、rumdlは、DocCの表で実際に動かして確認しました。
 
 - Prettier 3.8.1: 列の結合を壊す
+
   列は日本語の幅も含めてきれいにそろうが、`| big || small |`が`| big  |      | small  |`に変わり、列の結合が消える。
+
 - markdownlint: `||`がMD060 (表の書式) のエラーになる
+
 - rumdl 0.4.2: 表の整形 (MD060) を有効にすると、どのスタイルでも結合を壊す
+
   `tight`では空のセルの`| |`が`||`の列の結合になり、ほかのスタイルでは`||`の列の結合が空のセルになる。
+
 - swift-markdown: 結合を正しく扱うが、そのままでは実用に足りない
 
 結合の書き方は、swift-cmarkの`extensions/table.c`で確認しました。
@@ -36,10 +43,15 @@ swift-markdownは、結合したセル (colspanとrowspan) を正しく扱い、
 ただし、そのまま使えない点が5つありました。
 
 1. 列の幅を`String.count` (文字数) で計算するので、全角文字の列がそろわない
+
 2. 出力は`|a  |b|`のような空白なしの詰めたスタイルで、設定で変えられない
+
 3. 文書全体を書き直すので、表以外の部分も変わる
+
 4. チェックモード (差分があれば失敗するモード) もlintのルールもない
+
    CLIは、入力を読んで整形の結果を標準出力に書くだけのサンプルである。
+
 5. 整形すると、セルの中の`\^`と`\|`のエスケープが失われ、行や列の結合に変わる
 
 ### 候補の比較
@@ -92,25 +104,38 @@ DocC本体と同じパーサー (swift-cmark) をswift-markdown経由で使え�
 それぞれの詳細は、次のとおりです。
 
 - 解析: Swiftでは、DocCと同じswift-cmarkを使うswift-markdownがそのまま使える
+
   Goのgoldmarkなどは結合したセルに対応していないので、表の解析を自作するか、cgoでswift-cmarkを組み込む。
   Rustのcomrakとpulldown-cmarkも対応していないが、swift-cmarkはC製なので、FFIで組み込むのは比較的容易である。
+
 - 配布: Swiftは、LinuxではStatic Linux SDKで静的にリンクできるが、Foundationを含むのでサイズが大きめで、Windowsはやや手間がかかる
+
   Goはクロスコンパイルが一番簡単だが、cgoを使うと崩れる。
   Rustはmuslで静的にリンクできるが、クロスビルドの準備がやや要る。
+
 - 幅の計算: Swiftには標準の機能がないので、`EastAsianWidth.txt`から表を自作する
+
   Goにはgo-runewidth、Rustにはunicode-widthとunicode-segmentationがある。
+
 - 組み込み: Swiftは、ライブラリとして直接使え、SwiftPMプラグインも素直に作れる
+
   GoとRustは、artifactbundleにすれば、SwiftLintと同じ方式でSwiftPMプラグインから呼べる。
+
 - `///`コメントの中の表 (後の段階で対応を検討): Swiftは、swift-syntaxでコメントを正確に取り出せる
 
 言語ごとの判断は、次のとおりです。
 
 - Swift (採用): DocCの文書を書くチームは、ほぼSwiftの環境を持っている
+
   弱点は、全角の幅の表の自作とLinux向けバイナリのサイズだが、どちらも致命的ではない。
   swift-markdownは、15ファイルでFoundationを使っていて、全角の幅の処理は含まない。
+
 - Go: 配布のしやすさを最優先し、Swiftのない環境 (ドキュメント担当者のPCやWindows) にも配る場合に向く
+
   その場合、自作した表のパーサーの結果を、swift-markdownの解析結果と突き合わせる比較テストが必須になる。
+
 - Rust (rumdlへのDocC対応の追加): lintと整形まで1つにまとめたい場合の候補になる
+
   rumdlは、GFM、MkDocs、MDXなど複数の記法に対応済みである。
   内部のパーサーが結合したセルを扱えるか、上流に取り込まれるかは未確認で、まずIssueでの相談が必要になる。
 
