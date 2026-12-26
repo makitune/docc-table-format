@@ -34,31 +34,7 @@ PrettierやmarkdownlintなどのMarkdown用の整形ツールは、DocCのセル
 
 ## Topics
 
-### 使い始める
+### 記事
 
-- <doc:GettingStarted>
-
-### 表の書き方
-
-- <doc:CellSpans>
-- <doc:Problems>
-
-### 検査と整形の設定
-
-- <doc:ChoosingTables>
-- <doc:StyleAndSettings>
-
-### 組み込み
-
-- <doc:ContinuousIntegration>
-- <doc:UsingTheLibrary>
-
-### 変更の記録
-
-- <doc:ReleaseNotes>
-
-### 開発者向け
-
-- <doc:DevelopmentGuide>
-- <doc:Specification>
-- <doc:DesignBackground>
+- <doc:Usage>
+- <doc:Development>

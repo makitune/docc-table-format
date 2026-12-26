@@ -13,6 +13,6 @@ General Markdown formatters such as Prettier and markdownlint break or reject Do
 
 ## Topics
 
-### Writing tables
+### Articles
 
-- <doc:CellSpans>
+- <doc:Usage>
