@@ -118,7 +118,7 @@ python3 -m http.server -d .build/docs
 リポジトリには、Claude Codeの設定が入っています (`.claude/`)。
 エージェント向けの指示は、ルートの`CLAUDE.md`にあります。
 
-- `settings.json`で、ビルド、テスト、`Scripts/check.sh`を、確認なしで実行できるようにしている
+- `settings.json`で、ビルド、テスト、lint、`Scripts/check.sh`を、確認なしで実行できるようにしている
 
 - PostToolUseフックが、Claudeが編集した`.swift`ファイルに`swift format`をかける
 
