@@ -1,10 +1,17 @@
 #!/bin/bash
 # Build the documentation site, in Japanese and English, into .build/docs/docc-table-format.
-# Fails if a table in the articles has a mistake or is not formatted, or if docc gives a warning.
+# Fails if an article for users is in only one language, if a table in the articles has a mistake or is not
+# formatted, or if docc gives a warning.
 # To view it: python3 -m http.server -d .build/docs, then open http://localhost:8000/docc-table-format/
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+usage() { (cd "docs/$1/DocCTableFormat.docc/Usage" && find . -name '*.md' | sort); }
+if ! diff <(usage ja) <(usage en); then
+  echo "error: these articles for users are only in Japanese (<) or only in English (>)" >&2
+  exit 1
+fi
 
 swift run docc-table-format check 'docs/ja/DocCTableFormat.docc/**/*.md' 'docs/en/DocCTableFormat.docc/**/*.md'
 

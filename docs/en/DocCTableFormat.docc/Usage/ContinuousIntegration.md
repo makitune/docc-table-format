@@ -1,0 +1,168 @@
+# CI and SwiftPM Plugins
+
+How to check tables in CI or in a SwiftPM project, and how to read the output of `check`.
+
+## Overview
+
+`check` ends with a nonzero exit code if a table has an error or if formatting would change a line.
+In CI, running `check` is enough to notice tables that do not line up.
+
+### Use the SwiftPM plugins
+
+In a SwiftPM project, add this package to `dependencies` in `Package.swift`.
+The package is not released yet, so `<owner>` and `<version>` are not decided.
+
+```swift
+.package(url: "https://github.com/<owner>/docc-table-format.git", from: "<version>")
+```
+
+You can then run the plugins that check and format.
+
+```bash
+swift package docc-table-check
+swift package --allow-writing-to-package-directory docc-table-format
+```
+
+`docc-table-check` runs `check`.
+It does not rewrite files, so it needs no permission and suits CI.
+`docc-table-format` runs `format --write`.
+It rewrites files, so SwiftPM asks for permission unless you pass `--allow-writing-to-package-directory`.
+
+Without files, the plugins cover every `.md` file in the package.
+Files in folders whose names start with a dot, such as `.build`, are not included.
+Other folders, such as `node_modules`, are included, so leave them out with `--exclude` if you do not need them.
+A package without a `.md` file fails with `No file matches this pattern.`
+
+Pass files and options in the same way as to the command.
+
+```bash
+swift package docc-table-check README.md
+swift package docc-table-check --exclude docs/archive
+```
+
+The plugins run in the root of the package, whichever folder of the package you run them in.
+Write files, patterns and `--exclude` as paths relative to the root.
+They also read the settings file, `.docc-table-format.json`, from the root, unless you pass `--config`.
+
+The plugins differ from the command in two ways.
+
+- If they fail, the exit code is nonzero, but not necessarily the same as that of the command
+- Where a message of `check` says `docc-table-format format --write`, run `swift package --allow-writing-to-package-directory docc-table-format` instead
+
+### Exit codes
+
+| Exit code | `check`                                  | `format`                     |
+| --------- | ---------------------------------------- | ---------------------------- |
+| 0         | There is no error and no formatting diff | Everything was processed     |
+| 1         | There is an error or a formatting diff   | Formatting or writing failed |
+| ^         | A file cannot be read, or a pattern matches no file                    ||
+| 64        | An option or the settings file is wrong                                ||
+
+A warning itself is not a failure.
+However, in a table without errors, `format` turns an empty cell into `||`, which makes a diff, so the exit code is 1.
+
+If a file fails, the remaining files are still processed.
+A file that `format --write` fails on stays as it was.
+
+### Choose the output form
+
+`--output-format` chooses the form of the results of `check`.
+
+| Value            | Output                                                                          |
+| ---------------- | ------------------------------------------------------------------------------- |
+| `text` (default) | One line for each mistake, and the lines that formatting would change as a diff |
+| `github`         | GitHub Actions annotations that mark the lines                                  |
+| `json`           | A single array, for other tools to process                                      |
+
+The exit code is the same in every form.
+Errors about files that cannot be read and patterns that match no file go to the standard error in every form.
+
+As an example, check this `broken.md`.
+
+```markdown
+| Item | Value |
+| --- | --- |
+| ^ | 1 |
+| Color | Red |
+```
+
+### Make GitHub Actions annotations
+
+Run this in the root of the repository.
+
+```bash
+docc-table-format check --output-format github broken.md
+```
+
+```
+::error file=broken.md,line=3::Cell 1 of the first body row is `^`, which would span into the header.
+::error file=broken.md,line=1,endLine=4::Formatting would change these lines. Run `docc-table-format format --write`.
+```
+
+GitHub Actions reads this output and annotates the lines.
+Errors and formatting diffs become `::error`, and warnings become `::warning`.
+`file` is the path exactly as you passed it.
+Run the command in the root of the repository, so that the annotations find the files.
+
+### Get the results as JSON
+
+The result of `--output-format json` is an array with an item for each file.
+For the same `broken.md`, it looks like this.
+
+```json
+[
+  {
+    "changes" : [
+      {
+        "count" : 4,
+        "line" : 1,
+        "new" : [
+          "| Item  | Value |",
+          "| ----- | ----- |",
+          "| ^     | 1     |",
+          "| Color | Red   |"
+        ],
+        "old" : [
+          "| Item | Value |",
+          "| --- | --- |",
+          "| ^ | 1 |",
+          "| Color | Red |"
+        ]
+      }
+    ],
+    "diagnostics" : [
+      {
+        "column" : 1,
+        "line" : 3,
+        "message" : "Cell 1 of the first body row is `^`, which would span into the header.",
+        "problem" : "rowSpanInFirstBodyRow",
+        "severity" : "error"
+      }
+    ],
+    "path" : "broken.md"
+  }
+]
+```
+
+A file with nothing to report is not in the array.
+If no file has anything to report, the array is empty.
+
+| Place         | Key           | Content                                                                             |
+| ------------- | ------------- | ----------------------------------------------------------------------------------- |
+| File          | `path`        | The path as you passed it                                                           |
+| ^             | `diagnostics` | An array of errors and warnings                                                     |
+| ^             | `changes`     | An array of the lines that formatting would change (one item for each run of lines) |
+| ^             | `formatError` | `line` and `message`, only for a document that cannot be formatted                  |
+| `diagnostics` | `line`        | The line number                                                                     |
+| ^             | `column`      | The number of the cell from the left (only for a mistake in a cell)                 |
+| ^             | `severity`    | `error` or `warning`                                                                |
+| ^             | `problem`     | The name of the kind of mistake                                                     |
+| ^             | `message`     | The message in English                                                              |
+| `changes`     | `line`        | The number of the first line that changes                                           |
+| ^             | `count`       | The number of lines that change                                                     |
+| ^             | `old`         | An array of the current lines                                                       |
+| ^             | `new`         | An array of the lines after formatting                                              |
+
+Lines and cells are numbered from 1.
+<doc:Problems> lists the names that appear in `problem`.
+If there is a `formatError`, `changes` is an empty array.
