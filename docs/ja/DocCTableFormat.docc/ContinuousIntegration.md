@@ -100,6 +100,7 @@ docc-table-format check --output-format github broken.md
 ```
 
 GitHub Actionsは、この出力を読んで、該当する行に注釈を付けます。
+エラーと整形の差分は`::error`、警告は`::warning`になります。
 `file`には、渡したパスがそのまま入ります。
 注釈がファイルに結び付くように、リポジトリのルートで実行してください。
 

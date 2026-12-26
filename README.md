@@ -23,7 +23,7 @@ DocC table spans:
 | ^ || more |
 ```
 
-The requirements and the survey behind them are in [docs/requirements.md](docs/requirements.md) (in Japanese).
+The [specification](docs/ja/DocCTableFormat.docc/Development/Specification.md) and the [survey behind the design](docs/ja/DocCTableFormat.docc/Development/DesignBackground.md) are in Japanese.
 
 ## Requirements
 
