@@ -2,7 +2,7 @@
 
 A formatter and checker for Markdown tables that keeps DocC cell spans intact.
 Detailed rules and the reasoning behind them: [Specification.md](docs/ja/DocCTableFormat.docc/Development/Specification.md).
-Behavior that users see is defined in the other articles of `docs/ja/DocCTableFormat.docc`.
+Behavior that users see is defined in the articles of `docs/ja/DocCTableFormat.docc/Usage`.
 
 ## Worktrees
 
@@ -17,7 +17,7 @@ To run one suite or test while iterating: `swift test --filter <name>`.
 
 ## DocC span rules
 
-Follow the rules in [CellSpans.md](docs/ja/DocCTableFormat.docc/CellSpans.md), which come from swift-cmark's `extensions/table.c`.
+Follow the rules in [CellSpans.md](docs/ja/DocCTableFormat.docc/Usage/CellSpans.md), which come from swift-cmark's `extensions/table.c`.
 In short: only `||` with nothing between the pipes is a column span, `| |` is an empty cell, and a cell that is exactly `^` is a row span.
 When in doubt, check how swift-markdown parses the input rather than guessing.
 

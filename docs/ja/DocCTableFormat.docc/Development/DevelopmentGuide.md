@@ -80,15 +80,34 @@ Linux向けのバイナリは作れません。
 
 記事は、日本語 (`docs/ja`) と英語 (`docs/en`) のDocCのカタログです。
 ページの上のリンクで言語を切り替えられるように、同じページは同じファイル名にします。
-開発者向けの記事は日本語だけで、`docs/ja/DocCTableFormat.docc/Development`に置きます。
 
-次のスクリプトは、記事の表を検査してから、サイトを`.build/docs/docc-table-format`に作ります。
+| 記事       | 置き場所                                   | 言語                                      |
+| ---------- | ------------------------------------------ | ----------------------------------------- |
+| 利用者向け | カタログの`Usage`フォルダー                | 日本語と英語 (英語は翻訳の済んだものだけ) |
+| 開発者向け | `docs/ja/DocCTableFormat.docc/Development` | 日本語だけ                                |
+
+記事を足したら、同じフォルダーのまとめのページ (`Usage.md`か`Development.md`) の`## Topics`に、リンクを足します。
+
+記事を書いている間は、`docc preview`で見ます。
+記事を保存するたびに、ページを作り直します。
+
+```bash
+mkdir -p .build
+xcrun docc preview docs/ja/DocCTableFormat.docc --output-dir .build/docs-preview
+```
+
+`http://localhost:8080/documentation/docctableformat`を開き、終わったらControl+Cで止めます。
+英語版を見るには、`docs/ja`を`docs/en`に変えます。
+見られるのはカタログ1つだけで、言語を切り替えるリンクは出ず、見出しなどDocCが足す文字は英語になります。
+
+公開するものと同じ、日英を合わせたサイトは、次のスクリプトで作ります。
+記事の表を検査してから、`.build/docs/docc-table-format`に書き出します。
 
 ```bash
 Scripts/build-docs.sh
 ```
 
-サイトを見るには、`.build/docs`を配信し、`http://localhost:8000/docc-table-format/`を開きます。
+言語の切り替えも含めて確かめるには、`.build/docs`を配信し、`http://localhost:8000/docc-table-format/`を開きます。
 
 ```bash
 python3 -m http.server -d .build/docs
