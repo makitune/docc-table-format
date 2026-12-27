@@ -26,7 +26,7 @@
       "aside-important-border": "var(--color-figure-blue)",
       "documentation-intro-fill": "var(--color-fill-secondary)",
       "inline-code-background": { "light": "#d9e4d3", "dark": "#37433c" },
-      "table-border": { "light": "#7a8c77", "dark": "#6a7c71" },
+      "table-border": { "light": "#8a9c87", "dark": "#5b6d62" },
       "navigator-item-hover": "var(--color-fill-tertiary)",
       "focus-color": "var(--color-figure-blue)",
       "svg-icon": "var(--color-figure-gray-secondary)",
