@@ -2,7 +2,20 @@
      A click with a modifier key, such as one for a new tab, always opens the top page.
      This file is cloned into a shadow DOM, where a script element would not run, so the code is in onclick. -->
 <style>
-  nav { padding: 8px 16px; text-align: right; font: 14px sans-serif; }
+  /* Lies over the right end of DocC's own navigation bar, which has no place for a custom link.
+     The z-index is one above that of the bar, and the line height is the height of the bar. */
+  :host {
+    position: sticky; top: 0; z-index: 9998; align-self: flex-end; height: 0;
+    margin-right: max(1.294rem, (100vw - 1920px) / 2 + 1.294rem, env(safe-area-inset-right));
+  }
+  nav { font-size: 14px; line-height: 3.0588rem; }
+  a { color: var(--color-link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  @media (max-width: 767px) {
+    :host { margin-right: max(0.941rem, env(safe-area-inset-right)); }
+    nav { line-height: 2.8235rem; }
+  }
+  @media print { :host { display: none; } }
 </style>
 <nav>
   <a href="/docc-table-format/ja/documentation/docctableformat/" lang="ja" hreflang="ja" onclick="

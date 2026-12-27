@@ -100,9 +100,11 @@ xcrun docc preview docs/ja/DocCTableFormat.docc --output-dir .build/docs-preview
 `http://localhost:8080/documentation/docctableformat`を開き、終わったらControl+Cで止めます。
 英語版を見るには、`docs/ja`を`docs/en`に変えます。
 見られるのはカタログ1つだけで、言語を切り替えるリンクは出ず、見出しなどDocCが足す文字は英語になります。
+英語版は配色もDocCの既定のままになり、表の背景色と罫線の色は、どちらの言語でも付きません。
 
 公開するものと同じ、日英を合わせたサイトは、次のスクリプトで作ります。
 記事の表を検査してから、`.build/docs/docc-table-format`に書き出します。
+配色は日英で共通で、日本語のカタログの`theme-settings.json`で決めます。
 
 ```bash
 Scripts/build-docs.sh

@@ -43,6 +43,17 @@ if [ -n "$(find "$site/ja" -name '*.html' -exec grep -L '<html lang="ja"' {} +)"
   exit 1
 fi
 
+# The colors are only in the Japanese catalog, so that the two languages cannot differ.
+cp "$site/ja/theme-settings.json" "$site/en/theme-settings.json"
+
+# Give the tables a background and a border color of their own. docc has no theme settings for them, so add rules to the
+# style sheet. table-border is a key of ours, and :root makes its rule win over docc's own for the cells.
+# Unlike docc's own dark colors, those of the theme also apply to print, so print the headings and code of a dark page in black.
+rule='table{background:var(--color-fill-secondary)}'
+rule+=':root table td,:root table th{border-color:var(--color-table-border)}'
+rule+='@media print{body{--color-figure-gray:#000!important}code,code *{color:#000!important}}'
+sed -i '' "1s/^/$rule/" "$site"/ja/css/index.*.css "$site"/en/css/index.*.css
+
 cat >"$site/index.html" <<HTML
 <!doctype html>
 <html lang="ja">
