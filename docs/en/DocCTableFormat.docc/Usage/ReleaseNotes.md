@@ -20,3 +20,4 @@ No version has been released yet, so the features planned for the first one are 
 | ^          | ^    | Added | SwiftPM plugins and the library                               |
 | ^          | ^    | Added | Running `format` when the subcommand is left out              |
 | ^          | ^    | Added | `check`, an alias of `lint`                                   |
+| ^          | ^    | Added | Colored errors and warnings in a terminal                     |

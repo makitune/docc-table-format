@@ -37,13 +37,15 @@ struct DocCTableFormatCommand: ParsableCommand {
         func run() throws {
             let options = try style.formatOptions()
             var jsonFiles: [JSONFile] = []
+            let colorsOutput = files.colors(STDOUT_FILENO)
+            let colorsErrors = files.colors(STDERR_FILENO)
             do {
                 try files.forEachInput { [outputFormat] input in
                     let report = CheckReport(of: try input.read(), options: options)
                     // Finding the changed lines takes long in a large document, so do it here and not in `body`.
                     let text: String? =
                         switch outputFormat {
-                        case .text: report.description(path: input.name)
+                        case .text: report.description(path: input.name, colored: colorsOutput)
                         case .github: report.annotations(path: input.name)
                         case .diff: report.unifiedDiff(path: input.name)
                         case .json: nil
@@ -52,7 +54,8 @@ struct DocCTableFormatCommand: ParsableCommand {
                     // Without a formatted text there is no diff, so say why, as `format` does.
                     var formatError: String?
                     if outputFormat == .diff, case .failure(let error) = report.formatted {
-                        formatError = "\(input.name):\(error.line): error: \(error.message)"
+                        formatError = diagnosticLine(
+                            "\(input.name):\(error.line)", .error, error.message, colored: colorsErrors)
                     }
                     return (text: text, formatError: formatError, jsonFile: jsonFile, isFailure: report.isFailure)
                 } body: { _, result in
@@ -72,7 +75,8 @@ struct DocCTableFormatCommand: ParsableCommand {
             do {
                 try printOutput(JSONFile.encode(files))
             } catch {
-                printError("error: \(error.localizedDescription)")
+                let colored = self.files.colors(STDERR_FILENO)
+                printError(diagnosticLine(nil, .error, error.localizedDescription, colored: colored))
                 throw ExitCode.processingFailure
             }
         }
@@ -102,6 +106,7 @@ struct DocCTableFormatCommand: ParsableCommand {
         func run() throws {
             let options = try style.formatOptions()
             if write { openStandardErrorIfClosed() }
+            let colorsErrors = files.colors(STDERR_FILENO)
             try files.forEachInput { [write] input in
                 let source = try input.read()
                 let formatted = Result { () throws(DocCTableFormat.FormatError) in
@@ -115,7 +120,8 @@ struct DocCTableFormatCommand: ParsableCommand {
                 do throws(DocCTableFormat.FormatError) {
                     formatted = try result.get()
                 } catch {
-                    printError("\(input.name):\(error.line): error: \(error.message)")
+                    printError(
+                        diagnosticLine("\(input.name):\(error.line)", .error, error.message, colored: colorsErrors))
                     return false
                 }
                 if !write { try printOutput(formatted) }

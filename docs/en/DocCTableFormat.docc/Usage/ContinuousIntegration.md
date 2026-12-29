@@ -216,3 +216,14 @@ To change the files, use `format --write`.
 Problems in tables are not shown, but the exit code is the same as in the other forms.
 So a file with an error and no line to change ends with 1 and prints nothing.
 A document with a table whose structure formatting would change has no diff, so its error goes to the standard error.
+
+### Color the output
+
+The results in the `text` form and the errors on the standard error are colored when they are printed to a terminal.
+The same applies to the errors of `format`.
+The standard output and the standard error are checked separately, so output to a file or pipe has no color control characters.
+
+`--color-diagnostics` colors them wherever they go, and `--no-color-diagnostics` turns the colors off.
+The output of the SwiftPM plugins does not reach the terminal directly, so pass `--color-diagnostics` to color it.
+Results in the `json`, `github` and `diff` forms are never colored.
+Messages about mistakes in options or the settings file are not colored either.

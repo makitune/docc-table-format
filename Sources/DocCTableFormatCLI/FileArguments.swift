@@ -19,6 +19,18 @@ struct FileArguments: ParsableArguments {
             "A file, folder or quoted glob pattern to leave out. Can be repeated.", valueName: "pattern"))
     var exclude: [String] = []
 
+    @Flag(
+        inversion: .prefixedNo,
+        help: ArgumentHelp(
+            "Color errors and warnings. Without either flag, they are colored if they are printed to a terminal. "
+                + "The json, github and diff results of lint are never colored."))
+    var colorDiagnostics: Bool?
+
+    /// Whether to color what is printed to the file of `descriptor`.
+    func colors(_ descriptor: Int32) -> Bool {
+        colorDiagnostics ?? (isatty(descriptor) != 0)
+    }
+
     func validate() throws {
         // An unset shell variable would otherwise leave out the whole current folder.
         if exclude.contains("") { throw ValidationError("--exclude needs a pattern.") }
@@ -50,7 +62,8 @@ struct FileArguments: ParsableArguments {
             do {
                 if try !body(input, value.wait().get()) { rejected = true }
             } catch {
-                printError("\(input.name): error: \(error.localizedDescription)")
+                printError(
+                    diagnosticLine(input.name, .error, error.localizedDescription, colored: colors(STDERR_FILENO)))
                 failed = true
             }
         }

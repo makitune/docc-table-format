@@ -1,3 +1,4 @@
+import DocCTableFormat
 import Foundation
 
 /// A temporary folder in which a test runs the built command. It is deleted with the object.
@@ -46,6 +47,50 @@ final class Workspace {
     /// Runs a shell script, in which `$0` is the built command.
     func runScript(_ script: String) throws -> Output {
         try run(URL(fileURLWithPath: "/bin/sh"), ["-c", script, Self.command.path], input: Data())
+    }
+
+    /// Runs the command with its standard output or error on a terminal, and gives what the terminal and the other one
+    /// of the two got.
+    func runOnTerminal(_ descriptor: Int32, _ arguments: String...) throws -> (terminal: String, other: String) {
+        try runOnTerminal(descriptor, arguments)
+    }
+
+    func runOnTerminal(_ descriptor: Int32, _ arguments: [String]) throws -> (terminal: String, other: String) {
+        var primary: Int32 = -1
+        var secondary: Int32 = -1
+        guard openpty(&primary, &secondary, nil, nil, nil) == 0 else { throw CocoaError(.fileReadUnknown) }
+        let terminal = FileHandle(fileDescriptor: secondary, closeOnDealloc: true)
+        let reader = FileHandle(fileDescriptor: primary, closeOnDealloc: true)
+        try write(Data(), to: "other")
+        let other = try FileHandle(forWritingTo: url.appendingPathComponent("other"))
+
+        let process = Process()
+        process.executableURL = Self.command
+        process.arguments = arguments
+        process.currentDirectoryURL = url
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = descriptor == STDOUT_FILENO ? terminal : other
+        process.standardError = descriptor == STDERR_FILENO ? terminal : other
+        try process.run()
+        // The terminal holds only a little, so read on another thread while the command runs.
+        // What no one has read is lost when the last user of the terminal closes it, so keep it open here, and mark the
+        // end of the output by a zero byte instead.
+        let output = Background {
+            var data = Data()
+            // `read(upToCount:)` would wait for that many bytes.
+            while data.last != 0 {
+                let part = reader.availableData
+                if part.isEmpty { break }
+                data += part
+            }
+            return data
+        }
+        process.waitUntilExit()
+        try terminal.write(contentsOf: Data([0]))
+        // The terminal ends lines with a carriage return and a line feed.
+        let text = String(decoding: output.wait().dropLast(), as: UTF8.self)
+        try terminal.close()
+        return (text.replacingOccurrences(of: "\r\n", with: "\n"), try self.text("other"))
     }
 
     private func run(_ executable: URL, _ arguments: [String], input: Data) throws -> Output {
