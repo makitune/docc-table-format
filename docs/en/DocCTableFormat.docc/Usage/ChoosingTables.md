@@ -72,8 +72,7 @@ In a block quote or a list, put the comment in the same quote or list item as th
   | 1 | |
 ```
 
-A comment on the line of a checkbox, as in `- [ ] <!-- docc-table-ignore -->`, does not work,
-because it becomes part of the item's text.
+A comment on the line of a checkbox, as in `- [ ] <!-- docc-table-ignore -->`, does not work, because it becomes part of the item's text.
 Put it on the next line.
 
 ### Tables in block quotes and lists

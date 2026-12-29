@@ -53,7 +53,7 @@ docc-table-format check guide.md
 This table has no mistakes, but its columns do not line up, so the lines that formatting would change appear as a diff.
 The lines with `-` are the current content, and those with `+` are the content after formatting.
 
-```
+```diff
 --- guide.md
 +++ guide.md (formatted)
 @@ -3,4 +3,4 @@

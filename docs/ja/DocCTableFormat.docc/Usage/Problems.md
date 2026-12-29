@@ -134,7 +134,7 @@ URLのタブは`%09`、タイトルと属性値のタブは`&#9;`と書きます
 
 11種類とは別に、次のエラーが出ることがあります。
 
-```
+```text
 Formatting the table that starts here would change how the document is parsed, so nothing was formatted.
 ```
 

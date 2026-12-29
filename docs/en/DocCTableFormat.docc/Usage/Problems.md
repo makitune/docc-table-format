@@ -134,7 +134,7 @@ Whatever the error, `format` does not turn the empty cells of that table into `|
 
 Apart from the 11 kinds, this error may appear.
 
-```
+```text
 Formatting the table that starts here would change how the document is parsed, so nothing was formatted.
 ```
 

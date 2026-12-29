@@ -94,7 +94,7 @@ swift package docc-table-check --exclude docs/archive
 docc-table-format check --output-format github broken.md
 ```
 
-```
+```text
 ::error file=broken.md,line=3::Cell 1 of the first body row is `^`, which would span into the header.
 ::error file=broken.md,line=1,endLine=4::Formatting would change these lines. Run `docc-table-format format --write`.
 ```
