@@ -76,7 +76,7 @@ docc-table-format format --write guide.md
 `docc-table-format --write guide.md`は、上のコマンドと同じ動きです。
 何も付けずに`docc-table-format`だけを実行すると、ヘルプは表示せず、標準入力を読みます。
 ヘルプは`docc-table-format --help`で表示します。
-`check`、`format`、`help`という名前のファイルを最初に渡すときは、`./check`のように書きます。
+`check`、`format`、`help`という名前のファイルやフォルダーを最初に渡すときは、`./check`のように書きます。
 
 `format`は表の誤りを報告せず、直せない誤りはそのまま残します。
 誤りを確かめるには、`check`を使います。

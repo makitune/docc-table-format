@@ -28,6 +28,14 @@ import Testing
         #expect(try implicit.text("a.md") == explicit.text("a.md"))
     }
 
+    /// A file with the name of a subcommand is passed as a path.
+    @Test func aPathIsNotTakenAsASubcommand() throws {
+        let workspace = try Workspace(["check": Self.loose])
+        let output = try workspace.run("./check")
+        #expect(output == .init(status: 0, standardOutput: Self.formatted, standardError: ""))
+        #expect(try workspace.run("check") == .init(status: 0, standardOutput: "", standardError: ""))
+    }
+
     // MARK: check
 
     @Test func checkPassesWithoutFindings() throws {
