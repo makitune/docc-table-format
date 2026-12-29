@@ -18,3 +18,4 @@
 | ^      | ^    | 追加 | `check`のJSONとGitHub Actionsの注釈の出力   |
 | ^      | ^    | 追加 | `check --output-format diff`の差分の出力    |
 | ^      | ^    | 追加 | SwiftPMプラグインとライブラリ               |
+| ^      | ^    | 追加 | サブコマンドを省くと`format`を実行          |

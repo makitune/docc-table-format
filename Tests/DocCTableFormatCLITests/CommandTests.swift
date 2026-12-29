@@ -13,6 +13,43 @@ import Testing
     /// Formatting would make this table a code block.
     static let unformattable = "@A {\n\ttext\n\n\t\t| a |\n\t\t| - |\n}\n"
 
+    // MARK: without a subcommand
+
+    @Test(arguments: [
+        [], ["a.md"], ["--style", "tight", "a.md"], ["--write", "a.md"], ["a.md", "--write"], ["--write"],
+        ["missing.md"], ["--unknown"],
+    ])
+    func withoutASubcommandIsFormat(arguments: [String]) throws {
+        let implicit = try Workspace(["a.md": Self.loose])
+        let explicit = try Workspace(["a.md": Self.loose])
+        let input = Data(Self.loose.utf8)
+        let output = try implicit.run(arguments, input: input)
+        #expect(try output == explicit.run(["format"] + arguments, input: input))
+        #expect(try implicit.text("a.md") == explicit.text("a.md"))
+    }
+
+    /// A file with the name of a subcommand is passed as a path.
+    @Test func aPathIsNotTakenAsASubcommand() throws {
+        let workspace = try Workspace(["check": Self.loose])
+        let output = try workspace.run("./check")
+        #expect(output == .init(status: 0, standardOutput: Self.formatted, standardError: ""))
+        #expect(try workspace.run("check") == .init(status: 0, standardOutput: "", standardError: ""))
+    }
+
+    @Test func helpShowsThatTheSubcommandCanBeLeftOut() throws {
+        let output = try Workspace().run("--help")
+        #expect(output.status == 0)
+        #expect(output.standardOutput.contains("\nUSAGE: docc-table-format [<subcommand>] [<arguments>]\n"))
+        #expect(output.standardError == "")
+    }
+
+    /// The usage line of the command does not replace those of its subcommands.
+    @Test(arguments: ["check", "format"])
+    func helpOfASubcommandShowsItsOwnUsage(subcommand: String) throws {
+        let output = try Workspace().run(subcommand, "--help")
+        #expect(output.standardOutput.contains("\nUSAGE: docc-table-format \(subcommand) "))
+    }
+
     // MARK: check
 
     @Test func checkPassesWithoutFindings() throws {
