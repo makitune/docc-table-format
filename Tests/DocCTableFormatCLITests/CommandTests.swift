@@ -29,11 +29,12 @@ import Testing
     }
 
     /// A file with the name of a subcommand is passed as a path.
-    @Test func aPathIsNotTakenAsASubcommand() throws {
-        let workspace = try Workspace(["check": Self.loose])
-        let output = try workspace.run("./check")
+    @Test(arguments: ["check", "lint"])
+    func aPathIsNotTakenAsASubcommand(name: String) throws {
+        let workspace = try Workspace([name: Self.loose])
+        let output = try workspace.run("./\(name)")
         #expect(output == .init(status: 0, standardOutput: Self.formatted, standardError: ""))
-        #expect(try workspace.run("check") == .init(status: 0, standardOutput: "", standardError: ""))
+        #expect(try workspace.run(name) == .init(status: 0, standardOutput: "", standardError: ""))
     }
 
     @Test func helpShowsThatTheSubcommandCanBeLeftOut() throws {
@@ -54,6 +55,7 @@ import Testing
 
     @Test(arguments: [
         [], ["a.md"], ["--output-format", "json", "a.md"], ["--style", "tight", "a.md"], ["missing.md"], ["--write"],
+        ["--help"],
     ])
     func lintIsCheck(arguments: [String]) throws {
         let workspace = try Workspace(["a.md": Self.loose])
@@ -66,6 +68,7 @@ import Testing
     @Test func helpShowsThatLintIsAnAlias() throws {
         let output = try Workspace().run("--help")
         #expect(output.standardOutput.contains("check, lint"))
+        #expect(try Workspace().run("help", "lint") == Workspace().run("help", "check"))
     }
 
     @Test func checkPassesWithoutFindings() throws {
