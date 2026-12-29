@@ -25,6 +25,7 @@ If you are new to the tool, start with <doc:GettingStarted>.
 ### Integration
 
 - <doc:ContinuousIntegration>
+- <doc:VisualStudioCode>
 - <doc:UsingTheLibrary>
 
 ### History of changes

@@ -25,6 +25,7 @@
 ### 組み込み
 
 - <doc:ContinuousIntegration>
+- <doc:VisualStudioCode>
 - <doc:UsingTheLibrary>
 
 ### 変更の記録
