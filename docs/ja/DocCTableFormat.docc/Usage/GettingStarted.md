@@ -80,13 +80,13 @@ docc-table-format format --write guide.md
 
 ### 複数のファイルを渡す
 
-ファイルは、続けて並べるか、パターンで指定します。
+ファイルは、続けて並べるか、フォルダーやパターンで指定します。
 
 ```bash
-docc-table-format check README.md 'docs/**/*.md'
+docc-table-format check README.md docs
 ```
 
-パターンの書き方と、ファイルや表を対象から外す方法は、<doc:ChoosingTables>にあります。
+フォルダーとパターンの指定のしかたと、ファイルや表を対象から外す方法は、<doc:ChoosingTables>にあります。
 
 ファイルを渡さなければ、`check`も`format`も標準入力を読みます。
 ただし、`--write`を付けるときは、ファイルの指定が必要です。

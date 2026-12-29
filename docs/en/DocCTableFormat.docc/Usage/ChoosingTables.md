@@ -4,8 +4,20 @@ How to choose the files and tables to check and format.
 
 ## Overview
 
-Choose files with paths or patterns, and leave some out with `--exclude`.
+Choose files with the paths of files or folders, or with patterns, and leave some out with `--exclude`.
 To leave out a single table, write a comment in the document.
+
+### Choose files with a folder
+
+A folder stands for every `.md` file in it and in the folders below it.
+
+```bash
+docc-table-format check docs
+```
+
+`docs` chooses the same files as the pattern `'docs/**/*.md'`.
+Files and folders whose names start with a dot, such as `.build`, are not included.
+A folder without any `.md` file is an error.
 
 ### Choose files with a pattern
 
@@ -26,9 +38,6 @@ These three are the only symbols you can use.
 None of them matches a name that starts with a dot, such as `.build`.
 If no file matches, it is an error.
 
-You cannot pass a folder as it is either.
-To choose everything below `docs`, write `'docs/**/*.md'` as in the example above.
-
 ### Leave out files
 
 Pass `--exclude` a file, a folder or a pattern, as a path relative to the current folder.
@@ -39,7 +48,7 @@ To leave out more than one, repeat `--exclude`.
 docc-table-format check '**/*.md' --exclude docs/archive --exclude '**/node_modules'
 ```
 
-A file that you pass by name is also left out if it matches `--exclude`.
+A file or folder that you pass by name is also left out if it matches `--exclude`.
 If every file is left out, the command ends without an error and without doing anything.
 
 ### Leave out a single table

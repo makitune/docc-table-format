@@ -30,8 +30,8 @@ swift build -c release
 ### 使い方
 
 ```bash
-docc-table-format check README.md 'docs/**/*.md'
-docc-table-format format --write 'docs/**/*.md'
+docc-table-format check README.md docs
+docc-table-format format --write docs
 ```
 
 `check`は、表の誤りと、整形で変わる行を表示します。
@@ -69,8 +69,8 @@ swift build -c release
 ### Usage
 
 ```bash
-docc-table-format check README.md 'docs/**/*.md'
-docc-table-format format --write 'docs/**/*.md'
+docc-table-format check README.md docs
+docc-table-format format --write docs
 ```
 
 `check` shows the mistakes in tables and the lines that formatting would change.
