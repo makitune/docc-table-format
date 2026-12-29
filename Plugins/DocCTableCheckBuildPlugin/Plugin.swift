@@ -49,8 +49,9 @@ private func checkCommands(
         }
         return isSafe
     }
-    // These are arguments of every command.
-    if ![root, workDirectory, tool, runner].allSatisfy(isSafe) { return [] }
+    // The settings file and the stamp are arguments of every command.
+    // The paths of the tools are not checked, because Xcode gives them with `${BUILD_DIR}`, to be replaced.
+    if ![root, workDirectory].allSatisfy(isSafe) { return [] }
     let paths = paths.filter(isSafe)
     if paths.isEmpty { return [] }
     // The command touches this file, which has to be there before the first build.

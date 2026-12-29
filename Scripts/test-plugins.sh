@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs the SwiftPM plugins on a scratch package that depends on this one, and on a copy of this package,
 # and checks what they do.
-# It needs the same dependencies as `swift build` (the network or the cache), and takes about a minute.
+# It needs Xcode and the same dependencies as `swift build` (the network or the cache), and takes about two minutes.
 # The path of this repository must not contain `"` or `\`.
 set -u
 
@@ -155,8 +155,15 @@ cp "$work/messy.md" "$catalog/page.md" || exit 1
 echo '{"style": "wrong"}' >"$pkg/.docc-table-format.json"
 expect "a wrong settings file fails the build" 1 "style" swift_build
 rm "$pkg/.docc-table-format.json" || exit 1
-swift_package clean || exit 1
+# Xcode's build system differs from that of `swift build`, such as in the paths it gives to the plugin.
+xcode_build() {
+    (cd "$pkg" && xcodebuild -scheme App -destination 'platform=macOS' -derivedDataPath "$work/derived" \
+        -skipPackagePluginValidation build)
+}
 cp "$work/messy.md" "$catalog/page.md" || exit 1
+expect "Xcode's build checks the files" 0 "Docs.docc/page.md:1: warning:" xcode_build
+
+swift_package clean || exit 1
 expect "a build after cleaning checks again" 0 "Docs.docc/page.md:1: warning:" swift_build
 
 # In this package itself, SwiftPM looks for the tool in another way than in a package that depends on it.
