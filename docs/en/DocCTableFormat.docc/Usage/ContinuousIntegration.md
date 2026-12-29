@@ -51,12 +51,14 @@ The plugins differ from the command in two ways.
 
 ### Exit codes
 
-| Exit code | `check`                                  | `format`                     |
-| --------- | ---------------------------------------- | ---------------------------- |
-| 0         | There is no error and no formatting diff | Everything was processed     |
-| 1         | There is an error or a formatting diff   | Formatting or writing failed |
-| ^         | A file cannot be read, or a pattern matches no file                    ||
-| 64        | An option or the settings file is wrong                                ||
+| Exit code | `check`                                  | `format`                              |
+| --------- | ---------------------------------------- | ------------------------------------- |
+| 0         | There is no error and no formatting diff | Everything was processed              |
+| 1         | There is an error or a formatting diff   | Formatting would change the structure |
+| 2         | Reading or writing failed, or a folder or unmatched pattern was given           ||
+| 64        | An option or the settings file is wrong                                         ||
+
+If both 1 and 2 apply, the exit code is 2.
 
 A warning about a mistake in a table is not itself a failure.
 However, in a table without errors, `format` turns an empty cell into `||`, which makes a diff, so the exit code is 1.

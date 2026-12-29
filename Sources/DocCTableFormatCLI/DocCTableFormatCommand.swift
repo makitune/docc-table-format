@@ -13,7 +13,10 @@ struct DocCTableFormatCommand: ParsableCommand {
     struct Check: ParsableCommand {
         static let configuration = CommandConfiguration(
             abstract: "Report the mistakes in tables and the changes that formatting would make.",
-            discussion: "Exits with 1 if there is an error or a change, or if a file cannot be read."
+            discussion: """
+                Exits with 1 if there is an error or a change, and with 2 if an input cannot be processed \
+                or the output cannot be written. 2 wins over 1.
+                """
         )
 
         @Option(
@@ -54,10 +57,19 @@ struct DocCTableFormatCommand: ParsableCommand {
                     return !result.isFailure
                 }
             } catch {
-                if outputFormat == .json { try printOutput(JSONFile.encode(jsonFiles)) }
+                if outputFormat == .json { try printJSON(jsonFiles) }
                 throw error
             }
-            if outputFormat == .json { try printOutput(JSONFile.encode(jsonFiles)) }
+            if outputFormat == .json { try printJSON(jsonFiles) }
+        }
+
+        private func printJSON(_ files: [JSONFile]) throws {
+            do {
+                try printOutput(JSONFile.encode(files))
+            } catch {
+                printError("error: \(error.localizedDescription)")
+                throw ExitCode.processingFailure
+            }
         }
     }
 

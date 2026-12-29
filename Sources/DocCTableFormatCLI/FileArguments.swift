@@ -23,8 +23,8 @@ struct FileArguments: ParsableArguments {
         if exclude.contains("") { throw ValidationError("--exclude needs a pattern.") }
     }
 
-    /// Calls `body` with what `compute` gives for each input, and exits with 1 at the end if it returned `false` or
-    /// either of them threw for any input.
+    /// Calls `body` with what `compute` gives for each input, and at the end exits with 2 if either of them threw for
+    /// any input, or else with 1 if `body` returned `false` for any.
     ///
     /// `compute` runs for several inputs at the same time.
     /// `body` runs for one input after the other, in the order of the arguments, so output belongs there.
@@ -37,7 +37,8 @@ struct FileArguments: ParsableArguments {
         let limit = max(1, ProcessInfo.processInfo.activeProcessorCount / 2)
         var waiting = inputs()[...]
         var started: [(input: Input, value: Background<Result<Value, any Error>>)] = []
-        var succeeded = true
+        var rejected = false
+        var failed = false
         while true {
             while started.count < limit, let (input, failure) = waiting.popFirst() {
                 started.append(
@@ -46,13 +47,14 @@ struct FileArguments: ParsableArguments {
             if started.isEmpty { break }
             let (input, value) = started.removeFirst()
             do {
-                if try !body(input, value.wait().get()) { succeeded = false }
+                if try !body(input, value.wait().get()) { rejected = true }
             } catch {
                 printError("\(input.name): error: \(error.localizedDescription)")
-                succeeded = false
+                failed = true
             }
         }
-        if !succeeded { throw ExitCode.failure }
+        if failed { throw ExitCode.processingFailure }
+        if rejected { throw ExitCode.failure }
     }
 
     /// The inputs in the order of the arguments, each once, and the paths and patterns that give none, with the reason.
@@ -130,6 +132,12 @@ enum Input {
     private static func url(of path: String) throws -> URL {
         URL(fileURLWithPath: try realPath(path))
     }
+}
+
+extension ExitCode {
+    /// An input could not be processed, or the output could not be written.
+    /// `failure` is for what was found in the documents.
+    static let processingFailure = ExitCode(2)
 }
 
 struct InputError: LocalizedError {
