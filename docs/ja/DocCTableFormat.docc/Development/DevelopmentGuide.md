@@ -4,7 +4,7 @@
 
 ## 概要
 
-開発には、Swift 6.2以降と、macOS 13以降が必要です。
+開発には、Swift 6.2以降と、macOS 15以降が必要です。
 ユニバーサルバイナリとドキュメントサイトを作るには、Xcodeも必要です。
 コマンドは、リポジトリのルートで実行します。
 
@@ -155,9 +155,10 @@ swift run docc-table-format format --write 'docs/en/**/*.md'
   どれかが失敗している間、Claudeは作業を続ける。
   3回続けて止めた後は、失敗したままであることを知らせて、終了を許す。
 
-- フックは、JSONの処理に`jq`ではなく[`jaq`](https://github.com/01mf02/jaq)を使う
+- フックは、JSONの処理に`jq`を使う
 
-  `jaq`がなければ、エラーを出して何もしない。
+  macOSに標準で入っている。
+  `jq`がなければ、エラーを出して何もしない。
 
 - `settings.json`で、`claude-plugins-official`マーケットプレイスの`swift-lsp`プラグインを有効にしている
 

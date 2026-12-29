@@ -3,14 +3,14 @@
 # while `swift build`, `swift test` or the lint fails.
 # Failure: exit 2 feeds the output back. After 3 blocks in a row, lets the turn end and
 # tells the user instead, so an unfixable failure cannot loop forever.
-command -v jaq >/dev/null || { echo 'stop-check hook: jaq not found' >&2; exit 1; }
+command -v jq >/dev/null || { echo 'stop-check hook: jq not found' >&2; exit 1; }
 input=$(cat)
-session=$(jaq -r '.session_id' <<<"$input")
+session=$(jq -r '.session_id' <<<"$input")
 repo() { git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null; }
 # After EnterWorktree, $CLAUDE_PROJECT_DIR still points to the main checkout and only cwd
 # follows the worktree. If cwd has left this repository (cd into an added directory), use
 # the last cwd in the transcript that was inside it.
-transcript=$(jaq -r '.transcript_path' <<<"$input")
+transcript=$(jq -r '.transcript_path' <<<"$input")
 project=$(repo "$CLAUDE_PROJECT_DIR")
 dir=
 while IFS= read -r d; do
@@ -19,16 +19,16 @@ while IFS= read -r d; do
     break
   fi
 done < <(
-  jaq -r '.cwd' <<<"$input"
+  jq -r '.cwd' <<<"$input"
   tail -r "$transcript" 2>/dev/null |
-    jaq -Rr 'fromjson? | .cwd // empty' 2>/dev/null | uniq
+    jq -Rr 'fromjson? | .cwd // empty' 2>/dev/null | uniq
 )
 dir=${dir:-$CLAUDE_PROJECT_DIR}
 cd "$(git -C "$dir" rev-parse --show-toplevel)" || exit 0
 
 # Changed means uncommitted, or committed since the session started; git also sees edits
 # made through Bash. With no readable start time, check anyway.
-start=$(jaq -Rr 'fromjson? | .timestamp // empty' "$transcript" 2>/dev/null | head -n 1)
+start=$(jq -Rr 'fromjson? | .timestamp // empty' "$transcript" 2>/dev/null | head -n 1)
 if [ -n "$start" ] && [ -z "$(git status --porcelain -- '*.swift')" ] &&
   [ -z "$(git log --since="$start" --diff-merges=first-parent --name-only --format= -- '*.swift')" ]; then
   exit 0
@@ -64,12 +64,12 @@ fi
 out=$(<"$log")
 
 count=0
-if [ "$(jaq -r '.stop_hook_active' <<<"$input")" = true ]; then
+if [ "$(jq -r '.stop_hook_active' <<<"$input")" = true ]; then
   count=$(cat "$count_file" 2>/dev/null || echo 0)
 fi
 count=$((count + 1))
 if [ "$count" -gt 3 ]; then
-  jaq -n --arg m "Stop check gave up: \`$failed\` still fails in $PWD." '{systemMessage: $m}'
+  jq -n --arg m "Stop check gave up: \`$failed\` still fails in $PWD." '{systemMessage: $m}'
   exit 0
 fi
 mkdir -p .build
