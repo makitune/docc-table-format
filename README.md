@@ -35,6 +35,7 @@ docc-table-format format --write docs
 ```
 
 `lint`は、表の誤りと、整形で変わる行を表示します。
+`check`は`lint`の別名です。
 `format --write`は、表の列の幅をそろえて、ファイルを書き換えます。
 本文の空のセルは、左のセルとの結合に変わります。
 
@@ -74,6 +75,7 @@ docc-table-format format --write docs
 ```
 
 `lint` shows the mistakes in tables and the lines that formatting would change.
+`check` is an alias of `lint`.
 `format --write` lines up the columns of the tables and rewrites the files.
 It turns an empty cell in the body into a span with the cell on its left.
 
