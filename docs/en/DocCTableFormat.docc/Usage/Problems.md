@@ -40,7 +40,7 @@ The `text` and `github` forms show a message in English instead of the name of t
 | `Cell N is empty`                                        | `emptyBodyCell`            |
 | `which would span into the header`                       | `rowSpanInFirstBodyRow`    |
 | `below the middle of a column span`                      | `rowSpanInsideColumnSpan`  |
-| `below a cell spanning M`                                | `rowSpanWidth`             |
+| `but the cell it extends`                                | `rowSpanWidth`             |
 | `Cell N has a tab`                                       | `tabInValue`               |
 
 The line number is that of the row with the mistake.
@@ -103,6 +103,7 @@ Otherwise, write a value instead of `^`.
 ### A `^` and the cell above differ in column count
 
 In this example, "big" extends over two columns, but the `^` below it covers only one.
+The message names the line of the cell that the `^` extends, and the cell, empty or `||`, that makes the widths differ.
 
 ```markdown
 | Item | Description | Notes |
@@ -112,6 +113,9 @@ In this example, "big" extends over two columns, but the `^` below it covers onl
 ```
 
 Here too, join as many columns as the cell above, as in `| ^ || medium |`.
+
+An empty body cell in the second or a later column counts as `||` here.
+If the numbers differ although you did not mean to join cells, write `-` or the like in the cell that the message names.
 
 ### A value has a tab
 

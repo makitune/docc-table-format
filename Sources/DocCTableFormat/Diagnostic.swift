@@ -37,7 +37,10 @@ extension DocCTableFormat {
             ///
             /// The cell that it extends is the first one above it that is not `^`.
             /// Only the columns within the header's width count.
-            case rowSpanWidth(column: Int, width: Int, extendedWidth: Int)
+            /// `extendedLine` is the line of the cell that it extends, numbered as ``Diagnostic/line`` is.
+            /// `emptyCell` is whether the wider of the two spans is wider because of an empty cell, as in `| |`,
+            /// rather than a `||`.
+            case rowSpanWidth(column: Int, width: Int, extendedWidth: Int, extendedLine: Int, emptyCell: Bool)
             /// A body cell after the first one is empty or holds only white space, full width spaces included.
             ///
             /// It is not part of the cell on its left, but is likely meant as `||`, so the spans are checked as if it
@@ -81,8 +84,10 @@ extension DocCTableFormat {
                 "Cell \(column) of the first body row is `^`, which would span into the header."
             case .rowSpanInsideColumnSpan(let column):
                 "Cell \(column) is `^` below the middle of a column span."
-            case .rowSpanWidth(let column, let width, let extendedWidth):
-                "Cell \(column) is `^` spanning \(count(width, "column")) below a cell spanning \(extendedWidth)."
+            case .rowSpanWidth(let column, let width, let extendedWidth, let extendedLine, let emptyCell):
+                rowSpanWidthMessage(
+                    column: column, width: width, extendedWidth: extendedWidth, extendedLine: extendedLine,
+                    emptyCell: emptyCell)
             case .emptyBodyCell(let column):
                 "Cell \(column) is empty. In a table without errors, formatting makes it `||`, which joins it to the cell on its "
                     + "left. To keep it apart, write `-` or `&nbsp;` in it."
@@ -91,6 +96,29 @@ extension DocCTableFormat {
                     + "formatting would turn into spaces. The table is left as it is. Write the tab as `%09` in a destination "
                     + "or `&#9;` in a title or attribute value."
             }
+        }
+
+        /// Says which cell makes one span wider than the other, and gives the two ways to make them equal.
+        private func rowSpanWidthMessage(
+            column: Int, width: Int, extendedWidth: Int, extendedLine: Int, emptyCell: Bool
+        ) -> String {
+            // The first cell that only the wider span covers: writing something in it ends that span there.
+            let cell = column + min(width, extendedWidth)
+            let place = width > extendedWidth ? "of this line" : "on line \(extendedLine)"
+            let cause = emptyCell ? "empty, which counts as `||`" : "`||`"
+            // Telling to add `||` alone is not enough, as the row would then have too many cells.
+            let widen =
+                width > extendedWidth
+                ? "make cell \(column) on line \(extendedLine) span \(width) columns too, with as many cells in that line as in the header"
+                : "make this `^` span \(extendedWidth) columns too, as in `^ \(String(repeating: "|", count: max(0, extendedWidth)))`, "
+                    + "with as many cells in this line as in the header"
+            return
+                "Cell \(column) is `^` spanning \(count(width, "column")), but the cell it extends, cell \(column) on line "
+                + "\(extendedLine), spans \(extendedWidth). The widths differ because cell \(cell) \(place) is \(cause). "
+                + "Write something in cell \(cell) \(place), such as `-`, or \(widen)."
+                // The `^` lines in between have the width of the extended cell, so changing it breaks them.
+                + (line - extendedLine > 1
+                    ? " If you change line \(extendedLine), check the `^` lines below it too." : "")
         }
 
         private func count(_ number: Int, _ noun: String) -> String {

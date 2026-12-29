@@ -40,7 +40,7 @@
 | `Cell N is empty`                                        | `emptyBodyCell`            |
 | `which would span into the header`                       | `rowSpanInFirstBodyRow`    |
 | `below the middle of a column span`                      | `rowSpanInsideColumnSpan`  |
-| `below a cell spanning M`                                | `rowSpanWidth`             |
+| `but the cell it extends`                                | `rowSpanWidth`             |
 | `Cell N has a tab`                                       | `tabInValue`               |
 
 行番号は、誤りのある行を指します。
@@ -103,6 +103,7 @@
 ### `^`と上のセルの列数が違う
 
 次の例では、「大」が2列に広がっているのに、下の`^`は1列だけです。
+文言は、伸ばす先のセルの行番号と、幅の違いの原因になったセル (空のセルか`||`) を示します。
 
 ```markdown
 | 項目 | 説明 | 備考 |
@@ -112,6 +113,9 @@
 ```
 
 この場合も、`| ^ || 中 |`のように、上のセルと同じ数だけ結合します。
+
+本文の2列目以降の空のセルは、`||`とみなして列数を数えます。
+結合するつもりがないのに列数が違うときは、文言が示すセルに`-`などを書きます。
 
 ### 値にタブがある
 

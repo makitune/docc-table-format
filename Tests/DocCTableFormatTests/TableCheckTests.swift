@@ -219,27 +219,37 @@ import Testing
         // `^` spanning a different number of columns than the cell above.
         (
             "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ | 2 | 3 |\n",
-            [(4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
+            [(4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: false))]
         ),
         (
             "| a | b | c |\n| - | - | - |\n| 1 | 2 | 3 |\n| ^ || 3 |\n",
-            [(4, .rowSpanWidth(column: 1, width: 2, extendedWidth: 1))]
+            [(4, .rowSpanWidth(column: 1, width: 2, extendedWidth: 1, extendedLine: 3, emptyCell: false))]
         ),
         (
             "| a | b | c |\n| - | - | - |\n| 1 | big || \n| 1 | ^ | 3 |\n",
-            [(4, .rowSpanWidth(column: 2, width: 1, extendedWidth: 2))]
+            [(4, .rowSpanWidth(column: 2, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: false))]
+        ),
+        // A span made wider by `||`.
+        (
+            "| a | b | c |\n| - | - | - |\n| 色 || 赤 |\n| ^ | 1 ||\n",
+            [(4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: false))]
+        ),
+        // Only `\n`, `\r\n` and `\r` end a line of the file, also for the line of the extended cell.
+        (
+            "one\u{2028}two\n\n| a | b |\n| - | - |\n| 1 ||\n| ^ | 2 |\n",
+            [(6, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 5, emptyCell: false))]
         ),
         // Chained `^` and a `^` below a narrower `^`.
         ("| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ || 3 |\n| ^ || 3 |\n", []),
         (
             "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ || 3 |\n| ^ | 2 | 3 |\n",
-            [(5, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
+            [(5, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: false))]
         ),
         ("| a | b |\n| - | - |\n| 1 | 2 |\n| ^ | ^ |\n", []),
         // A `^` extends the nearest cell above, not the one of an earlier span, also below the first body row.
         (
             "| a | b | c |\n| - | - | - |\n| 1 | 2 | 3 |\n| big || 3 |\n| ^ || 3 |\n| ^ | 2 | 3 |\n",
-            [(6, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
+            [(6, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 4, emptyCell: false))]
         ),
         (
             "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ || 3 |\n| 1 | 2 | 3 |\n| ^ | 2 | 3 |\n| ^ | 2 | 3 |\n",
@@ -251,17 +261,17 @@ import Testing
         (
             "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ | 2 | 3 |\n| ^ | 2 | 3 |\n",
             [
-                (4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2)),
-                (5, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2)),
+                (4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: false)),
+                (5, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: false)),
             ]
         ),
         (
             "| a | b | c |\n| - | - | - |\n| big || 3 |\n| ^ | 2 | 3 |\n| ^ || 3 |\n",
-            [(4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
+            [(4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: false))]
         ),
         (
             "| a | b | c |\n| - | - | - |\n| 1 | 2 | 3 |\n| ^ || 3 |\n| ^ | 2 | 3 |\n",
-            [(4, .rowSpanWidth(column: 1, width: 2, extendedWidth: 1))]
+            [(4, .rowSpanWidth(column: 1, width: 2, extendedWidth: 1, extendedLine: 3, emptyCell: false))]
         ),
         (
             "| a | b | c |\n| - | - | - |\n| big || 3 |\n| 1 | ^ | 3 |\n| 1 | ^ | 3 |\n",
@@ -272,7 +282,10 @@ import Testing
         // Spans over three columns.
         (
             "| a | b | c | d |\n| - | - | - | - |\n| big ||| 4 |\n| ^ || 4 |\n",
-            [(4, .bodyCellCount(header: 4, cells: 3)), (4, .rowSpanWidth(column: 1, width: 2, extendedWidth: 3))]
+            [
+                (4, .bodyCellCount(header: 4, cells: 3)),
+                (4, .rowSpanWidth(column: 1, width: 2, extendedWidth: 3, extendedLine: 3, emptyCell: false)),
+            ]
         ),
         ("| a | b | c | d |\n| - | - | - | - |\n| big ||| 4 |\n| ^ ||| 4 |\n", []),
         (
@@ -290,7 +303,10 @@ import Testing
         // The part of the span within the header's width still counts.
         (
             "| a | b |\n| - | - |\n| 1 |||\n| ^ | 2 |\n",
-            [(3, .bodyCellCount(header: 2, cells: 3)), (4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2))]
+            [
+                (3, .bodyCellCount(header: 2, cells: 3)),
+                (4, .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: false)),
+            ]
         ),
         ("| a | b | c |\n| - | - | - |\n| \\^ || 3 |\n| 1 | 2 | 3 |\n", []),
 
@@ -410,14 +426,18 @@ import Testing
         (
             "| a | b |\n| - | - |\n| 1 | 2 |\n| ^ | |\n",
             [
-                .init(line: 4, severity: .error, problem: .rowSpanWidth(column: 1, width: 2, extendedWidth: 1)),
+                .init(
+                    line: 4, severity: .error,
+                    problem: .rowSpanWidth(column: 1, width: 2, extendedWidth: 1, extendedLine: 3, emptyCell: true)),
                 .init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 2)),
             ]
         ),
         (
             "| a | b | c |\n| - | - | - |\n| 1 || 3 |\n| ^ || |\n",
             [
-                .init(line: 4, severity: .error, problem: .rowSpanWidth(column: 1, width: 3, extendedWidth: 2)),
+                .init(
+                    line: 4, severity: .error,
+                    problem: .rowSpanWidth(column: 1, width: 3, extendedWidth: 2, extendedLine: 3, emptyCell: true)),
                 .init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 3)),
             ]
         ),
@@ -429,7 +449,9 @@ import Testing
             "| a | b |\n| - | - |\n| 1 | |\n| ^ | 2 |\n",
             [
                 .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2)),
-                .init(line: 4, severity: .error, problem: .rowSpanWidth(column: 1, width: 1, extendedWidth: 2)),
+                .init(
+                    line: 4, severity: .error,
+                    problem: .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: true)),
             ]
         ),
         (
@@ -443,12 +465,24 @@ import Testing
             "| a | b |\n| - | - |\n| 1 ||\n| ^ | |\n",
             [.init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 2))]
         ),
+        (
+            "| a | b | c |\n| - | - | - |\n| 色 |  | 赤 |\n| ^ | 1 |  |\n",
+            [
+                .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2)),
+                .init(
+                    line: 4, severity: .error,
+                    problem: .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: true)),
+                .init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 3)),
+            ]
+        ),
         // A cell with only full width spaces is empty too.
         (
             "| a | b |\n| - | - |\n| 1 | \u{3000} |\n| ^ | 2 |\n",
             [
                 .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2)),
-                .init(line: 4, severity: .error, problem: .rowSpanWidth(column: 1, width: 1, extendedWidth: 2)),
+                .init(
+                    line: 4, severity: .error,
+                    problem: .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: true)),
             ]
         ),
         // An empty first cell is an error, also when it spans columns.
@@ -655,12 +689,36 @@ import Testing
         (.rowSpanInFirstBodyRow(column: 2), "Cell 2 of the first body row is `^`, which would span into the header."),
         (.rowSpanInsideColumnSpan(column: 2), "Cell 2 is `^` below the middle of a column span."),
         (
-            .rowSpanWidth(column: 1, width: 1, extendedWidth: 2),
-            "Cell 1 is `^` spanning 1 column below a cell spanning 2."
+            .rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: true),
+            """
+            Cell 1 is `^` spanning 1 column, but the cell it extends, cell 1 on line 3, spans 2. The widths differ because cell 2 \
+            on line 3 is empty, which counts as `||`. Write something in cell 2 on line 3, such as `-`, or make \
+            this `^` span 2 columns too, as in `^ ||`, with as many cells in this line as in the header.
+            """
         ),
         (
-            .rowSpanWidth(column: 1, width: 2, extendedWidth: 1),
-            "Cell 1 is `^` spanning 2 columns below a cell spanning 1."
+            .rowSpanWidth(column: 2, width: 1, extendedWidth: 3, extendedLine: 12, emptyCell: false),
+            """
+            Cell 2 is `^` spanning 1 column, but the cell it extends, cell 2 on line 12, spans 3. The widths differ because cell \
+            3 on line 12 is `||`. Write something in cell 3 on line 12, such as `-`, or make this `^` span 3 \
+            columns too, as in `^ |||`, with as many cells in this line as in the header.
+            """
+        ),
+        (
+            .rowSpanWidth(column: 1, width: 2, extendedWidth: 1, extendedLine: 3, emptyCell: false),
+            """
+            Cell 1 is `^` spanning 2 columns, but the cell it extends, cell 1 on line 3, spans 1. The widths differ because cell \
+            2 of this line is `||`. Write something in cell 2 of this line, such as `-`, or make cell 1 on line \
+            3 span 2 columns too, with as many cells in that line as in the header.
+            """
+        ),
+        (
+            .rowSpanWidth(column: 1, width: 2, extendedWidth: 1, extendedLine: 3, emptyCell: true),
+            """
+            Cell 1 is `^` spanning 2 columns, but the cell it extends, cell 1 on line 3, spans 1. The widths differ \
+            because cell 2 of this line is empty, which counts as `||`. Write something in cell 2 of this line, such \
+            as `-`, or make cell 1 on line 3 span 2 columns too, with as many cells in that line as in the header.
+            """
         ),
         (
             .tabInValue(column: 2),
@@ -676,6 +734,13 @@ import Testing
     ])
     func describesProblems(problem: Problem, message: String) {
         #expect(DocCTableFormat.Diagnostic(line: 1, severity: .error, problem: problem).message == message)
+    }
+
+    @Test(arguments: [(4, false), (5, true)])
+    func pointsToTheSpansInBetween(line: Int, mentions: Bool) {
+        let problem = Problem.rowSpanWidth(column: 1, width: 1, extendedWidth: 2, extendedLine: 3, emptyCell: false)
+        let message = DocCTableFormat.Diagnostic(line: line, severity: .error, problem: problem).message
+        #expect(message.hasSuffix(" If you change line 3, check the `^` lines below it too.") == mentions)
     }
 
     /// Lines, each with whether swift-cmark's `table_start` scanner takes it for a delimiter row.
