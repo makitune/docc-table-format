@@ -52,6 +52,22 @@ import Testing
 
     // MARK: check
 
+    @Test(arguments: [
+        [], ["a.md"], ["--output-format", "json", "a.md"], ["--style", "tight", "a.md"], ["missing.md"], ["--write"],
+    ])
+    func lintIsCheck(arguments: [String]) throws {
+        let workspace = try Workspace(["a.md": Self.loose])
+        let input = Data(Self.loose.utf8)
+        let output = try workspace.run(["lint"] + arguments, input: input)
+        #expect(try output == workspace.run(["check"] + arguments, input: input))
+        #expect(try workspace.text("a.md") == Self.loose)
+    }
+
+    @Test func helpShowsThatLintIsAnAlias() throws {
+        let output = try Workspace().run("--help")
+        #expect(output.standardOutput.contains("check, lint"))
+    }
+
     @Test func checkPassesWithoutFindings() throws {
         let output = try Workspace(["a.md": Self.formatted]).run("check", "a.md")
         #expect(output == .init(status: 0, standardOutput: "", standardError: ""))

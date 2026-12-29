@@ -75,10 +75,11 @@ You can leave out `format`.
 `docc-table-format --write guide.md` does the same as the command above.
 `docc-table-format` on its own reads the standard input instead of showing the help.
 To show the help, run `docc-table-format --help`.
-To pass a file or folder named `check`, `format` or `help` first, write it as in `./check`.
+To pass a file or folder named `check`, `lint`, `format` or `help` first, write it as in `./check`.
 
 `format` does not report the mistakes in tables, and leaves those it cannot fix as they are.
 To see the mistakes, use `check`.
+`lint` is an alias of `check` and does the same.
 
 > Important: `format` turns an empty cell in the body into a span with the cell on its left.
 > To keep a cell blank, see "Empty cells" in <doc:CellSpans>.

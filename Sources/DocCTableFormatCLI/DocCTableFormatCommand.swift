@@ -19,7 +19,8 @@ struct DocCTableFormatCommand: ParsableCommand {
             discussion: """
                 Exits with 1 if there is an error or a change, and with 2 if an input cannot be processed \
                 or the output cannot be written. 2 wins over 1.
-                """
+                """,
+            aliases: ["lint"]
         )
 
         @Option(
