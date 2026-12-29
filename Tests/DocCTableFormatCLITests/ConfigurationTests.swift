@@ -2,7 +2,7 @@ import DocCTableFormat
 import Foundation
 import Testing
 
-@testable import DocCTableFormatCLI
+@testable import docc_table_format
 
 /// The settings file, `.docc-table-format.json`.
 @Suite struct ConfigurationTests {

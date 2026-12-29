@@ -8,12 +8,13 @@ import PackagePlugin
 func runDocCTableFormat(_ subcommand: String, context: PluginContext, arguments: [String]) throws {
     let root = context.package.directoryURL
     var tool = [subcommand]
-    if subcommand == "format" && !arguments.contains("--write") { tool.append("--write") }
+    // After `--`, `--write` is the name of a file.
+    if subcommand == "format" && !arguments.prefix(while: { $0 != "--" }).contains("--write") { tool.append("--write") }
     tool += arguments
     if !hasPaths(arguments) { tool.append("**/*.md") }
 
     let process = Process()
-    process.executableURL = try context.tool(named: "DocCTableFormatCLI").url
+    process.executableURL = try context.tool(named: "docc-table-format").url
     process.arguments = tool
     // The patterns and `--exclude` are relative to the package.
     process.currentDirectoryURL = root

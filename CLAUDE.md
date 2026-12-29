@@ -12,7 +12,7 @@ Before the first change, enter one with `EnterWorktree`, unless the session is a
 ## Before handing work back
 
 Run `Scripts/check.sh`, fix what fails, and read the formatted table it prints last.
-It runs `swift build`, `swift test` and the lint, and also `Scripts/test-plugins.sh` when `Plugins/` or that script differ from `main`.
+It runs `swift build`, `swift test` and the lint, and also `Scripts/test-plugins.sh` when `Package.swift`, `Plugins/` or that script differ from `main`.
 To run one suite or test while iterating: `swift test --filter <name>`.
 
 ## DocC span rules

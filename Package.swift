@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.macOS(.v13)],
     products: [
         .library(name: "DocCTableFormat", targets: ["DocCTableFormat"]),
-        .executable(name: "docc-table-format", targets: ["DocCTableFormatCLI"]),
+        .executable(name: "docc-table-format", targets: ["docc-table-format"]),
         .plugin(name: "DocCTableCheckPlugin", targets: ["DocCTableCheckPlugin"]),
         .plugin(name: "DocCTableFormatPlugin", targets: ["DocCTableFormatPlugin"]),
     ],
@@ -20,24 +20,26 @@ let package = Package(
             dependencies: [.product(name: "Markdown", package: "swift-markdown")]
         ),
         .executableTarget(
-            name: "DocCTableFormatCLI",
+            // The plugins find a product by the name of a target, so this is the name of the product.
+            name: "docc-table-format",
             dependencies: [
                 "DocCTableFormat",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
-            ]
+            ],
+            path: "Sources/DocCTableFormatCLI"
         ),
         .plugin(
             name: "DocCTableCheckPlugin",
             capability: .command(
                 intent: .custom(verb: "docc-table-check", description: "Check the tables of Markdown files")),
-            dependencies: ["DocCTableFormatCLI"]
+            dependencies: ["docc-table-format"]
         ),
         .plugin(
             name: "DocCTableFormatPlugin",
             capability: .command(
                 intent: .custom(verb: "docc-table-format", description: "Line up the tables of Markdown files"),
                 permissions: [.writeToPackageDirectory(reason: "Rewrite the Markdown files.")]),
-            dependencies: ["DocCTableFormatCLI"]
+            dependencies: ["docc-table-format"]
         ),
         .testTarget(
             name: "DocCTableFormatTests",
@@ -46,7 +48,7 @@ let package = Package(
         ),
         .testTarget(
             name: "DocCTableFormatCLITests",
-            dependencies: ["DocCTableFormat", "DocCTableFormatCLI"]
+            dependencies: ["DocCTableFormat", "docc-table-format"]
         ),
     ]
 )

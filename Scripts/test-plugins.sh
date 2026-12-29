@@ -1,6 +1,7 @@
 #!/bin/bash
-# Runs the SwiftPM plugins on a scratch package that depends on this one, and checks what they do.
-# It needs the same dependencies as `swift build` (the network or the cache), and takes about half a minute.
+# Runs the SwiftPM plugins on a scratch package that depends on this one, and on a copy of this package,
+# and checks what they do.
+# It needs the same dependencies as `swift build` (the network or the cache), and takes about a minute.
 # The path of this repository must not contain `"` or `\`.
 set -u
 
@@ -98,10 +99,27 @@ expect_file "format --write leaves the other files" "$pkg/docs/messy.md" "$work/
 expect "format rewrites" 0 "" swift_package --allow-writing-to-package-directory docc-table-format
 expect "check passes after format" 0 "" swift_package docc-table-check
 expect_file "format leaves the folders that start with a dot" "$pkg/.hidden/messy.md" "$work/messy.md"
+cp "$work/messy.md" "$pkg/--write" || exit 1
+expect "format rewrites a file named like an option" 0 "" swift_package --allow-writing-to-package-directory docc-table-format -- --write
+expect "the file named like an option is formatted" 0 "" swift_package docc-table-check -- --write
 echo '{"style": "tight"}' >"$pkg/.docc-table-format.json"
 expect "the settings file of the package is used" 1 "docs/good.md" swift_package docc-table-check
 echo '{}' >"$work/other.json"
 expect "--config wins over the settings file" 0 "" swift_package docc-table-check --config "$work/other.json"
+
+# In this package itself, SwiftPM looks for the tool in another way than in a package that depends on it.
+# A copy is used, so that nothing in the repository is rewritten.
+own="$work/own"
+mkdir -p "$own/docs" || exit 1
+cp -R "$root/Package.swift" "$root/Sources" "$root/Plugins" "$root/Tests" "$own/" || exit 1
+if [ -f "$root/Package.resolved" ]; then cp "$root/Package.resolved" "$own/" || exit 1; fi
+cp "$work/messy.md" "$own/docs/messy.md" || exit 1
+own_package() { swift package --package-path "$own" "$@"; }
+
+# `Tests` has fixtures that are broken on purpose.
+expect "check runs in this package" 1 "docs/messy.md" own_package docc-table-check --exclude Tests
+expect "format runs in this package" 0 "" own_package --allow-writing-to-package-directory docc-table-format --exclude Tests
+expect "check passes after format in this package" 0 "" own_package docc-table-check --exclude Tests
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures failed."

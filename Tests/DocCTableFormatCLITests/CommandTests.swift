@@ -2,7 +2,7 @@ import DocCTableFormat
 import Foundation
 import Testing
 
-@testable import DocCTableFormatCLI
+@testable import docc_table_format
 
 /// Runs the built command.
 @Suite struct CommandTests {
