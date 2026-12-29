@@ -14,9 +14,8 @@ struct DocCTableFormatCommand: ParsableCommand {
         static let configuration = CommandConfiguration(
             abstract: "Report the mistakes in tables and the changes that formatting would make.",
             discussion: """
-                Exits with 1 if there is an error or a change, and with 2 if a file cannot be read, a path is a \
-                folder, a pattern matches no file or the output cannot be written, \
-                even if there is also an error or a change.
+                Exits with 1 if there is an error or a change, and with 2 if an input cannot be processed \
+                or the output cannot be written. 2 wins over 1.
                 """
         )
 
