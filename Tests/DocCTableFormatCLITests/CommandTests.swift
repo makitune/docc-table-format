@@ -173,8 +173,9 @@ import Testing
         }
         let workspace = try Workspace(files)
         try workspace.write(Data([0xFF]), to: "invalid.md")
+        try workspace.write(Data(), to: "empty/a.txt")
         var arguments = (0...30).map { "\($0).md" }
-        for (index, argument) in [(3, "missing.md"), (9, "folder"), (15, "'no*.md'"), (20, "invalid.md")] {
+        for (index, argument) in [(3, "missing.md"), (9, "empty"), (15, "'no*.md'"), (20, "invalid.md")] {
             arguments.insert(argument, at: index)
         }
         // One pipe for both outputs shows the order between them too.
@@ -435,6 +436,44 @@ import Testing
         #expect(try files("**/*.md", "--exclude", "**/*.md") == [])
     }
 
+    @Test func takesTheMarkdownFilesInAFolder() throws {
+        let workspace = try Workspace([
+            "docs/a.md": Self.loose, "docs/old/c.md": Self.loose, "docs/d.txt": Self.loose,
+            "docs/.hidden.md": Self.loose, "docs/.build/e.md": Self.loose, ".github/f.md": Self.loose,
+            // The name of a folder is not a pattern.
+            "a*/g.md": Self.loose, "ab/h.md": Self.loose,
+        ])
+        try FileManager.default.createSymbolicLink(
+            atPath: workspace.url.appendingPathComponent("link").path, withDestinationPath: "docs")
+        func files(_ arguments: String...) throws -> [String] {
+            let output = try workspace.run(["check"] + arguments)
+            #expect(output.standardError == "")
+            let files = output.standardOutput.split(separator: "\n").map { String($0.prefix { $0 != ":" }) }
+            #expect(output.status == (files.isEmpty ? 0 : 1))
+            return files
+        }
+        #expect(try files("docs") == ["docs/a.md", "docs/old/c.md"])
+        #expect(try files("link") == ["link/a.md", "link/old/c.md"])
+        let absolute = workspace.url.appendingPathComponent("docs").path
+        #expect(try files(absolute) == ["\(absolute)/a.md", "\(absolute)/old/c.md"])
+        #expect(try files("docs/", "docs/a.md", "docs/**/*.md") == ["docs/a.md", "docs/old/c.md"])
+        #expect(try files(".github") == [".github/f.md"])
+        #expect(try files("a*") == ["a*/g.md"])
+        #expect(try files(".") == ["./a*/g.md", "./ab/h.md", "./docs/a.md", "./docs/old/c.md"])
+        #expect(try files("docs", "--exclude", "docs/old") == ["docs/a.md"])
+        // Nothing left is no mistake.
+        #expect(try files("docs", "--exclude", "docs") == [])
+        #expect(try files("docs", "--exclude", "docs/**") == [])
+    }
+
+    @Test func formatsTheFilesInAFolder() throws {
+        let workspace = try Workspace(["docs/a.md": Self.loose, "docs/old/c.md": Self.loose, "b.md": Self.loose])
+        #expect(try workspace.run("format", "--write", "docs").status == 0)
+        #expect(try workspace.text("docs/a.md") == Self.formatted)
+        #expect(try workspace.text("docs/old/c.md") == Self.formatted)
+        #expect(try workspace.text("b.md") == Self.loose)
+    }
+
     @Test(arguments: [
         // A link to a file that is left out, in the same folder or in one that is left out.
         ["*.md", "--exclude", "a.md"],
@@ -516,15 +555,19 @@ import Testing
         #expect(excluding == .init(status: 0, standardOutput: "", standardError: ""))
         // Nothing but folders that are left out is no mistake either.
         #expect(try workspace.run("check", "secret/*.md", "--exclude", "secret").status == 0)
+        let folder = try workspace.run("check", "secret")
+        #expect(folder.status == 2)
+        #expect(folder.standardError.hasPrefix("secret: error: "))
+        #expect(!folder.standardError.contains("has no .md file"))
     }
 
     @Test(arguments: [
         ("missing.md", "missing.md: error: "),
         ("*.txt", "*.txt: error: No file matches this pattern.\n"),
-        ("docs", "docs: error: This is a folder. Use a pattern such as 'docs/**/*.md'.\n"),
+        ("empty", "empty: error: This folder has no .md file.\n"),
     ])
     func failsForAPathWithoutAFile(path: String, message: String) throws {
-        let workspace = try Workspace(["a.md": Self.loose, "docs/b.md": ""])
+        let workspace = try Workspace(["a.md": Self.loose, "empty/.hidden.md": Self.loose])
         let output = try workspace.run("format", "--write", path, "a.md")
         #expect(output.status == 2)
         #expect(output.standardError.hasPrefix(message))

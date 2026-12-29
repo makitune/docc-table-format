@@ -41,6 +41,13 @@ struct GlobSearch {
         find(components[...], in: pattern.hasPrefix("/") ? "/" : "")
     }
 
+    /// The files that the pattern `folder/**/*.md` matches, except that `*` and `?` in `folder` stand for themselves.
+    init(markdownFilesIn folder: String, excluding exclusions: [Exclusion]) {
+        self.exclusions = exclusions
+        let root = folder.hasPrefix("/") ? "/" : ""
+        find(["**", "*.md"], in: folder.split(separator: "/").reduce(root) { $0 + $1 + "/" })
+    }
+
     /// - Parameter folder: Empty for the current folder, or else a path that ends with `/`.
     private mutating func find(_ components: ArraySlice<Substring>, in folder: String) {
         guard let component = components.first else { return }

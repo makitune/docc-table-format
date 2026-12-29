@@ -13,7 +13,7 @@ No version has been released yet, so the features planned for the first one are 
 | ^          | ^    | Added | `check`, which reports mistakes in tables and formatting diffs |
 | ^          | ^    | Added | Support for tables in block quotes and lists                   |
 | ^          | ^    | Added | The `docc-table-ignore` comment, which leaves out a table      |
-| ^          | ^    | Added | Choosing files with patterns, and `--exclude`                  |
+| ^          | ^    | Added | Choosing files with folders and patterns, and `--exclude`      |
 | ^          | ^    | Added | Style options and the settings file                            |
 | ^          | ^    | Added | JSON and GitHub Actions annotations as output of `check`       |
 | ^          | ^    | Added | The formatting diff as output of `check`                       |

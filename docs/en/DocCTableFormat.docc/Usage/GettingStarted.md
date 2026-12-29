@@ -79,13 +79,13 @@ To see the mistakes, use `check`.
 
 ### Pass several files
 
-List the files one after another, or use a pattern.
+List the files one after another, or name a folder or use a pattern.
 
 ```bash
-docc-table-format check README.md 'docs/**/*.md'
+docc-table-format check README.md docs
 ```
 
-<doc:ChoosingTables> explains how to write patterns and how to leave out files and tables.
+<doc:ChoosingTables> explains how to choose files with folders and patterns, and how to leave out files and tables.
 
 Without a file, both `check` and `format` read the standard input.
 With `--write`, however, you must pass a file.

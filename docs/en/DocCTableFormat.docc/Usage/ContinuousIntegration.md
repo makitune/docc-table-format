@@ -41,7 +41,7 @@ swift package docc-table-check --exclude docs/archive
 ```
 
 The plugins run in the root of the package, whichever folder of the package you run them in.
-Write files, patterns and `--exclude` as paths relative to the root.
+Write files, folders, patterns and `--exclude` as paths relative to the root.
 They also read the settings file, `.docc-table-format.json`, from the root, unless you pass `--config`.
 
 The plugins differ from the command in two ways.
@@ -55,7 +55,7 @@ The plugins differ from the command in two ways.
 | --------- | ---------------------------------------- | ------------------------------------- |
 | 0         | There is no error and no formatting diff | Everything was processed              |
 | 1         | There is an error or a formatting diff   | Formatting would change the structure |
-| 2         | Reading or writing failed, or a folder or unmatched pattern was given           ||
+| 2         | Reading or writing failed, or a folder or pattern without files was given       ||
 | 64        | An option or the settings file is wrong                                         ||
 
 If both 1 and 2 apply, the exit code is 2.
@@ -78,7 +78,7 @@ A file that `format --write` fails on stays as it was.
 | `diff`           | Only what formatting would change, as a unified diff                      |
 
 The exit code is the same in every form.
-Errors about files that cannot be read and patterns that match no file go to the standard error in every form.
+Errors about files that cannot be read and folders and patterns without files go to the standard error in every form.
 
 As an example, check this `broken.md`.
 

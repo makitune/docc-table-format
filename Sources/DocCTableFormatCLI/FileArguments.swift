@@ -5,10 +5,11 @@ import Foundation
 struct FileArguments: ParsableArguments {
     @Argument(
         help: ArgumentHelp(
-            "The files to read, or the standard input if there are none.",
+            "The files and folders to read, or the standard input if there are none.",
             discussion: """
-                A path may be a quoted glob pattern: `*` and `?` match within a name, and `**` matches any number of \
-                folders. They do not match names that start with a dot.
+                A folder stands for every `.md` file in it and in the folders below it. A path may also be a quoted glob \
+                pattern: `*` and `?` match within a name, and `**` matches any number of folders. Neither a folder nor a \
+                pattern takes in names that start with a dot.
                 """),
         completion: .file())
     var paths: [String] = []
@@ -57,7 +58,7 @@ struct FileArguments: ParsableArguments {
         if rejected { throw ExitCode.failure }
     }
 
-    /// The inputs in the order of the arguments, each once, and the paths and patterns that give none, with the reason.
+    /// The inputs in the order of the arguments, each once, and the folders and patterns that give none, with the reason.
     private func inputs() -> [(input: Input, failure: (any Error)?)] {
         if paths.isEmpty { return [(.standardInput, nil)] }
         var inputs: [(input: Input, failure: (any Error)?)] = []
@@ -67,21 +68,21 @@ struct FileArguments: ParsableArguments {
         for path in paths {
             var files = [path]
             // The shell already expands a pattern without quotes, so a file's name may look like one.
-            if !FileManager.default.fileExists(atPath: path) && Glob.isPattern(path) {
-                let search = GlobSearch(path, excluding: exclusions)
+            let isPattern = !FileManager.default.fileExists(atPath: path) && Glob.isPattern(path)
+            if !isPattern && exclusions.contains(path, folders: &folders) { continue }
+            if isPattern || isFolder(path) {
+                let search =
+                    isPattern
+                    ? GlobSearch(path, excluding: exclusions)
+                    : GlobSearch(markdownFilesIn: path, excluding: exclusions)
                 files = search.files
                 inputs += search.failures.map { (.file($0.path), $0.error) }
                 if files.isEmpty && search.failures.isEmpty && !search.hasExclusions {
-                    inputs.append((.file(path), InputError(errorDescription: "No file matches this pattern.")))
+                    let message = isPattern ? "No file matches this pattern." : "This folder has no .md file."
+                    inputs.append((.file(path), InputError(errorDescription: message)))
                 }
-            } else if exclusions.contains(path, folders: &folders) {
-                continue
-            } else if isFolder(path) {
-                let message = "This is a folder. Use a pattern such as '\(path)/**/*.md'."
-                inputs.append((.file(path), InputError(errorDescription: message)))
-                continue
             }
-            // Patterns can overlap, and a link can lead to another file of the list.
+            // Folders and patterns can overlap, and a link can lead to another file of the list.
             for file in files where seen.insert((try? realPath(file)) ?? file).inserted {
                 inputs.append((.file(file), nil))
             }
