@@ -26,15 +26,7 @@ import Testing
         #expect(output.status == 1)
         #expect(
             output.standardOutput == """
-                --- a.md
-                +++ a.md (formatted)
-                @@ -3,3 +3,3 @@
-                -| a | b |
-                -|-|-|
-                -| 長い ||\u{20}
-                +| a   | b   |
-                +| --- | --- |
-                +| 長い     ||
+                a.md:3: warning: Formatting would change lines 3 to 5. Run `docc-table-format format --write`.
 
                 """)
         #expect(output.standardError == "")
@@ -46,21 +38,18 @@ import Testing
         let output = try Workspace(["a.md": source]).run("check", "a.md")
         #expect(
             output.standardOutput == """
-                --- a.md
-                +++ a.md (formatted)
-                @@ -2,1 +2,1 @@
-                -|-|
-                +| --- |
-                @@ -4,1 +4,1 @@
-                -| 2 |
-                +| 2   |
+                a.md:2: warning: Formatting would change this line. Run `docc-table-format format --write`.
+                a.md:4: warning: Formatting would change this line. Run `docc-table-format format --write`.
 
                 """)
     }
 
     @Test func checkShowsTheChangesWithAnyLineTerminator() throws {
         let output = try Workspace().run("check", input: Data(Self.loose.replacing("\n", with: "\r\n").utf8))
-        #expect(output.standardOutput.contains("\n@@ -3,3 +3,3 @@\n-| a | b |\n"))
+        #expect(
+            output.standardOutput
+                == "<stdin>:3: warning: Formatting would change lines 3 to 5. Run `docc-table-format format --write`.\n"
+        )
     }
 
     @Test func checkFailsForAnErrorWithoutChanges() throws {
@@ -77,7 +66,9 @@ import Testing
         let output = try Workspace(["a.md": source]).run("check", "a.md")
         #expect(output.status == 1)
         #expect(output.standardOutput.hasPrefix("a.md:3: warning: Cell 2 is empty."))
-        #expect(output.standardOutput.hasSuffix("-| 1   |     |\n+| 1        ||\n"))
+        #expect(
+            output.standardOutput.hasSuffix(
+                "\na.md:3: warning: Formatting would change this line. Run `docc-table-format format --write`.\n"))
     }
 
     /// No document has only a warning today, because formatting changes every empty cell that is not near an error.
@@ -177,7 +168,8 @@ import Testing
         let source = "\(quote)| a | b |\n\(quote)|---|---|\n\(quote)| c | |\n"
         let output = try Workspace().run(command, input: Data(source.utf8))
         #expect(output.standardError == "")
-        #expect(output.standardOutput.contains("\(quote)| c        ||\n"))
+        let expected = command == "check" ? "<stdin>:1: warning: Formatting would change" : "\(quote)| c        ||\n"
+        #expect(output.standardOutput.contains(expected))
     }
 
     @Test func formatWritesTheResultToTheStandardOutput() throws {
@@ -305,7 +297,7 @@ import Testing
                 == .init(status: 0, standardOutput: Self.formatted, standardError: ""))
         let check = try workspace.run("check", input: input)
         #expect(check.status == 1)
-        #expect(check.standardOutput.hasPrefix("--- <stdin>\n"))
+        #expect(check.standardOutput.hasPrefix("<stdin>:3: warning: "))
         #expect(try workspace.run("check").status == 0)
     }
 
@@ -354,8 +346,7 @@ import Testing
         func files(_ arguments: String...) throws -> [String] {
             let output = try workspace.run(["check"] + arguments)
             #expect(output.standardError == "")
-            return output.standardOutput.split(separator: "\n").filter { $0.hasPrefix("--- ") }
-                .map { String($0.dropFirst(4)) }
+            return output.standardOutput.split(separator: "\n").map { String($0.prefix { $0 != ":" }) }
         }
         #expect(try files("**/*.md") == ["a.md", "docs/b.md", "docs/old/c.md"])
         #expect(try files("**/**/c.md") == ["docs/old/c.md"])
@@ -397,7 +388,7 @@ import Testing
                 atPath: workspace.url.appendingPathComponent(link).path, withDestinationPath: target)
         }
         let output = try workspace.run("check", target, "--exclude", link)
-        #expect(output.standardOutput.hasPrefix("--- \(target)\n"))
+        #expect(output.standardOutput.hasPrefix("\(target):3: warning: "))
     }
 
     static let ignoresCase: Bool = {

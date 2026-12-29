@@ -6,7 +6,7 @@ How to change the result of formatting with options or a settings file.
 
 By default, the text of a cell has at least one space on each side and is placed by the alignment of its column.
 Use the same options for `check` and `format`.
-If they differ, `check` may report a diff even for a table that was just formatted.
+If they differ, `check` may report lines to change even in a table that was just formatted.
 
 ### Options
 

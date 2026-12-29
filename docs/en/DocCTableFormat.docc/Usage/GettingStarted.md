@@ -50,24 +50,14 @@ Pass the file to `check`.
 docc-table-format check guide.md
 ```
 
-This table has no mistakes, but its columns do not line up, so the lines that formatting would change appear as a diff.
-The lines with `-` are the current content, and those with `+` are the content after formatting.
+This table has no mistakes, but its columns do not line up, so `check` warns about the lines that formatting would change.
+The number after the path is the first line of those lines.
 
-```diff
---- guide.md
-+++ guide.md (formatted)
-@@ -3,4 +3,4 @@
--| Plan | Price | Notes |
--| :-- | --: | --- |
--| Free | $0 | For individuals |
--| Standard | $12 | For teams |
-+| Plan     | Price | Notes           |
-+| :------- | ----: | --------------- |
-+| Free     |    $0 | For individuals |
-+| Standard |   $12 | For teams       |
+```text
+guide.md:3: warning: Formatting would change lines 3 to 6. Run `docc-table-format format --write`.
 ```
 
-If a table has mistakes, their line numbers and descriptions appear before the diff.
+If a table has mistakes, their line numbers and descriptions appear before this warning.
 <doc:Problems> explains the cause of each and how to fix it.
 
 ### Format a table
