@@ -16,4 +16,5 @@ No version has been released yet, so the features planned for the first one are 
 | ^          | ^    | Added | Choosing files with patterns, and `--exclude`                  |
 | ^          | ^    | Added | Style options and the settings file                            |
 | ^          | ^    | Added | JSON and GitHub Actions annotations as output of `check`       |
+| ^          | ^    | Added | Showing the formatting diff with `check --diff`                |
 | ^          | ^    | Added | SwiftPM plugins and the library                                |

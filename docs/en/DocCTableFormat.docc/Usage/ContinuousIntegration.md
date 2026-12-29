@@ -103,6 +103,37 @@ Each line is one finding: `path:line: error` or `warning`, then the message.
 Each run of lines that formatting would change gets one warning.
 With such a warning, the exit code is 1.
 
+### Show only what formatting would change
+
+With `--diff`, `check` shows only what formatting would change, as a unified diff, instead of the problems.
+It does not rewrite the files.
+
+```bash
+docc-table-format check --diff broken.md
+```
+
+```text
+--- broken.md
++++ broken.md (formatted)
+@@ -1,4 +1,4 @@
+-| Item | Value |
+-| --- | --- |
+-| ^ | 1 |
+-| Color | Red |
++| Item  | Value |
++| ----- | ----- |
++| ^     | 1     |
++| Color | Red   |
+```
+
+The diff has no unchanged lines around the changes.
+The diff is meant to be read and does not show line endings such as `\r\n`, so tools like `patch` may fail to apply it.
+To change the files, use `format --write`.
+Problems in tables are not shown, but the exit code is the same as without `--diff`.
+So a file with an error and no line to change ends with 1 and prints nothing.
+A document with a table whose structure formatting would change has no diff, so its error goes to the standard error.
+`--diff` cannot be used with `--output-format github` or `json`.
+
 ### Make GitHub Actions annotations
 
 Run this in the root of the repository.

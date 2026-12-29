@@ -19,25 +19,44 @@ struct DocCTableFormatCommand: ParsableCommand {
         @Option(help: "How to show the results: text, json (one array for all files) or github (annotations).")
         var outputFormat: OutputFormat = .text
 
+        @Flag(
+            help: ArgumentHelp(
+                "Show only the changes that formatting would make, as a unified diff. "
+                    + "Mistakes in tables are not shown, but an error still makes the exit status 1. "
+                    + "Cannot be used with --output-format json or github."))
+        var diff = false
+
         @OptionGroup var files: FileArguments
         @OptionGroup var style: StyleArguments
+
+        func validate() throws {
+            if diff && outputFormat != .text {
+                throw ValidationError("--diff cannot be used with --output-format \(outputFormat.rawValue).")
+            }
+        }
 
         func run() throws {
             let options = try style.formatOptions()
             var jsonFiles: [JSONFile] = []
             do {
-                try files.forEachInput { [outputFormat] input in
+                try files.forEachInput { [diff, outputFormat] input in
                     let report = CheckReport(of: try input.read(), options: options)
                     // Finding the changed lines takes long in a large document, so do it here and not in `body`.
                     let text: String? =
                         switch outputFormat {
-                        case .text: report.description(path: input.name)
+                        case .text: diff ? report.unifiedDiff(path: input.name) : report.description(path: input.name)
                         case .github: report.annotations(path: input.name)
                         case .json: nil
                         }
                     let jsonFile = outputFormat == .json ? report.jsonValue(path: input.name) : nil
-                    return (text: text, jsonFile: jsonFile, isFailure: report.isFailure)
+                    // Without a formatted text there is no diff, so say why, as `format` does.
+                    var formatError: String?
+                    if diff, case .failure(let error) = report.formatted {
+                        formatError = "\(input.name):\(error.line): error: \(error.message)"
+                    }
+                    return (text: text, formatError: formatError, jsonFile: jsonFile, isFailure: report.isFailure)
                 } body: { _, result in
+                    if let formatError = result.formatError { printError(formatError) }
                     if let text = result.text { try printOutput(text) }
                     if let jsonFile = result.jsonFile { jsonFiles.append(jsonFile) }
                     return !result.isFailure
