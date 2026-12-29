@@ -115,7 +115,9 @@ enum OutputFormat: String, ExpressibleByArgument, CaseIterable {
 struct StyleArguments: ParsableArguments {
     @Option(
         help: ArgumentHelp(
-            "The settings file. Without it, \(Configuration.fileName) in the current folder is used if there is one.",
+            "The settings file. Without it, \(Configuration.fileName) in the current folder is used if there is one. "
+                + "It is a JSON object, and each key is optional: style (\"spaced\" or \"tight\"), maxLineWidth "
+                + "(a whole number, at least 1) and alignCellContents (true or false).",
             valueName: "path"),
         completion: .file())
     var config: String?
