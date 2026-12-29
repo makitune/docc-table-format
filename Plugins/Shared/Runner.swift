@@ -8,7 +8,8 @@ import PackagePlugin
 func runDocCTableFormat(_ subcommand: String, context: PluginContext, arguments: [String]) throws {
     let root = context.package.directoryURL
     var tool = [subcommand]
-    if subcommand == "format" && !arguments.contains("--write") { tool.append("--write") }
+    // After `--`, `--write` is the name of a file.
+    if subcommand == "format" && !arguments.prefix(while: { $0 != "--" }).contains("--write") { tool.append("--write") }
     tool += arguments
     if !hasPaths(arguments) { tool.append("**/*.md") }
 
