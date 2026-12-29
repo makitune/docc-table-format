@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs the SwiftPM plugins on a scratch package that depends on this one, and on a copy of this package,
 # and checks what they do.
-# It needs the same dependencies as `swift build` (the network or the cache), and takes about a minute.
+# It needs Xcode and the same dependencies as `swift build` (the network or the cache), and takes about two minutes.
 # The path of this repository must not contain `"` or `\`.
 set -u
 
@@ -107,6 +107,67 @@ echo '{"style": "tight"}' >"$pkg/.docc-table-format.json"
 expect "the settings file of the package is used" 1 "docs/good.md" swift_package docc-table-check
 echo '{}' >"$work/other.json"
 expect "--config wins over the settings file" 0 "" swift_package docc-table-check --config "$work/other.json"
+
+# The build tool plugin, on the same package, so that its dependencies are resolved only once.
+cat >"$pkg/Package.swift" <<PACKAGE
+// swift-tools-version: 6.0
+import PackageDescription
+let package = Package(
+    name: "App",
+    platforms: [.macOS(.v15)],
+    dependencies: [.package(path: "$root")],
+    targets: [
+        .executableTarget(
+            name: "App",
+            exclude: [".hidden"],
+            plugins: [.plugin(name: "DocCTableCheckBuildPlugin", package: "$(basename "$root")")])
+    ]
+)
+PACKAGE
+rm "$pkg/.docc-table-format.json" || exit 1
+catalog="$pkg/Sources/App/Docs.docc"
+mkdir -p "$catalog" "$pkg/Sources/App/.hidden" || exit 1
+swift_build() { swift build --package-path "$pkg"; }
+
+expect "a build succeeds without Markdown files in the target" 0 "!.md:" swift_build
+cp "$work/messy.md" "$pkg/Sources/App/.hidden/messy.md" || exit 1
+expect "a build leaves hidden folders and other folders" 0 "!messy.md:" swift_build
+cp "$work/messy.md" "$catalog/page.md" || exit 1
+expect "a build finds a file added later, and a warning does not fail it" 0 "Docs.docc/page.md:1: warning:" swift_build
+expect "the next build reports it again" 0 "Docs.docc/page.md:1: warning:" swift_build
+printf '| a   | b   |\n| --- | --- |\n| ^   | 2   |\n' >"$catalog/page.md"
+expect "an error fails the build" 1 "Docs.docc/page.md:3: error:" swift_build
+cp "$pkg/docs/good.md" "$catalog/page.md" || exit 1
+expect "a build passes a formatted file" 0 "!page.md:" swift_build
+echo '{"style": "tight"}' >"$pkg/.docc-table-format.json"
+expect "a build uses the settings file of the package" 0 "page.md:1: warning:" swift_build
+rm "$pkg/.docc-table-format.json" || exit 1
+mkdir "$catalog/folder.md" || exit 1
+ln -s nowhere "$catalog/broken-link.md" || exit 1
+rm "$catalog/page.md" "$pkg/Sources/App/.hidden/messy.md" || exit 1
+expect "a build passes a folder and a broken link named like Markdown files" 0 "!.md file" swift_build
+rm -r "$catalog/folder.md" "$catalog/broken-link.md" || exit 1
+mkdir "$catalog/p: error: q" || exit 1
+cp "$work/messy.md" "$catalog/p: error: q/page.md" || exit 1
+expect "a path that looks like an error does not fail the build" 0 "page.md:1: warning:" swift_build
+rm -r "$catalog/p: error: q" || exit 1
+cp "$work/messy.md" "$catalog/page.md" || exit 1
+echo '{"style": "wrong"}' >"$pkg/.docc-table-format.json"
+expect "a wrong settings file fails the build" 1 "style" swift_build
+rm "$pkg/.docc-table-format.json" || exit 1
+# Xcode's build system differs from that of `swift build`, such as in the paths it gives to the plugin.
+xcode_build() {
+    (cd "$pkg" && xcodebuild -scheme App -destination 'platform=macOS' -derivedDataPath "$work/derived" \
+        -skipPackagePluginValidation build)
+}
+cp "$work/messy.md" "$catalog/page.md" || exit 1
+expect "Xcode's build checks the files" 0 "Docs.docc/page.md:1: warning:" xcode_build
+
+swift_package clean || exit 1
+expect "a build after cleaning checks again" 0 "Docs.docc/page.md:1: warning:" swift_build
+mv "$pkg/Sources/App" "$pkg/RealApp" || exit 1
+ln -s ../RealApp "$pkg/Sources/App" || exit 1
+expect "a build checks a target folder that is a link" 0 "Docs.docc/page.md:1: warning:" swift_build
 
 # In this package itself, SwiftPM looks for the tool in another way than in a package that depends on it.
 # A copy is used, so that nothing in the repository is rewritten.

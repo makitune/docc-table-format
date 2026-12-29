@@ -49,6 +49,41 @@ swift package docc-table-check --exclude docs/archive
 - 失敗すると0以外の終了コードになりますが、コマンドの終了コードと同じとは限りません
 - `lint`の文言にある`docc-table-format format --write`は、`swift package --allow-writing-to-package-directory docc-table-format`に読み替えます
 
+### Xcodeのビルドで検査する
+
+`DocCTableCheckBuildPlugin`を使うと、ビルドのたびに`lint`が実行され、Xcodeが`.md`ファイルの該当する行に警告とエラーを表示します。
+
+Swiftパッケージでは、検査したいターゲットの`plugins`に加えます。
+
+パッケージの`platforms`は、`.macOS(.v15)`以上にします。
+それより古いか、指定がないと、macOS向けのビルドが失敗します。
+
+```swift
+.target(
+    name: "MyLibrary",
+    plugins: [.plugin(name: "DocCTableCheckBuildPlugin", package: "docc-table-format")]
+)
+```
+
+Xcodeプロジェクトでは、このパッケージをプロジェクトに追加し、ターゲットの「Build Phases」の「Run Build Tool Plug-ins」に`DocCTableCheckBuildPlugin`を加えます。
+初めてのビルドでは、Xcodeがプラグインを信頼するか確認することがあります。
+
+検査の範囲と結果は、次のとおりです。
+
+- 対象は、プラグインを加えたターゲットの`.md`ファイルで、DocCのカタログ (`.docc`) の中も含みます
+  ドットで始まるファイルとフォルダーは含みません。
+  パッケージのルートの`README.md`のように、ターゲットの外にあるファイルは検査しません。
+  Swiftパッケージでは、ターゲットのフォルダーの中をすべて調べるので、`Package.swift`の`exclude`に書いたファイルも検査します。
+- ライブラリのターゲットに加えると、そのパッケージを依存に使う側のビルドでも検査が実行されます
+- エラーがあると、ビルドが失敗します
+  警告と整形の差分は、表示するだけで、ビルドは成功します。
+- 設定ファイルは、パッケージかプロジェクトのルートの`.docc-table-format.json`を読みます
+- `--exclude`などのオプションは渡せません
+  対象から外す表には、<doc:ChoosingTables>のコメントを付けます。
+- パスに`$`、バッククォート、バックスラッシュのどれかがあると、検査せずに警告を出すことがあります
+  Swiftパッケージではターゲットのフォルダー、Xcodeプロジェクトでは`.md`ファイルと`.docc`のパスが対象です。
+- Xcodeプロジェクトでは、このフェーズがビルドのたびに実行されるという警告も表示されます
+
 ### 終了コード
 
 | 終了コード | `lint`                   | `format`                       |

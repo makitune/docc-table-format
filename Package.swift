@@ -8,6 +8,7 @@ let package = Package(
         .library(name: "DocCTableFormat", targets: ["DocCTableFormat"]),
         .executable(name: "docc-table-format", targets: ["docc-table-format"]),
         .plugin(name: "DocCTableCheckPlugin", targets: ["DocCTableCheckPlugin"]),
+        .plugin(name: "DocCTableCheckBuildPlugin", targets: ["DocCTableCheckBuildPlugin"]),
         .plugin(name: "DocCTableFormatPlugin", targets: ["DocCTableFormatPlugin"]),
     ],
     dependencies: [
@@ -28,6 +29,11 @@ let package = Package(
             ],
             path: "Sources/DocCTableFormatCLI"
         ),
+        .executableTarget(
+            // Only for the build tool plugin.
+            name: "docc-table-build-check",
+            path: "Sources/DocCTableBuildCheck"
+        ),
         .plugin(
             name: "DocCTableCheckPlugin",
             capability: .command(
@@ -40,6 +46,11 @@ let package = Package(
                 intent: .custom(verb: "docc-table-format", description: "Line up the tables of Markdown files"),
                 permissions: [.writeToPackageDirectory(reason: "Rewrite the Markdown files.")]),
             dependencies: ["docc-table-format"]
+        ),
+        .plugin(
+            name: "DocCTableCheckBuildPlugin",
+            capability: .buildTool(),
+            dependencies: ["docc-table-format", "docc-table-build-check"]
         ),
         .testTarget(
             name: "DocCTableFormatTests",
