@@ -16,42 +16,34 @@ struct DocCTableFormatCommand: ParsableCommand {
             discussion: "Exits with 1 if there is an error or a change, or if a file cannot be read."
         )
 
-        @Option(help: "How to show the results: text, json (one array for all files) or github (annotations).")
-        var outputFormat: OutputFormat = .text
-
-        @Flag(
+        @Option(
             help: ArgumentHelp(
-                "Show only the changes that formatting would make, as a unified diff. "
-                    + "Mistakes in tables are not shown, but an error still makes the exit status 1. "
-                    + "Cannot be used with --output-format json or github."))
-        var diff = false
+                "How to show the results: text, json (one array for all files), github (annotations) or diff (a unified "
+                    + "diff of what formatting would change). With diff, mistakes in tables are not shown, but an error "
+                    + "still makes the exit status 1."))
+        var outputFormat: OutputFormat = .text
 
         @OptionGroup var files: FileArguments
         @OptionGroup var style: StyleArguments
-
-        func validate() throws {
-            if diff && outputFormat != .text {
-                throw ValidationError("--diff cannot be used with --output-format \(outputFormat.rawValue).")
-            }
-        }
 
         func run() throws {
             let options = try style.formatOptions()
             var jsonFiles: [JSONFile] = []
             do {
-                try files.forEachInput { [diff, outputFormat] input in
+                try files.forEachInput { [outputFormat] input in
                     let report = CheckReport(of: try input.read(), options: options)
                     // Finding the changed lines takes long in a large document, so do it here and not in `body`.
                     let text: String? =
                         switch outputFormat {
-                        case .text: diff ? report.unifiedDiff(path: input.name) : report.description(path: input.name)
+                        case .text: report.description(path: input.name)
                         case .github: report.annotations(path: input.name)
+                        case .diff: report.unifiedDiff(path: input.name)
                         case .json: nil
                         }
                     let jsonFile = outputFormat == .json ? report.jsonValue(path: input.name) : nil
                     // Without a formatted text there is no diff, so say why, as `format` does.
                     var formatError: String?
-                    if diff, case .failure(let error) = report.formatted {
+                    if outputFormat == .diff, case .failure(let error) = report.formatted {
                         formatError = "\(input.name):\(error.line): error: \(error.message)"
                     }
                     return (text: text, formatError: formatError, jsonFile: jsonFile, isFailure: report.isFailure)
@@ -117,7 +109,7 @@ struct DocCTableFormatCommand: ParsableCommand {
 }
 
 enum OutputFormat: String, ExpressibleByArgument, CaseIterable {
-    case text, json, github
+    case text, json, github, diff
 }
 
 struct StyleArguments: ParsableArguments {

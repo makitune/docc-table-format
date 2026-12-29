@@ -53,10 +53,10 @@ import Testing
     }
 
     @Test func checkDiffShowsOnlyTheChanges() throws {
-        // The empty cell is a warning, which `--diff` leaves out.
+        // The empty cell is a warning, which the diff leaves out.
         let source = "| a   |\n|-|\n| 1   |\n| 2 |\n\n| b   | c   |\n| --- | --- |\n| 3   |     |\n"
         let workspace = try Workspace(["a.md": source, "b.md": Self.formatted])
-        let output = try workspace.run("check", "--diff", "a.md", "b.md")
+        let output = try workspace.run("check", "--output-format", "diff", "a.md", "b.md")
         #expect(
             output
                 == .init(
@@ -79,20 +79,20 @@ import Testing
     }
 
     @Test func checkDiffPassesWithoutFindings() throws {
-        let output = try Workspace(["a.md": Self.formatted]).run("check", "--diff", "a.md")
+        let output = try Workspace(["a.md": Self.formatted]).run("check", "--output-format", "diff", "a.md")
         #expect(output == .init(status: 0, standardOutput: "", standardError: ""))
     }
 
-    /// The exit status is the same as without `--diff`.
+    /// The exit status is the same as in the other formats.
     @Test func checkDiffFailsSilentlyForAnErrorWithoutChanges() throws {
-        let output = try Workspace(["a.md": Self.withError]).run("check", "--diff", "a.md")
+        let output = try Workspace(["a.md": Self.withError]).run("check", "--output-format", "diff", "a.md")
         #expect(output == .init(status: 1, standardOutput: "", standardError: ""))
     }
 
     @Test func checkDiffReportsATableThatCannotBeFormatted() throws {
         // The next file still gets its diff, without the error in its table.
         let workspace = try Workspace(["a.md": Self.unformattable, "b.md": "| a | b |\n|-|-|\n| ^ | 1 |\n"])
-        let output = try workspace.run("check", "--diff", "--output-format", "text", "a.md", "b.md")
+        let output = try workspace.run("check", "--output-format", "diff", "a.md", "b.md")
         #expect(output.status == 1)
         #expect(
             output.standardOutput == """
@@ -108,14 +108,6 @@ import Testing
 
                 """)
         #expect(output.standardError.hasPrefix("a.md:4: error: Formatting the table that starts here"))
-    }
-
-    @Test(arguments: ["json", "github"])
-    func checkDiffRejectsAnotherOutputFormat(format: String) throws {
-        let output = try Workspace(["a.md": Self.loose]).run("check", "--diff", "--output-format", format, "a.md")
-        #expect(output.status == 64)
-        #expect(output.standardOutput == "")
-        #expect(output.standardError.contains("--diff cannot be used with --output-format \(format)."))
     }
 
     @Test func checkFailsForAnErrorWithoutChanges() throws {
