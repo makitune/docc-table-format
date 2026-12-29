@@ -7,6 +7,8 @@ struct DocCTableFormatCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "docc-table-format",
         abstract: "Format and check Markdown tables, including DocC cell spans.",
+        // The generated line shows the subcommand as required.
+        usage: "docc-table-format [<subcommand>] [<arguments>]",
         subcommands: [Check.self, Format.self],
         defaultSubcommand: Format.self
     )

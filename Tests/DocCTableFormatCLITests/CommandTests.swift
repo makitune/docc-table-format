@@ -36,6 +36,12 @@ import Testing
         #expect(try workspace.run("check") == .init(status: 0, standardOutput: "", standardError: ""))
     }
 
+    @Test func helpShowsThatTheSubcommandCanBeLeftOut() throws {
+        let output = try Workspace().run("--help")
+        #expect(output.status == 0)
+        #expect(output.standardOutput.contains("\nUSAGE: docc-table-format [<subcommand>] [<arguments>]\n"))
+    }
+
     // MARK: check
 
     @Test func checkPassesWithoutFindings() throws {
