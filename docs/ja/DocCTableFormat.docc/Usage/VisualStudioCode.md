@@ -14,7 +14,7 @@ VS Codeのタスクで表を検査、整形し、警告とエラーを該当す�
 SwiftPMのプラグインとして使うなら、この準備の代わりに、後の「SwiftPMプラグインで動かす」のとおりに設定を変えます。
 
 VS Codeで開くフォルダーに、次の内容の`.vscode/tasks.json`を作ります。
-すでにあれば、`tasks`の中の2つを書き足します。
+すでにあれば、`tasks`の中の3つを書き足します。
 
 ```json
 {
@@ -40,6 +40,13 @@ VS Codeで開くフォルダーに、次の内容の`.vscode/tasks.json`を作�
     },
     {
       "label": "docc-table-format format",
+      "dependsOn": ["docc-table-format write", "docc-table-format lint"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "docc-table-format write",
+      "hide": true,
       "type": "process",
       "command": "docc-table-format",
       "args": ["format", "--write", "${fileDirname}/${fileBasenameNoExtension}.md"],
@@ -48,6 +55,9 @@ VS Codeで開くフォルダーに、次の内容の`.vscode/tasks.json`を作�
   ]
 }
 ```
+
+`docc-table-format format`は、ファイルを書き換える`docc-table-format write`と、検査を順に実行します。
+`docc-table-format write`は単独で使わないので、`hide`でタスクの一覧から隠しています。
 
 検査は、開いたフォルダーの中の`.md`ファイルが対象です。
 ただし、`.github`のようにドットで始まる名前のファイルやフォルダーは含みません。
@@ -70,8 +80,9 @@ VS Codeで開くフォルダーに、次の内容の`.vscode/tasks.json`を作�
 
 1. 整形する`.md`ファイルを開きます。
 2. 検査と同じ手順で、`docc-table-format format`を選びます。
-3. もう一度検査します。
-   検査するまでは、整形する前の警告が残ります。
+
+整形の後に検査も実行され、「問題」パネルの表示が新しい結果に変わります。
+整形で直らない誤りと、ほかのファイルの警告は残ります。
 
 書き換えるのは、開いている`.md`ファイルだけです。
 VS Codeの既定の設定では、保存していない編集は、タスクの前に保存されます。
@@ -79,22 +90,26 @@ VS Codeの既定の設定では、保存していない編集は、タスクの�
 `.md`以外のファイルを開いているときは、そのファイルの代わりに、同じフォルダーにある同じ名前の`.md`ファイルを整形します。
 なければエラーになり、何も書き換えません。
 
+整形に失敗すると、検査は実行されず、「問題」パネルの表示は前のまま残ります。
+原因は、ターミナルの出力で確かめてください。
+原因を直したら、もう一度整形するか検査します。
+
 > Important: `format`は、本文の空のセルを、左のセルとの結合に変えます。
 > 空のまま残す方法は、<doc:CellSpans>の「空のセル」にあります。
 
 ### SwiftPMプラグインで動かす
 
 <doc:ContinuousIntegration>の手順でパッケージを依存に加えてあれば、`PATH`に実行ファイルを置かずに使えます。
-上の設定の`command`と`args`を、次のように変えます。
+上の設定のうち、2つのタスクの`command`と`args`を、次のように変えます。
 
-検査のタスクは、次のとおりです。
+`docc-table-format lint`は、次のとおりです。
 
 ```json
 "command": "swift",
 "args": ["package", "docc-table-check"],
 ```
 
-整形のタスクは、次のとおりです。
+`docc-table-format write`は、次のとおりです。
 
 ```json
 "command": "swift",

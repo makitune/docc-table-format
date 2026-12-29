@@ -14,7 +14,7 @@ First, follow <doc:GettingStarted> so that `docc-table-format` runs by its name 
 If you use the tool as a SwiftPM plugin, change the settings as in "Run the SwiftPM plugins" below instead.
 
 In the folder that you open in VS Code, make `.vscode/tasks.json` with this content.
-If the file already exists, add the two items in `tasks` to it.
+If the file already exists, add the three items in `tasks` to it.
 
 ```json
 {
@@ -40,6 +40,13 @@ If the file already exists, add the two items in `tasks` to it.
     },
     {
       "label": "docc-table-format format",
+      "dependsOn": ["docc-table-format write", "docc-table-format lint"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "docc-table-format write",
+      "hide": true,
       "type": "process",
       "command": "docc-table-format",
       "args": ["format", "--write", "${fileDirname}/${fileBasenameNoExtension}.md"],
@@ -48,6 +55,9 @@ If the file already exists, add the two items in `tasks` to it.
   ]
 }
 ```
+
+`docc-table-format format` runs `docc-table-format write`, which rewrites the file, and then the check.
+`docc-table-format write` is not for use on its own, so `hide` leaves it out of the list of tasks.
 
 The check covers the `.md` files in the folder that you opened.
 Files and folders whose names start with a dot, such as `.github`, are not included.
@@ -70,8 +80,9 @@ Look for such errors in the output in the terminal.
 
 1. Open the `.md` file to format.
 2. Choose `docc-table-format format` in the same way as for the check.
-3. Run the check again.
-   Until you do, the warnings from before formatting remain.
+
+The check runs after formatting, and the Problems panel changes to the new results.
+Mistakes that formatting does not fix, and warnings about other files, remain.
 
 Only the open `.md` file is rewritten.
 By default, VS Code saves unsaved edits before it runs a task.
@@ -79,22 +90,26 @@ By default, VS Code saves unsaved edits before it runs a task.
 If the open file is not a `.md` file, the task formats the `.md` file with the same name in the same folder instead.
 If there is none, the task fails and rewrites nothing.
 
+If formatting fails, the check does not run, and the Problems panel stays as it was.
+Look for the cause in the output in the terminal.
+After you fix it, format or check again.
+
 > Important: `format` turns an empty cell in the body into a span with the cell on its left.
 > To keep a cell blank, see "Empty cells" in <doc:CellSpans>.
 
 ### Run the SwiftPM plugins
 
 If you added the package as a dependency as described in <doc:ContinuousIntegration>, you do not need an executable in your `PATH`.
-Change `command` and `args` in the settings above as follows.
+Change `command` and `args` of two tasks in the settings above as follows.
 
-For the check:
+For `docc-table-format lint`:
 
 ```json
 "command": "swift",
 "args": ["package", "docc-table-check"],
 ```
 
-For formatting:
+For `docc-table-format write`:
 
 ```json
 "command": "swift",
