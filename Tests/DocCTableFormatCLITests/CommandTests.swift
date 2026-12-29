@@ -40,6 +40,14 @@ import Testing
         let output = try Workspace().run("--help")
         #expect(output.status == 0)
         #expect(output.standardOutput.contains("\nUSAGE: docc-table-format [<subcommand>] [<arguments>]\n"))
+        #expect(output.standardError == "")
+    }
+
+    /// The usage line of the command does not replace those of its subcommands.
+    @Test(arguments: ["check", "format"])
+    func helpOfASubcommandShowsItsOwnUsage(subcommand: String) throws {
+        let output = try Workspace().run(subcommand, "--help")
+        #expect(output.standardOutput.contains("\nUSAGE: docc-table-format \(subcommand) "))
     }
 
     // MARK: check
