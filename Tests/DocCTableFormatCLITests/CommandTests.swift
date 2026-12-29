@@ -13,6 +13,21 @@ import Testing
     /// Formatting would make this table a code block.
     static let unformattable = "@A {\n\ttext\n\n\t\t| a |\n\t\t| - |\n}\n"
 
+    // MARK: without a subcommand
+
+    @Test(arguments: [
+        [], ["a.md"], ["--style", "tight", "a.md"], ["--write", "a.md"], ["a.md", "--write"], ["--write"],
+        ["missing.md"], ["--unknown"],
+    ])
+    func withoutASubcommandIsFormat(arguments: [String]) throws {
+        let implicit = try Workspace(["a.md": Self.loose])
+        let explicit = try Workspace(["a.md": Self.loose])
+        let input = Data(Self.loose.utf8)
+        let output = try implicit.run(arguments, input: input)
+        #expect(try output == explicit.run(["format"] + arguments, input: input))
+        #expect(try implicit.text("a.md") == explicit.text("a.md"))
+    }
+
     // MARK: check
 
     @Test func checkPassesWithoutFindings() throws {

@@ -71,6 +71,12 @@ docc-table-format format --write guide.md
 It rewrites only the tables and leaves the other lines as they are.
 Without `--write`, it leaves the file as it is and writes the result to the standard output.
 
+You can leave out `format`.
+`docc-table-format --write guide.md` does the same as the command above.
+`docc-table-format` on its own reads the standard input instead of showing the help.
+To show the help, run `docc-table-format --help`.
+To pass a file named `check`, `format` or `help` first, write it as in `./check`.
+
 `format` does not report the mistakes in tables, and leaves those it cannot fix as they are.
 To see the mistakes, use `check`.
 
