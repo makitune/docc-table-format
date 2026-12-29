@@ -142,6 +142,19 @@ expect "a build passes a formatted file" 0 "!page.md:" swift_build
 echo '{"style": "tight"}' >"$pkg/.docc-table-format.json"
 expect "a build uses the settings file of the package" 0 "page.md:1: warning:" swift_build
 rm "$pkg/.docc-table-format.json" || exit 1
+mkdir "$catalog/folder.md" || exit 1
+ln -s nowhere "$catalog/broken-link.md" || exit 1
+rm "$catalog/page.md" "$pkg/Sources/App/.hidden/messy.md" || exit 1
+expect "a build passes a folder and a broken link named like Markdown files" 0 "!.md file" swift_build
+rm -r "$catalog/folder.md" "$catalog/broken-link.md" || exit 1
+mkdir "$catalog/p: error: q" || exit 1
+cp "$work/messy.md" "$catalog/p: error: q/page.md" || exit 1
+expect "a path that looks like an error does not fail the build" 0 "page.md:1: warning:" swift_build
+rm -r "$catalog/p: error: q" || exit 1
+cp "$work/messy.md" "$catalog/page.md" || exit 1
+echo '{"style": "wrong"}' >"$pkg/.docc-table-format.json"
+expect "a wrong settings file fails the build" 1 "style" swift_build
+rm "$pkg/.docc-table-format.json" || exit 1
 swift_package clean || exit 1
 cp "$work/messy.md" "$catalog/page.md" || exit 1
 expect "a build after cleaning checks again" 0 "Docs.docc/page.md:1: warning:" swift_build

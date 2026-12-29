@@ -33,8 +33,13 @@ enum BuildCheck {
         if process.terminationReason == .uncaughtSignal { exit(2) }
         // Status 1 also covers a change that formatting would make, which is a warning.
         // Only an error should fail the build, and a status of 0 with an error in the output would make Xcode complain.
-        if process.terminationStatus == 1 && !String(decoding: output, as: UTF8.self).contains(": error: ") { return }
+        if process.terminationStatus == 1 && !hasError(String(decoding: output, as: UTF8.self)) { return }
         exit(process.terminationStatus)
+    }
+
+    /// Whether a line is `path:line: error: message`. A path may contain `: error: ` by itself.
+    private static func hasError(_ output: String) -> Bool {
+        output.split(whereSeparator: \.isNewline).contains { $0.contains(#/:[0-9]+: error: /#) }
     }
 
     /// Whether the path is a file, or a folder with a `.md` file, as the tool fails on a folder without one.
@@ -45,7 +50,13 @@ enum BuildCheck {
         let enumerator = FileManager.default.enumerator(
             at: URL(fileURLWithPath: path), includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
         while let url = enumerator?.nextObject() as? URL {
-            if url.pathExtension == "md" { return true }
+            // The tool takes neither a folder named like this nor a link to nothing.
+            var isFolder: ObjCBool = false
+            if url.pathExtension == "md", FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder),
+                !isFolder.boolValue
+            {
+                return true
+            }
         }
         return false
     }

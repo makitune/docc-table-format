@@ -55,6 +55,9 @@ With `DocCTableCheckBuildPlugin`, every build runs `lint`, and Xcode shows the w
 
 In a Swift package, add it to `plugins` of each target to check.
 
+Set `platforms` of the package to `.macOS(.v15)` or later.
+With an older version, or without one, a build for macOS fails.
+
 ```swift
 .target(
     name: "MyLibrary",
@@ -70,12 +73,15 @@ This is what is checked and what happens.
 - The `.md` files of the targets that have the plugin are checked, including those in DocC catalogs (`.docc`)
   Files and folders whose names start with a dot are not included.
   A file outside the targets, such as `README.md` in the root of the package, is not checked.
+  In a Swift package, the whole folder of the target is checked, including the files in `exclude` of `Package.swift`.
+- On a library target, the check also runs in builds of packages that depend on the library
 - An error fails the build
   Warnings and formatting diffs are only shown, and the build succeeds.
 - The settings file is `.docc-table-format.json` in the root of the package or project
 - Options such as `--exclude` cannot be passed
   To leave out a table, use the comment in <doc:ChoosingTables>.
-- A file whose path has `$`, a backtick or a backslash is not checked, and there is a warning instead
+- A path with `$`, a backtick or a backslash may be left unchecked, with a warning instead
+  This is about the folder of the target in a Swift package, and about `.md` files and `.docc` catalogs in an Xcode project.
 - In an Xcode project, there is also a warning that this phase runs in every build
 
 ### Exit codes

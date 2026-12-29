@@ -22,7 +22,9 @@ struct DocCTableCheckBuildPlugin: BuildToolPlugin {
     extension DocCTableCheckBuildPlugin: XcodeBuildToolPlugin {
         func createBuildCommands(context: XcodePluginContext, target: XcodeTarget) throws -> [Command] {
             // A documentation catalog is listed as one folder.
-            let paths = target.inputFiles.map(\.url).filter { ["md", "docc"].contains($0.pathExtension) }
+            let paths = target.inputFiles.map(\.url).filter {
+                ["md", "docc"].contains($0.pathExtension) && !$0.lastPathComponent.hasPrefix(".")
+            }
             return try checkCommands(
                 target: target.displayName, paths: paths, root: context.xcodeProject.directoryURL,
                 workDirectory: context.pluginWorkDirectoryURL,
@@ -40,13 +42,16 @@ private func checkCommands(
     target: String, paths: [URL], root: URL, workDirectory: URL, tool: URL, runner: URL
 ) throws -> [Command] {
     // Xcode puts the arguments into a shell script without escaping what the shell expands.
-    let paths = paths.filter { url in
+    func isSafe(_ url: URL) -> Bool {
         let isSafe = !url.path.contains { "$`\\".contains($0) }
         if !isSafe {
             Diagnostics.warning("Not checked, because the path has `$`, a backtick or a backslash: \(url.path)")
         }
         return isSafe
     }
+    // These are arguments of every command.
+    if ![root, workDirectory, tool, runner].allSatisfy(isSafe) { return [] }
+    let paths = paths.filter(isSafe)
     if paths.isEmpty { return [] }
     // The command touches this file, which has to be there before the first build.
     let stamp = workDirectory.appending(path: "stamp")

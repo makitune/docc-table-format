@@ -22,6 +22,7 @@ DocCのセル結合を保ったまま、Markdownの表を整形、検査する�
 Swift 6.2以降と、macOS 15以降が必要です。
 このリポジトリのフォルダーでビルドし、できた`.build/release/docc-table-format`を、`PATH`の通ったフォルダーにコピーします。
 SwiftPMのプロジェクトでは、プラグインとしても使えます。
+Xcodeのビルドで検査して、`.md`の行に警告とエラーを表示するプラグインもあります。
 
 ```bash
 swift build -c release
@@ -62,6 +63,7 @@ It is under development, and no version has been released yet.
 You need Swift 6.2 or later and macOS 15 or later.
 Build the tool in the folder of this repository, and copy the resulting `.build/release/docc-table-format` to a folder in your `PATH`.
 In a SwiftPM project, you can also use it as a plugin.
+Another plugin checks tables when Xcode builds, and shows warnings and errors on the lines of `.md` files.
 
 ```bash
 swift build -c release
