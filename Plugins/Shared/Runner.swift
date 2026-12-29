@@ -13,7 +13,7 @@ func runDocCTableFormat(_ subcommand: String, context: PluginContext, arguments:
     if !hasPaths(arguments) { tool.append("**/*.md") }
 
     let process = Process()
-    process.executableURL = try context.tool(named: "DocCTableFormatCLI").url
+    process.executableURL = try context.tool(named: "docc-table-format").url
     process.arguments = tool
     // The patterns and `--exclude` are relative to the package.
     process.currentDirectoryURL = root

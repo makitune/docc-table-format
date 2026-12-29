@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import DocCTableFormatCLI
+@testable import docc_table_format
 
 @Suite struct GlobTests {
     static let paths = [
