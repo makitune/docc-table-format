@@ -5,7 +5,7 @@
 ## 概要
 
 `docc-table-format`には、2つのコマンドがあります。
-`check`は、表の誤りと、整形で変わる行を表示します。
+`lint`は、表の誤りと、整形で変わる行を表示します。
 ファイルは変えません。
 `format`は、表の列の幅をそろえます。
 
@@ -26,7 +26,7 @@ swift build -c release
 
 できた`.build/release/docc-table-format`を、`PATH`の通ったフォルダーにコピーします。
 記事のコマンドの例は、こうして`docc-table-format`だけで動く状態を前提にしています。
-コピーせずに試すなら、リポジトリのフォルダーで`swift run docc-table-format check README.md`のように実行します。
+コピーせずに試すなら、リポジトリのフォルダーで`swift run docc-table-format lint README.md`のように実行します。
 
 Swiftの入っていないMacで使うなら、`Scripts/build-universal.sh`で、AppleシリコンとIntelの両方で動く実行ファイルを作れます。
 ビルドする側のMacには、Xcodeが必要です。
@@ -45,10 +45,10 @@ Swiftの入っていないMacで使うなら、`Scripts/build-universal.sh`で�
 | 標準 | 1,200円 | チーム向け |
 ```
 
-`check`にファイルを渡します。
+`lint`にファイルを渡します。
 
 ```bash
-docc-table-format check guide.md
+docc-table-format lint guide.md
 ```
 
 この表に誤りはありませんが、列の幅がそろっていないので、整形で変わる行が警告で表示されます。
@@ -76,11 +76,11 @@ docc-table-format format --write guide.md
 `docc-table-format --write guide.md`は、上のコマンドと同じ動きです。
 何も付けずに`docc-table-format`だけを実行すると、ヘルプは表示せず、標準入力を読みます。
 ヘルプは`docc-table-format --help`で表示します。
-`check`、`lint`、`format`、`help`という名前のファイルやフォルダーを最初に渡すときは、`./check`のように書きます。
+`lint`、`check`、`format`、`help`という名前のファイルやフォルダーを最初に渡すときは、`./check`のように書きます。
 
 `format`は表の誤りを報告せず、直せない誤りはそのまま残します。
-誤りを確かめるには、`check`を使います。
-`lint`は`check`の別名で、同じ動きをします。
+誤りを確かめるには、`lint`を使います。
+`check`は`lint`の別名で、同じ動きをします。
 
 > Important: `format`は、本文の空のセルを、左のセルとの結合に変えます。
 > 空のまま残す方法は、<doc:CellSpans>の「空のセル」にあります。
@@ -90,11 +90,11 @@ docc-table-format format --write guide.md
 ファイルは、続けて並べるか、フォルダーやパターンで指定します。
 
 ```bash
-docc-table-format check README.md docs
+docc-table-format lint README.md docs
 ```
 
 フォルダーとパターンの指定のしかたと、ファイルや表を対象から外す方法は、<doc:ChoosingTables>にあります。
 
-ファイルを渡さなければ、`check`も`format`も標準入力を読みます。
+ファイルを渡さなければ、`lint`も`format`も標準入力を読みます。
 ただし、`--write`を付けるときは、ファイルの指定が必要です。
 ファイルの文字コードは、UTF-8だけに対応しています。

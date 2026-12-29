@@ -4,6 +4,6 @@ import PackagePlugin
 @main
 struct DocCTableCheckPlugin: CommandPlugin {
     func performCommand(context: PluginContext, arguments: [String]) async throws {
-        try runDocCTableFormat("check", context: context, arguments: arguments)
+        try runDocCTableFormat("lint", context: context, arguments: arguments)
     }
 }

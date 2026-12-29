@@ -4,20 +4,20 @@ import Testing
 
 @testable import docc_table_format
 
-/// The `--output-format` of `check`.
+/// The `--output-format` of `lint`.
 @Suite struct OutputFormatTests {
     static let loose = CommandTests.loose
     static let withError = CommandTests.withError
 
     @Test func textIsTheDefault() throws {
         let workspace = try Workspace(["a.md": Self.withError])
-        let text = try workspace.run("check", "--output-format", "text", "a.md")
-        #expect(text == (try workspace.run("check", "a.md")))
+        let text = try workspace.run("lint", "--output-format", "text", "a.md")
+        #expect(text == (try workspace.run("lint", "a.md")))
     }
 
     @Test func jsonShowsTheFindingsOfEachFile() throws {
         let workspace = try Workspace(["a.md": Self.withError, "b.md": CommandTests.formatted, "c.md": Self.loose])
-        let output = try workspace.run("check", "--output-format", "json", "a.md", "b.md", "c.md")
+        let output = try workspace.run("lint", "--output-format", "json", "a.md", "b.md", "c.md")
         #expect(output.status == 1)
         #expect(output.standardError == "")
         #expect(
@@ -66,7 +66,7 @@ import Testing
     }
 
     @Test func jsonShowsATableThatCannotBeFormatted() throws {
-        let output = try Workspace(["a.md": CommandTests.unformattable]).run("check", "--output-format", "json", "a.md")
+        let output = try Workspace(["a.md": CommandTests.unformattable]).run("lint", "--output-format", "json", "a.md")
         #expect(output.status == 1)
         let files = try #require(
             JSONSerialization.jsonObject(with: Data(output.standardOutput.utf8)) as? [[String: Any]])
@@ -76,13 +76,13 @@ import Testing
     }
 
     @Test func jsonIsAnEmptyArrayWithoutFindings() throws {
-        let output = try Workspace(["a.md": CommandTests.formatted]).run("check", "--output-format", "json", "a.md")
+        let output = try Workspace(["a.md": CommandTests.formatted]).run("lint", "--output-format", "json", "a.md")
         #expect(output == .init(status: 0, standardOutput: "[\n\n]\n", standardError: ""))
     }
 
     @Test func jsonStaysValidWhenAFileCannotBeRead() throws {
         let output = try Workspace(["a.md": Self.withError]).run(
-            "check", "--output-format", "json", "a.md", "missing.md")
+            "lint", "--output-format", "json", "a.md", "missing.md")
         #expect(output.status == 2)
         #expect(output.standardError.hasPrefix("missing.md: error:"))
         let files = try #require(
@@ -92,7 +92,7 @@ import Testing
 
     @Test func githubAnnotatesTheLines() throws {
         let source = "| a   | b   |\n| --- | --- |\n| 1   |     |\n| 2   | 3 |\n"
-        let output = try Workspace(["a.md": source]).run("check", "--output-format", "github", "a.md")
+        let output = try Workspace(["a.md": source]).run("lint", "--output-format", "github", "a.md")
         #expect(output.status == 1)
         #expect(
             output.standardOutput == """
@@ -103,7 +103,7 @@ import Testing
     }
 
     @Test func githubAnnotatesAnError() throws {
-        let output = try Workspace(["a.md": Self.withError]).run("check", "--output-format", "github", "a.md")
+        let output = try Workspace(["a.md": Self.withError]).run("lint", "--output-format", "github", "a.md")
         #expect(
             output.standardOutput
                 == "::error file=a.md,line=3::Cell 1 of the first body row is `^`, which would span into the header.\n")
@@ -111,7 +111,7 @@ import Testing
 
     @Test func githubAnnotatesATableThatCannotBeFormatted() throws {
         let output = try Workspace(["a.md": CommandTests.unformattable]).run(
-            "check", "--output-format", "github", "a.md")
+            "lint", "--output-format", "github", "a.md")
         #expect(output.standardOutput.hasPrefix("::error file=a.md,line=4::Formatting the table that starts here"))
     }
 
@@ -125,18 +125,18 @@ import Testing
     }
 
     @Test func githubPrintsNothingWithoutFindings() throws {
-        let output = try Workspace(["a.md": CommandTests.formatted]).run("check", "--output-format", "github", "a.md")
+        let output = try Workspace(["a.md": CommandTests.formatted]).run("lint", "--output-format", "github", "a.md")
         #expect(output == .init(status: 0, standardOutput: "", standardError: ""))
     }
 
     /// Editors and GitHub do not start a new line at a form feed.
     @Test func countsTheLinesOfTheFile() throws {
         let workspace = try Workspace(["a.md": "a\u{0C}b\r\nc\u{2028}\n\n| a |\n|-|\n|long|\n"])
-        let text = try workspace.run("check", "a.md").standardOutput
+        let text = try workspace.run("lint", "a.md").standardOutput
         #expect(text.hasPrefix("a.md:4: warning: Formatting would change lines 4 to 6."))
-        let github = try workspace.run("check", "--output-format", "github", "a.md").standardOutput
+        let github = try workspace.run("lint", "--output-format", "github", "a.md").standardOutput
         #expect(github.hasPrefix("::error file=a.md,line=4,endLine=6::"))
-        let json = try workspace.run("check", "--output-format", "json", "a.md").standardOutput
+        let json = try workspace.run("lint", "--output-format", "json", "a.md").standardOutput
         #expect(json.contains("\"line\" : 4,"))
     }
 
@@ -155,13 +155,13 @@ import Testing
 
     @Test func jsonNamesATabInAValueWithItsColumn() throws {
         let source = "| a   | b   |\n| --- | --- |\n| x | [x](<p\tq>) |\n"
-        let json = try Workspace(["a.md": source]).run("check", "--output-format", "json", "a.md").standardOutput
+        let json = try Workspace(["a.md": source]).run("lint", "--output-format", "json", "a.md").standardOutput
         #expect(json.contains("\"problem\" : \"tabInValue\""))
         #expect(json.contains("\"column\" : 2"))
     }
 
     @Test func rejectsAnUnknownFormat() throws {
-        let output = try Workspace(["a.md": Self.withError]).run("check", "--output-format", "xml", "a.md")
+        let output = try Workspace(["a.md": Self.withError]).run("lint", "--output-format", "xml", "a.md")
         #expect(output.status == 64)
     }
 }

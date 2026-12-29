@@ -48,13 +48,13 @@ The table looks like this.
 | Vegetable | Carrot |
 
 The first row of the body cannot use `^`, because the cell above it is in the header.
-`docc-table-format check` reports it as an error.
+`docc-table-format lint` reports it as an error.
 
 ### Join columns and rows together
 
 Below a cell that spans columns, write `^` followed by `||` to extend it over both columns and rows.
 The lower row must join as many columns as the cell above.
-If the numbers differ, `check` reports an error.
+If the numbers differ, `lint` reports an error.
 
 ```markdown
 | Item | Description | Notes  |
@@ -104,7 +104,7 @@ To keep a cell blank, write `-` or `&nbsp;` in it.
 
 The first cell of a row has no cell on its left, so it cannot be a column span.
 Even if you write `||` there, it does not become a span, and the cell disappears from the page.
-If the first cell is empty or `||`, `docc-table-format check` reports an error.
+If the first cell is empty or `||`, `docc-table-format lint` reports an error.
 `format` turns no empty cell of a table with an error into a span.
 
 <doc:Problems> lists the kinds of mistakes and how to fix them.

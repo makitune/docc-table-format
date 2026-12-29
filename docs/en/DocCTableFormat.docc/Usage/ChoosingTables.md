@@ -12,7 +12,7 @@ To leave out a single table, write a comment in the document.
 A folder stands for every `.md` file in it and in the folders below it.
 
 ```bash
-docc-table-format check docs
+docc-table-format lint docs
 ```
 
 `docs` chooses the same files as the pattern `'docs/**/*.md'`.
@@ -25,7 +25,7 @@ Quote the pattern.
 Otherwise the shell expands it instead of the tool, and the result may differ.
 
 ```bash
-docc-table-format check 'docs/**/*.md'
+docc-table-format lint 'docs/**/*.md'
 ```
 
 | Symbol | Matches                               |
@@ -45,7 +45,7 @@ A folder leaves out everything below it too.
 To leave out more than one, repeat `--exclude`.
 
 ```bash
-docc-table-format check '**/*.md' --exclude docs/archive --exclude '**/node_modules'
+docc-table-format lint '**/*.md' --exclude docs/archive --exclude '**/node_modules'
 ```
 
 A file or folder that you pass by name is also left out if it matches `--exclude`.

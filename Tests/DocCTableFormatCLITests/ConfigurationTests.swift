@@ -42,11 +42,11 @@ import Testing
 
     @Test func checkTakesTheSettingsToo() throws {
         let workspace = try Workspace([Configuration.fileName: #"{"style": "tight"}"#, "a.md": Self.spaced])
-        #expect(try workspace.run("check", "a.md").status == 1)
-        #expect(try workspace.run("check", "--style", "spaced", "a.md").status == 0)
+        #expect(try workspace.run("lint", "a.md").status == 1)
+        #expect(try workspace.run("lint", "--style", "spaced", "a.md").status == 0)
         let width = try Workspace(["a.md": Self.spaced, "ci.json": #"{"maxLineWidth": 12}"#])
-        #expect(try width.run("check", "a.md").status == 0)
-        #expect(try width.run("check", "--config", "ci.json", "a.md").status == 1)
+        #expect(try width.run("lint", "a.md").status == 0)
+        #expect(try width.run("lint", "--config", "ci.json", "a.md").status == 1)
     }
 
     @Test func onlyTheFileInTheCurrentFolderIsRead() throws {
@@ -65,7 +65,7 @@ import Testing
 
     @Test func aFolderAsTheConfigFileStopsTheCommand() throws {
         let workspace = try Workspace(["a.md": Self.source, "dir/x": ""])
-        #expect(try workspace.run("check", "--config", "dir", "a.md").status == 64)
+        #expect(try workspace.run("lint", "--config", "dir", "a.md").status == 64)
     }
 
     @Test func theCommandLineWinsOverTheFile() throws {
@@ -88,7 +88,7 @@ import Testing
     @Test(arguments: [["--style", "loose"], ["--style", "Tight"], ["--tight"], ["--no-tight"]])
     func aWrongStyleOptionIsAnArgumentError(options: [String]) throws {
         let workspace = try Workspace(["a.md": Self.source])
-        for command in ["check", "format"] {
+        for command in ["lint", "format"] {
             let output = try workspace.run([command] + options + ["a.md"])
             #expect(output.status == 64)
             #expect(output.standardOutput == "")
@@ -118,7 +118,7 @@ import Testing
 
     // MARK: Help
 
-    @Test(arguments: ["check", "format"])
+    @Test(arguments: ["lint", "format"])
     func theHelpListsTheKeysAndTheirValues(command: String) throws {
         let output = try Workspace([:]).run(command, "-h")
         #expect(output.status == 0)
@@ -130,7 +130,7 @@ import Testing
     }
 
     /// Fails when a key is added to the settings file and not to the help.
-    @Test(arguments: ["check", "format"])
+    @Test(arguments: ["lint", "format"])
     func theHelpNamesEveryKeyThatIsRead(command: String) throws {
         let workspace = try Workspace([Configuration.fileName: #"{"unknown": 0}"#, "a.md": Self.source])
         // The error for an unknown key lists all the keys.
@@ -163,7 +163,7 @@ import Testing
     ])
     func aBadFileStopsTheCommand(contents: String, message: String) throws {
         let workspace = try Workspace([Configuration.fileName: contents, "a.md": Self.source])
-        for command in ["check", "format"] {
+        for command in ["lint", "format"] {
             let output = try workspace.run(command, "a.md")
             #expect(output.status == 64)
             #expect(output.standardOutput == "")
@@ -173,7 +173,7 @@ import Testing
     }
 
     @Test func aMissingConfigFileStopsTheCommand() throws {
-        let output = try Workspace(["a.md": Self.source]).run("check", "--config", "none.json", "a.md")
+        let output = try Workspace(["a.md": Self.source]).run("lint", "--config", "none.json", "a.md")
         #expect(output.status == 64)
         #expect(output.standardError.contains("Error: none.json: "))
     }

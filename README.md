@@ -30,11 +30,11 @@ swift build -c release
 ### 使い方
 
 ```bash
-docc-table-format check README.md docs
+docc-table-format lint README.md docs
 docc-table-format format --write docs
 ```
 
-`check`は、表の誤りと、整形で変わる行を表示します。
+`lint`は、表の誤りと、整形で変わる行を表示します。
 `format --write`は、表の列の幅をそろえて、ファイルを書き換えます。
 本文の空のセルは、左のセルとの結合に変わります。
 
@@ -69,11 +69,11 @@ swift build -c release
 ### Usage
 
 ```bash
-docc-table-format check README.md docs
+docc-table-format lint README.md docs
 docc-table-format format --write docs
 ```
 
-`check` shows the mistakes in tables and the lines that formatting would change.
+`lint` shows the mistakes in tables and the lines that formatting would change.
 `format --write` lines up the columns of the tables and rewrites the files.
 It turns an empty cell in the body into a span with the cell on its left.
 

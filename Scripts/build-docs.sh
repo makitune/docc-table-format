@@ -13,7 +13,7 @@ if ! diff <(usage ja) <(usage en); then
   exit 1
 fi
 
-swift run docc-table-format check 'docs/ja/DocCTableFormat.docc/**/*.md' 'docs/en/DocCTableFormat.docc/**/*.md'
+swift run docc-table-format lint 'docs/ja/DocCTableFormat.docc/**/*.md' 'docs/en/DocCTableFormat.docc/**/*.md'
 
 # The site is served under the name of the repository, as on GitHub Pages.
 base=docc-table-format

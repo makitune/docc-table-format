@@ -29,7 +29,7 @@ import Testing
     }
 
     /// A file with the name of a subcommand is passed as a path.
-    @Test(arguments: ["check", "lint"])
+    @Test(arguments: ["lint", "check"])
     func aPathIsNotTakenAsASubcommand(name: String) throws {
         let workspace = try Workspace([name: Self.loose])
         let output = try workspace.run("./\(name)")
@@ -45,19 +45,19 @@ import Testing
     }
 
     /// The usage line of the command does not replace those of its subcommands.
-    @Test(arguments: ["check", "format"])
+    @Test(arguments: ["lint", "format"])
     func helpOfASubcommandShowsItsOwnUsage(subcommand: String) throws {
         let output = try Workspace().run(subcommand, "--help")
         #expect(output.standardOutput.contains("\nUSAGE: docc-table-format \(subcommand) "))
     }
 
-    // MARK: check
+    // MARK: lint
 
     @Test(arguments: [
         [], ["a.md"], ["--output-format", "json", "a.md"], ["--style", "tight", "a.md"], ["missing.md"], ["--write"],
         ["--help"],
     ])
-    func lintIsCheck(arguments: [String]) throws {
+    func checkIsLint(arguments: [String]) throws {
         let workspace = try Workspace(["a.md": Self.loose])
         let input = Data(Self.loose.utf8)
         let output = try workspace.run(["lint"] + arguments, input: input)
@@ -65,20 +65,20 @@ import Testing
         #expect(try workspace.text("a.md") == Self.loose)
     }
 
-    @Test func helpShowsThatLintIsAnAlias() throws {
+    @Test func helpShowsThatCheckIsAnAlias() throws {
         let output = try Workspace().run("--help")
-        #expect(output.standardOutput.contains("check, lint"))
+        #expect(output.standardOutput.contains("lint, check"))
         #expect(try Workspace().run("help", "lint") == Workspace().run("help", "check"))
     }
 
     @Test func checkPassesWithoutFindings() throws {
-        let output = try Workspace(["a.md": Self.formatted]).run("check", "a.md")
+        let output = try Workspace(["a.md": Self.formatted]).run("lint", "a.md")
         #expect(output == .init(status: 0, standardOutput: "", standardError: ""))
     }
 
     @Test func checkShowsTheChangesAndFails() throws {
         let workspace = try Workspace(["a.md": Self.loose])
-        let output = try workspace.run("check", "a.md")
+        let output = try workspace.run("lint", "a.md")
         #expect(output.status == 1)
         #expect(
             output.standardOutput == """
@@ -91,7 +91,7 @@ import Testing
 
     @Test func checkShowsEachRunOfChangedLines() throws {
         let source = "| a   |\n|-|\n| 1   |\n| 2 |\n"
-        let output = try Workspace(["a.md": source]).run("check", "a.md")
+        let output = try Workspace(["a.md": source]).run("lint", "a.md")
         #expect(
             output.standardOutput == """
                 a.md:2: warning: Formatting would change this line. Run `docc-table-format format --write`.
@@ -101,7 +101,7 @@ import Testing
     }
 
     @Test func checkShowsTheChangesWithAnyLineTerminator() throws {
-        let output = try Workspace().run("check", input: Data(Self.loose.replacing("\n", with: "\r\n").utf8))
+        let output = try Workspace().run("lint", input: Data(Self.loose.replacing("\n", with: "\r\n").utf8))
         #expect(
             output.standardOutput
                 == "<stdin>:3: warning: Formatting would change lines 3 to 5. Run `docc-table-format format --write`.\n"
@@ -112,7 +112,7 @@ import Testing
         // The empty cell is a warning, which the diff leaves out.
         let source = "| a   |\n|-|\n| 1   |\n| 2 |\n\n| b   | c   |\n| --- | --- |\n| 3   |     |\n"
         let workspace = try Workspace(["a.md": source, "b.md": Self.formatted])
-        let output = try workspace.run("check", "--output-format", "diff", "a.md", "b.md")
+        let output = try workspace.run("lint", "--output-format", "diff", "a.md", "b.md")
         #expect(
             output
                 == .init(
@@ -135,20 +135,20 @@ import Testing
     }
 
     @Test func checkDiffPassesWithoutFindings() throws {
-        let output = try Workspace(["a.md": Self.formatted]).run("check", "--output-format", "diff", "a.md")
+        let output = try Workspace(["a.md": Self.formatted]).run("lint", "--output-format", "diff", "a.md")
         #expect(output == .init(status: 0, standardOutput: "", standardError: ""))
     }
 
     /// The exit status is the same as in the other formats.
     @Test func checkDiffFailsSilentlyForAnErrorWithoutChanges() throws {
-        let output = try Workspace(["a.md": Self.withError]).run("check", "--output-format", "diff", "a.md")
+        let output = try Workspace(["a.md": Self.withError]).run("lint", "--output-format", "diff", "a.md")
         #expect(output == .init(status: 1, standardOutput: "", standardError: ""))
     }
 
     @Test func checkDiffReportsATableThatCannotBeFormatted() throws {
         // The next file still gets its diff, without the error in its table.
         let workspace = try Workspace(["a.md": Self.unformattable, "b.md": "| a | b |\n|-|-|\n| ^ | 1 |\n"])
-        let output = try workspace.run("check", "--output-format", "diff", "a.md", "b.md")
+        let output = try workspace.run("lint", "--output-format", "diff", "a.md", "b.md")
         #expect(output.status == 1)
         #expect(
             output.standardOutput == """
@@ -167,7 +167,7 @@ import Testing
     }
 
     @Test func checkFailsForAnErrorWithoutChanges() throws {
-        let output = try Workspace(["a.md": Self.withError]).run("check", "a.md")
+        let output = try Workspace(["a.md": Self.withError]).run("lint", "a.md")
         #expect(output.status == 1)
         #expect(
             output.standardOutput
@@ -177,7 +177,7 @@ import Testing
     /// An empty cell is only a warning, but formatting changes it.
     @Test func checkFailsForAnEmptyCell() throws {
         let source = "| a   | b   |\n| --- | --- |\n| 1   |     |\n"
-        let output = try Workspace(["a.md": source]).run("check", "a.md")
+        let output = try Workspace(["a.md": source]).run("lint", "a.md")
         #expect(output.status == 1)
         #expect(output.standardOutput.hasPrefix("a.md:3: warning: Cell 2 is empty."))
         #expect(
@@ -196,13 +196,13 @@ import Testing
     }
 
     @Test func checkReportsATableThatCannotBeFormatted() throws {
-        let output = try Workspace(["a.md": Self.unformattable]).run("check", "a.md")
+        let output = try Workspace(["a.md": Self.unformattable]).run("lint", "a.md")
         #expect(output.status == 1)
         #expect(output.standardOutput.hasPrefix("a.md:4: error: Formatting the table that starts here would change"))
     }
 
     /// A file that cannot be processed wins over what is found in the others, whichever comes first.
-    @Test(arguments: [["check"], ["check", "--output-format", "diff"], ["format"]])
+    @Test(arguments: [["lint"], ["lint", "--output-format", "diff"], ["format"]])
     func exitsWith2ForAFailureBesideAMistake(command: [String]) throws {
         let workspace = try Workspace(["a.md": Self.unformattable])
         #expect(try workspace.run(command + ["a.md"]).status == 1)
@@ -212,7 +212,7 @@ import Testing
 
     @Test func checkReportsEveryFile() throws {
         let workspace = try Workspace(["a.md": Self.withError, "b.md": Self.formatted, "c.md": Self.withError])
-        let output = try workspace.run("check", "a.md", "b.md", "c.md")
+        let output = try workspace.run("lint", "a.md", "b.md", "c.md")
         #expect(output.status == 1)
         let files = output.standardOutput.split(separator: "\n").map { $0.prefix { $0 != ":" } }
         #expect(files == ["a.md", "c.md"])
@@ -221,7 +221,7 @@ import Testing
     // MARK: format
 
     /// More files than are processed at a time, the first of which takes the longest, and arguments that fail.
-    @Test(arguments: ["check", "check --output-format github", "format"])
+    @Test(arguments: ["lint", "lint --output-format github", "format"])
     func showsTheResultsInTheOrderOfTheArguments(command: String) throws {
         var files = ["0.md": "| a | b |\n|-|-|\n" + String(repeating: "| 1 | |\n", count: 1000), "folder/a.md": ""]
         for number in 1...30 {
@@ -245,7 +245,7 @@ import Testing
         let paths = (0..<30).map { "\($0).md" }
         var files = Dictionary(uniqueKeysWithValues: paths.map { ($0, Self.loose) })
         files["0.md"] = "| a | b |\n|-|-|\n" + String(repeating: "| 1 | |\n", count: 1000)
-        let output = try Workspace(files).run(["check", "--output-format", "json"] + paths)
+        let output = try Workspace(files).run(["lint", "--output-format", "json"] + paths)
         let results = try #require(
             try JSONSerialization.jsonObject(with: Data(output.standardOutput.utf8)) as? [[String: Any]])
         #expect(results.map { $0["path"] as? String } == paths)
@@ -285,14 +285,14 @@ import Testing
     }
 
     /// Parsing needs more stack for deeper nesting than most threads have.
-    @Test(arguments: ["check", "format"])
+    @Test(arguments: ["lint", "format"])
     func handlesDeepNesting(command: String) throws {
         let quote = String(repeating: ">", count: 1000)
         // The blank cell makes formatting parse a reference on a thread of its own.
         let source = "\(quote)| a | b |\n\(quote)|---|---|\n\(quote)| c | |\n"
         let output = try Workspace().run(command, input: Data(source.utf8))
         #expect(output.standardError == "")
-        let expected = command == "check" ? "<stdin>:1: warning: Formatting would change" : "\(quote)| c        ||\n"
+        let expected = command == "lint" ? "<stdin>:1: warning: Formatting would change" : "\(quote)| c        ||\n"
         #expect(output.standardOutput.contains(expected))
     }
 
@@ -311,7 +311,7 @@ import Testing
         #expect(output == .init(status: 0, standardOutput: "", standardError: ""))
         #expect(try workspace.text("a.md") == Self.formatted)
         #expect(try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int == 0o750)
-        #expect(try workspace.run("check", "a.md").status == 0)
+        #expect(try workspace.run("lint", "a.md").status == 0)
     }
 
     @Test func formatKeepsAFileItCannotFormatAndGoesOn() throws {
@@ -370,14 +370,14 @@ import Testing
         #expect(try workspace.text("a.md") == source)
     }
 
-    @Test(arguments: ["check", "format"])
+    @Test(arguments: ["lint", "format"])
     func failsWhenTheStandardOutputCannotBeWritten(command: String) throws {
         let source = "| a | b |\n|-|-|\n" + String(repeating: "| 1 | 2 |\n", count: 500)
         let workspace = try Workspace(["a.md": source])
         let output = try workspace.runScript(
             "trap '' XFSZ; ulimit -f 4; \"$0\" \(command) a.md > out; echo $?; \"$0\" \(command) a.md >&-; echo $?")
-        // The one line of `check` fits within the limit, so only its finding shows.
-        #expect(output.standardOutput == (command == "check" ? "1\n2\n" : "2\n2\n"))
+        // The one line of `lint` fits within the limit, so only its finding shows.
+        #expect(output.standardOutput == (command == "lint" ? "1\n2\n" : "2\n2\n"))
         #expect(output.standardError.hasPrefix("a.md: error: "))
     }
 
@@ -389,8 +389,8 @@ import Testing
             atPath: workspace.url.appendingPathComponent("link").path, withDestinationPath: "docs/sub")
         #expect(try workspace.run("format", "--write", path, "--exclude", "docs").status == 0)
         #expect(try workspace.text("docs/a.md") == "| docs |\n|-|\n")
-        #expect(try workspace.run("check", path, "--exclude", "a.md").status == 1)
-        #expect(try workspace.run("check", "docs/a.md", "--exclude", "link/../a.md").status == 0)
+        #expect(try workspace.run("lint", path, "--exclude", "a.md").status == 1)
+        #expect(try workspace.run("lint", "docs/a.md", "--exclude", "link/../a.md").status == 0)
         #expect(try workspace.run("format", "--write", path).status == 0)
         #expect(try workspace.text("docs/a.md") == "| docs |\n| ---- |\n")
         #expect(try workspace.text("a.md") == "| root |\n|-|\n")
@@ -409,7 +409,7 @@ import Testing
         let output = try workspace.run(["format"] + arguments)
         #expect(output.standardOutput == expected)
         #expect(try workspace.run(["format", "--write"] + arguments).status == 0)
-        #expect(try workspace.run(["check"] + arguments).status == 0)
+        #expect(try workspace.run(["lint"] + arguments).status == 0)
     }
 
     // MARK: Input
@@ -420,10 +420,10 @@ import Testing
         #expect(
             try workspace.run("format", input: input)
                 == .init(status: 0, standardOutput: Self.formatted, standardError: ""))
-        let check = try workspace.run("check", input: input)
+        let check = try workspace.run("lint", input: input)
         #expect(check.status == 1)
         #expect(check.standardOutput.hasPrefix("<stdin>:3: warning: "))
-        #expect(try workspace.run("check").status == 0)
+        #expect(try workspace.run("lint").status == 0)
     }
 
     @Test func keepsTheByteOrderMarkAndLineTerminators() throws {
@@ -433,7 +433,7 @@ import Testing
         #expect(try workspace.run("format", input: Data(source.utf8)).standardOutput == expected)
         #expect(try workspace.run("format", "--write", "a.md").status == 0)
         #expect(try workspace.data("a.md") == Data(expected.utf8))
-        #expect(try workspace.run("check", "a.md").status == 0)
+        #expect(try workspace.run("lint", "a.md").status == 0)
     }
 
     @Test func rejectsInvalidUTF8() throws {
@@ -442,7 +442,7 @@ import Testing
         let documents = [Data("| a |\n|-|\n| ".utf8) + [0xC3] + Data(" |\n".utf8), Self.loose.data(using: .utf16)!]
         for data in documents {
             try workspace.write(data, to: "a.md")
-            for arguments in [["check", "a.md"], ["format", "a.md"], ["format", "--write", "a.md", "b.md"]] {
+            for arguments in [["lint", "a.md"], ["format", "a.md"], ["format", "--write", "a.md", "b.md"]] {
                 let output = try workspace.run(arguments)
                 #expect(
                     output
@@ -459,7 +459,7 @@ import Testing
         let workspace = try Workspace(["a.md": Self.formatted, "b.md": Self.loose])
         // Without a finding, with one and with a failure before the writing.
         for paths in ["a.md", "b.md", "a.md missing.md"] {
-            let output = try workspace.runScript("exec \"$0\" check --output-format json \(paths) >&-")
+            let output = try workspace.runScript("exec \"$0\" lint --output-format json \(paths) >&-")
             #expect(output.status == 2)
         }
     }
@@ -467,7 +467,7 @@ import Testing
     @Test func leavesOutIgnoredTables() throws {
         let source = "<!-- docc-table-ignore -->\n| a |\n|-|\n| ^ |\n"
         let workspace = try Workspace(["a.md": source])
-        #expect(try workspace.run("check", "a.md") == .init(status: 0, standardOutput: "", standardError: ""))
+        #expect(try workspace.run("lint", "a.md") == .init(status: 0, standardOutput: "", standardError: ""))
         #expect(try workspace.run("format", "a.md").standardOutput == source)
     }
 
@@ -478,7 +478,7 @@ import Testing
             "a.md": Self.loose, "docs/b.md": Self.loose, "docs/old/c.md": Self.loose, "docs/d.txt": Self.loose,
         ])
         func files(_ arguments: String...) throws -> [String] {
-            let output = try workspace.run(["check"] + arguments)
+            let output = try workspace.run(["lint"] + arguments)
             #expect(output.standardError == "")
             return output.standardOutput.split(separator: "\n").map { String($0.prefix { $0 != ":" }) }
         }
@@ -502,7 +502,7 @@ import Testing
         try FileManager.default.createSymbolicLink(
             atPath: workspace.url.appendingPathComponent("link").path, withDestinationPath: "docs")
         func files(_ arguments: String...) throws -> [String] {
-            let output = try workspace.run(["check"] + arguments)
+            let output = try workspace.run(["lint"] + arguments)
             #expect(output.standardError == "")
             let files = output.standardOutput.split(separator: "\n").map { String($0.prefix { $0 != ":" }) }
             #expect(output.status == (files.isEmpty ? 0 : 1))
@@ -548,7 +548,7 @@ import Testing
             try FileManager.default.createSymbolicLink(
                 atPath: workspace.url.appendingPathComponent(link).path, withDestinationPath: target)
         }
-        #expect(try workspace.run(["check"] + arguments) == .init(status: 0, standardOutput: "", standardError: ""))
+        #expect(try workspace.run(["lint"] + arguments) == .init(status: 0, standardOutput: "", standardError: ""))
     }
 
     /// To leave out a link is not to leave out the file that it leads to.
@@ -559,7 +559,7 @@ import Testing
             try FileManager.default.createSymbolicLink(
                 atPath: workspace.url.appendingPathComponent(link).path, withDestinationPath: target)
         }
-        let output = try workspace.run("check", target, "--exclude", link)
+        let output = try workspace.run("lint", target, "--exclude", link)
         #expect(output.standardOutput.hasPrefix("\(target):3: warning: "))
     }
 
@@ -574,7 +574,7 @@ import Testing
         let workspace = try Workspace(["a.md": Self.formatted, "docs/b.md": Self.formatted, "c.md": Self.formatted])
         let excluded = pattern == "A.md" ? "a.md" : "docs/b.md"
         try workspace.write(Data(Self.loose.utf8), to: excluded)
-        #expect(try workspace.run("check", "**/*.md", "--exclude", pattern).status == 0)
+        #expect(try workspace.run("lint", "**/*.md", "--exclude", pattern).status == 0)
     }
 
     /// The shell's `$PWD` can lead through a link that the current folder of a process does not show.
@@ -586,7 +586,7 @@ import Testing
             "'\(link)/docs/a.md' --exclude docs", "docs/a.md --exclude '\(link)/docs'",
             "'\(link)/docs/a.md' --exclude '\(link)/*/a.md'",
         ] {
-            #expect(try workspace.runScript("cd link && \"$0\" check \(arguments)").status == 0)
+            #expect(try workspace.runScript("cd link && \"$0\" lint \(arguments)").status == 0)
         }
     }
 
@@ -601,17 +601,17 @@ import Testing
         #expect(try workspace.text("a.md") == Self.formatted)
         #expect(try workspace.text("z/c.md") == Self.formatted)
         for pattern in ["*/b.md", "secret/*/b.md", "**/b.md"] {
-            let output = try workspace.run("check", pattern)
+            let output = try workspace.run("lint", pattern)
             #expect(output.status == 2)
             #expect(output.standardError.contains("secret"))
             #expect(!output.standardError.contains("No file matches"))
         }
         // A folder that is left out is not read.
-        let excluding = try workspace.run("check", "**/*.md", "--exclude", "secret")
+        let excluding = try workspace.run("lint", "**/*.md", "--exclude", "secret")
         #expect(excluding == .init(status: 0, standardOutput: "", standardError: ""))
         // Nothing but folders that are left out is no mistake either.
-        #expect(try workspace.run("check", "secret/*.md", "--exclude", "secret").status == 0)
-        let folder = try workspace.run("check", "secret")
+        #expect(try workspace.run("lint", "secret/*.md", "--exclude", "secret").status == 0)
+        let folder = try workspace.run("lint", "secret")
         #expect(folder.status == 2)
         #expect(folder.standardError.hasPrefix("secret: error: "))
         #expect(!folder.standardError.contains("has no .md file"))
@@ -631,7 +631,7 @@ import Testing
     }
 
     @Test(arguments: [
-        ["format", "--write"], ["format", "--max-line-width", "0"], ["check", "a.md", "--exclude", ""],
+        ["format", "--write"], ["format", "--max-line-width", "0"], ["lint", "a.md", "--exclude", ""],
     ])
     func rejectsArgumentsThatMakeNoSense(arguments: [String]) throws {
         let output = try Workspace(["a.md": Self.loose]).run(arguments)

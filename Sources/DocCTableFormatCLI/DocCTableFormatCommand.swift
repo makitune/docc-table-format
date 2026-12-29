@@ -15,12 +15,13 @@ struct DocCTableFormatCommand: ParsableCommand {
 
     struct Check: ParsableCommand {
         static let configuration = CommandConfiguration(
+            commandName: "lint",
             abstract: "Report the mistakes in tables and the changes that formatting would make.",
             discussion: """
                 Exits with 1 if there is an error or a change, and with 2 if an input cannot be processed \
                 or the output cannot be written. 2 wins over 1.
                 """,
-            aliases: ["lint"]
+            aliases: ["check"]
         )
 
         @Option(
