@@ -8,6 +8,9 @@
 xcuserdata/
 DerivedData/
 
+# DocC
+.docc-build/
+
 # macOS
 .DS_Store
 
