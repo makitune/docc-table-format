@@ -21,21 +21,26 @@ struct CheckReport {
     }
 
     /// The diagnostics and a warning for each run of lines that formatting would change, one on each line.
-    func description(path: String) -> String {
-        var lines = diagnostics.map { "\(path):\($0.line): \($0.severity.name): \($0.message)" }
+    func description(path: String, colored: Bool = false) -> String {
+        var lines = diagnostics.map {
+            diagnosticLine("\(path):\($0.line)", $0.severity, $0.message, colored: colored)
+        }
         switch formatted {
         case .success:
             lines += hunks.map { hunk in
                 let range =
                     hunk.old.count == 1 ? "this line" : "lines \(hunk.line) to \(hunk.line + hunk.old.count - 1)"
-                return "\(path):\(hunk.line): warning: Formatting would change \(range). \(Self.formatAdvice)"
+                return diagnosticLine(
+                    "\(path):\(hunk.line)", .warning, "Formatting would change \(range). \(Self.formatAdvice)",
+                    colored: colored)
             }
-        case .failure(let error): lines.append("\(path):\(error.line): error: \(error.message)")
+        case .failure(let error):
+            lines.append(diagnosticLine("\(path):\(error.line)", .error, error.message, colored: colored))
         }
         return lines.map { $0 + "\n" }.joined()
     }
 
-    /// The same as ``description(path:)``, as GitHub Actions workflow commands that annotate the lines.
+    /// The same as ``description(path:colored:)``, as GitHub Actions workflow commands that annotate the lines.
     func annotations(path: String) -> String {
         var lines = diagnostics.map {
             Self.annotation($0.severity.name, path: path, line: $0.line, message: $0.message)
