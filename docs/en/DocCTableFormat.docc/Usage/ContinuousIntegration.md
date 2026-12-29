@@ -73,6 +73,7 @@ A file that `format --write` fails on stays as it was.
 | `text` (default) | One line for each mistake and for each place that formatting would change |
 | `github`         | GitHub Actions annotations that mark the lines                            |
 | `json`           | A single array, for other tools to process                                |
+| `diff`           | Only what formatting would change, as a unified diff                      |
 
 The exit code is the same in every form.
 Errors about files that cannot be read and patterns that match no file go to the standard error in every form.
@@ -183,3 +184,33 @@ If no file has anything to report, the array is empty.
 Lines and cells are numbered from 1.
 <doc:Problems> lists the names that appear in `problem`.
 If there is a `formatError`, `changes` is an empty array.
+
+### Show only what formatting would change
+
+`--output-format diff` shows only what formatting would change, as a unified diff, instead of the problems.
+It does not rewrite the files.
+
+```bash
+docc-table-format check --output-format diff broken.md
+```
+
+```text
+--- broken.md
++++ broken.md (formatted)
+@@ -1,4 +1,4 @@
+-| Item | Value |
+-| --- | --- |
+-| ^ | 1 |
+-| Color | Red |
++| Item  | Value |
++| ----- | ----- |
++| ^     | 1     |
++| Color | Red   |
+```
+
+The diff has no unchanged lines around the changes.
+The diff is meant to be read and does not show line endings such as `\r\n`, so tools like `patch` may fail to apply it.
+To change the files, use `format --write`.
+Problems in tables are not shown, but the exit code is the same as in the other forms.
+So a file with an error and no line to change ends with 1 and prints nothing.
+A document with a table whose structure formatting would change has no diff, so its error goes to the standard error.

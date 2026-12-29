@@ -16,7 +16,11 @@ struct DocCTableFormatCommand: ParsableCommand {
             discussion: "Exits with 1 if there is an error or a change, or if a file cannot be read."
         )
 
-        @Option(help: "How to show the results: text, json (one array for all files) or github (annotations).")
+        @Option(
+            help: ArgumentHelp(
+                "How to show the results: text, json (one array for all files), github (annotations) or diff (a unified "
+                    + "diff of what formatting would change). With diff, mistakes in tables are not shown, but an error "
+                    + "still makes the exit status 1."))
         var outputFormat: OutputFormat = .text
 
         @OptionGroup var files: FileArguments
@@ -33,11 +37,18 @@ struct DocCTableFormatCommand: ParsableCommand {
                         switch outputFormat {
                         case .text: report.description(path: input.name)
                         case .github: report.annotations(path: input.name)
+                        case .diff: report.unifiedDiff(path: input.name)
                         case .json: nil
                         }
                     let jsonFile = outputFormat == .json ? report.jsonValue(path: input.name) : nil
-                    return (text: text, jsonFile: jsonFile, isFailure: report.isFailure)
+                    // Without a formatted text there is no diff, so say why, as `format` does.
+                    var formatError: String?
+                    if outputFormat == .diff, case .failure(let error) = report.formatted {
+                        formatError = "\(input.name):\(error.line): error: \(error.message)"
+                    }
+                    return (text: text, formatError: formatError, jsonFile: jsonFile, isFailure: report.isFailure)
                 } body: { _, result in
+                    if let formatError = result.formatError { printError(formatError) }
                     if let text = result.text { try printOutput(text) }
                     if let jsonFile = result.jsonFile { jsonFiles.append(jsonFile) }
                     return !result.isFailure
@@ -98,7 +109,7 @@ struct DocCTableFormatCommand: ParsableCommand {
 }
 
 enum OutputFormat: String, ExpressibleByArgument, CaseIterable {
-    case text, json, github
+    case text, json, github, diff
 }
 
 struct StyleArguments: ParsableArguments {

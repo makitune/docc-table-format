@@ -53,6 +53,20 @@ struct CheckReport {
         return lines.map { $0 + "\n" }.joined()
     }
 
+    /// The changed lines as a unified diff without context, or nothing if no line changes.
+    func unifiedDiff(path: String) -> String {
+        let hunks = hunks
+        guard !hunks.isEmpty else { return "" }
+        var lines = ["--- \(path)", "+++ \(path) (formatted)"]
+        for hunk in hunks {
+            let count = hunk.old.count
+            lines.append("@@ -\(hunk.line),\(count) +\(hunk.line),\(count) @@")
+            lines += hunk.old.map { "-" + $0 }
+            lines += hunk.new.map { "+" + $0 }
+        }
+        return lines.map { $0 + "\n" }.joined()
+    }
+
     private static let formatAdvice = "Run `docc-table-format format --write`."
 
     private static func annotation(

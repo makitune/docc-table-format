@@ -16,4 +16,5 @@
 | ^      | ^    | 追加 | パターンによるファイルの指定と`--exclude`   |
 | ^      | ^    | 追加 | スタイルのオプションと設定ファイル          |
 | ^      | ^    | 追加 | `check`のJSONとGitHub Actionsの注釈の出力   |
+| ^      | ^    | 追加 | `check --output-format diff`の差分の出力    |
 | ^      | ^    | 追加 | SwiftPMプラグインとライブラリ               |
