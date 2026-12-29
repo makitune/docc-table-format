@@ -19,6 +19,7 @@ No version has been released yet, so the features planned for the first one are 
 | ^          | ^    | Added | The formatting diff as output of `lint`                       |
 | ^          | ^    | Added | SwiftPM plugins and the library                               |
 | ^          | ^    | Added | The plugin that checks tables when Xcode builds               |
+| ^          | ^    | Added | Example tasks that check and format tables in VS Code         |
 | ^          | ^    | Added | Running `format` when the subcommand is left out              |
 | ^          | ^    | Added | `check`, an alias of `lint`                                   |
 | ^          | ^    | Added | Colored errors and warnings in a terminal                     |
