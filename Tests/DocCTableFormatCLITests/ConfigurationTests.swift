@@ -129,6 +129,22 @@ import Testing
         #expect(help.contains("alignCellContents (true or false)"))
     }
 
+    /// Fails when a key is added to the settings file and not to the help.
+    @Test(arguments: ["check", "format"])
+    func theHelpNamesEveryKeyThatIsRead(command: String) throws {
+        let workspace = try Workspace([Configuration.fileName: #"{"unknown": 0}"#, "a.md": Self.source])
+        // The error for an unknown key lists all the keys.
+        let error = try workspace.run(command, "a.md").standardError
+        let keys = try #require(error.firstMatch(of: /The keys are ([^.]+)\./)).1.split(separator: ", ")
+        let help = try workspace.run(command, "-h").standardOutput.split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+        // Only the sentence about the keys, because `style` is also the name of an option.
+        let sentence = try #require(help.firstMatch(of: /each key is optional: ([^.]+)\./)).1
+        for key in keys {
+            #expect(sentence.contains("\(key) ("), "\(key) is not in the help")
+        }
+    }
+
     // MARK: Mistakes in the file
 
     @Test(arguments: [
