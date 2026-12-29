@@ -18,10 +18,12 @@ import PackageDescription
 let package = Package(
     name: "App",
     dependencies: [.package(path: "$root")],
-    targets: [.executableTarget(name: "App")]
+    targets: [.executableTarget(name: "App"), .target(name: "Lib"), .target(name: "Plain")]
 )
 PACKAGE
 echo 'print(1)' >"$pkg/Sources/App/main.swift"
+mkdir -p "$pkg/Sources/Lib" "$pkg/Sources/Plain" || exit 1
+touch "$pkg/Sources/Lib/Lib.swift" "$pkg/Sources/Plain/Plain.swift" || exit 1
 printf '| a   | b   |\n| --- | --- |\n| 1   | 2   |\n' >"$pkg/docs/good.md"
 printf '| a | b |\n|-|-|\n| 1 | 2 |\n' >"$pkg/docs/messy.md"
 
@@ -89,9 +91,60 @@ expect "a failure is reported with its code" 1 "exited with 2." swift_package do
 expect "a path after -- is a path" 0 "" swift_package docc-table-check -- docs/good.md
 expect "format asks for the permission" 1 "allow-writing-to-package-directory" swift_package docc-table-format
 expect_json "check writes only JSON to the standard output" 1 swift_package docc-table-check --output-format json
+# The targets. `docs/messy.md` is outside them, and must stay as it is in all of these.
+cp "$pkg/docs/messy.md" "$work/messy.md" || exit 1
+mkdir "$pkg/Sources/Lib/Lib.docc" || exit 1
+cp "$work/messy.md" "$pkg/Sources/App/app.md" || exit 1
+cp "$work/messy.md" "$pkg/Sources/Lib/Lib.docc/lib.md" || exit 1
+expect "check takes the files of a target" 1 "Sources/App/app.md" swift_package docc-table-check --target App
+expect "check leaves the other targets" 1 "!lib.md" swift_package docc-table-check --target App
+expect "check leaves the files outside the targets" 1 "!docs/messy.md" swift_package docc-table-check --target App
+expect "check takes a catalog of a target" 1 "Lib.docc/lib.md" swift_package docc-table-check --target=Lib
+expect "check takes several targets" 1 "Sources/App/app.md" swift_package docc-table-check --target App --target Lib
+expect "check takes the later target too" 1 "Lib.docc/lib.md" swift_package docc-table-check --target App --target Lib
+expect "a target without Markdown is left out among others" 1 "!no .md file" \
+    swift_package docc-table-check --target Plain --target App
+expect "a target without Markdown alone is reported" 1 "no .md file" swift_package docc-table-check --target Plain
+expect "files are checked along with a target" 1 "docs/messy.md" \
+    swift_package docc-table-check --target App docs/messy.md
+expect "the target is checked along with files" 1 "Sources/App/app.md" \
+    swift_package docc-table-check --target App docs/messy.md
+expect "an unknown target is reported" 1 "no target named 'None'" \
+    swift_package docc-table-check --target App --target None
+expect "a target of a dependency is unknown" 1 "no target named 'DocCTableFormat'" \
+    swift_package docc-table-check --target DocCTableFormat
+expect "format with an unknown target fails" 1 "no target named 'None'" \
+    swift_package --allow-writing-to-package-directory docc-table-format --target App --target None
+expect_file "format with an unknown target rewrites nothing" "$pkg/Sources/App/app.md" "$work/messy.md"
+expect "a missing target name is reported" 1 "Missing value for '--target'" swift_package docc-table-check --target
+expect "a missing option value does not take a target" 1 "Missing value" \
+    swift_package docc-table-check --target App --exclude
+expect "--target after -- is a file" 1 "exited with 2." swift_package docc-table-check -- --target
+expect "format rewrites only the targets" 0 "" \
+    swift_package --allow-writing-to-package-directory docc-table-format --target App --target Lib
+expect "the targets are formatted" 0 "" swift_package docc-table-check --target App --target Lib
+expect_file "format with --target leaves the other files" "$pkg/docs/messy.md" "$work/messy.md"
+# Only what the tool would take counts as a Markdown file of a target.
+mkdir "$pkg/Sources/Plain/folder.md" || exit 1
+ln -s nowhere "$pkg/Sources/Plain/broken.md" || exit 1
+cp "$work/messy.md" "$pkg/Sources/Plain/.hidden.md" || exit 1
+expect "a target with only names like Markdown is left out" 0 "" \
+    swift_package docc-table-check --target Plain --target App
+chmod 000 "$pkg/Sources/Lib/Lib.docc" || exit 1
+expect "a target with a folder that cannot be read is not left out" 1 "exited with 2." \
+    swift_package docc-table-check --target Lib --target App
+chmod 755 "$pkg/Sources/Lib/Lib.docc" || exit 1
+cp "$work/messy.md" "$pkg/Sources/Lib/Lib.docc/lib.md" || exit 1
+mv "$pkg/Sources/Lib" "$pkg/RealLib" || exit 1
+ln -s ../RealLib "$pkg/Sources/Lib" || exit 1
+expect "check takes a target folder that is a link" 1 "Lib.docc/lib.md" \
+    swift_package docc-table-check --target Lib --target App
+rm "$pkg/Sources/Lib" && mv "$pkg/RealLib" "$pkg/Sources/Lib" || exit 1
+rm -r "$pkg/Sources/App/app.md" "$pkg/Sources/Lib/Lib.docc" "$pkg/Sources/Plain/folder.md" \
+    "$pkg/Sources/Plain/broken.md" "$pkg/Sources/Plain/.hidden.md" || exit 1
+
 # Copies of the messy file: one to name, and one in a folder that the pattern of the plugins skips.
 mkdir "$pkg/.hidden" || exit 1
-cp "$pkg/docs/messy.md" "$work/messy.md" || exit 1
 cp "$pkg/docs/messy.md" "$pkg/docs/named.md" || exit 1
 cp "$pkg/docs/messy.md" "$pkg/.hidden/messy.md" || exit 1
 expect "format --write takes a file" 0 "" swift_package --allow-writing-to-package-directory docc-table-format --write docs/named.md

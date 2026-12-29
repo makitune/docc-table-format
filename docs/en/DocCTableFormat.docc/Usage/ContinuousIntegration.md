@@ -44,6 +44,22 @@ The plugins run in the root of the package, whichever folder of the package you 
 Write files, folders, patterns and `--exclude` as paths relative to the root.
 They also read the settings file, `.docc-table-format.json`, from the root, unless you pass `--config`.
 
+With `--target`, only the `.md` files in the folder of that target are covered, including those in `.docc` catalogs.
+`exclude` of `Package.swift` is not used, so excluded files and files of other targets are covered if they are in the folder.
+`--target` is an argument of the plugins only, and can be repeated.
+
+```bash
+swift package docc-table-check --target MyLibrary
+```
+
+A target without a `.md` file is skipped if another target you name has one.
+If none of them has one, the plugin fails with `This folder has no .md file.`
+Files that you also pass are covered too.
+
+When a Swift package is open in Xcode, secondary-click the package in the Project navigator to run either plugin from the menu.
+The targets that you choose there are covered.
+An Xcode project cannot run them from the menu.
+
 The plugins differ from the command in two ways.
 
 - If they fail, the exit code is nonzero, but not necessarily the same as that of the command
