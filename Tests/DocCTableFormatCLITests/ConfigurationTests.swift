@@ -116,6 +116,19 @@ import Testing
         #expect(try workspace.run("format", "--config", "other.json", "a.md").standardOutput == Self.spaced)
     }
 
+    // MARK: Help
+
+    @Test(arguments: ["check", "format"])
+    func theHelpListsTheKeysAndTheirValues(command: String) throws {
+        let output = try Workspace([:]).run(command, "-h")
+        #expect(output.status == 0)
+        // The help is wrapped to the width of the terminal, so join the lines again.
+        let help = output.standardOutput.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(help.contains(#"style ("spaced" or "tight")"#))
+        #expect(help.contains("maxLineWidth (a whole number, at least 1)"))
+        #expect(help.contains("alignCellContents (true or false)"))
+    }
+
     // MARK: Mistakes in the file
 
     @Test(arguments: [
