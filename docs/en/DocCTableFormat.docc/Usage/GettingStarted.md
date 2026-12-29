@@ -10,7 +10,7 @@ Install the tool, then check and format your first table.
 
 ### Install the tool
 
-You need Swift 6.2 or later and macOS 13 or later.
+You need Swift 6.2 or later and macOS 15 or later.
 Choose one of these ways, depending on where you use the tool.
 
 - In a SwiftPM project, add the package as a dependency and run the tool as a plugin.

@@ -19,7 +19,7 @@ DocCのセル結合を保ったまま、Markdownの表を整形、検査する�
 
 ### 導入
 
-Swift 6.2以降と、macOS 13以降が必要です。
+Swift 6.2以降と、macOS 15以降が必要です。
 このリポジトリのフォルダーでビルドし、できた`.build/release/docc-table-format`を、`PATH`の通ったフォルダーにコピーします。
 SwiftPMのプロジェクトでは、プラグインとしても使えます。
 
@@ -58,7 +58,7 @@ It is under development, and no version has been released yet.
 
 ### Installation
 
-You need Swift 6.2 or later and macOS 13 or later.
+You need Swift 6.2 or later and macOS 15 or later.
 Build the tool in the folder of this repository, and copy the resulting `.build/release/docc-table-format` to a folder in your `PATH`.
 In a SwiftPM project, you can also use it as a plugin.
 

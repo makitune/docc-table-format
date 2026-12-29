@@ -22,7 +22,7 @@ Swiftのコードから、表を検査、整形する方法です。
 .product(name: "DocCTableFormat", package: "docc-table-format")
 ```
 
-ライブラリはmacOS 13以降で動くので、パッケージの`platforms`には`.macOS(.v13)`以降を指定します。
+ライブラリはmacOS 15以降で動くので、パッケージの`platforms`には`.macOS(.v15)`以降を指定します。
 
 ### 検査する
 

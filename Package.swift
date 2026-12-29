@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "docc-table-format",
-    platforms: [.macOS(.v13)],
+    platforms: [.macOS(.v15)],
     products: [
         .library(name: "DocCTableFormat", targets: ["DocCTableFormat"]),
         .executable(name: "docc-table-format", targets: ["docc-table-format"]),

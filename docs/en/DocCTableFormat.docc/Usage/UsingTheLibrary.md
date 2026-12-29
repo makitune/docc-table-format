@@ -22,7 +22,7 @@ Add the library to `dependencies` of the target that uses it.
 .product(name: "DocCTableFormat", package: "docc-table-format")
 ```
 
-The library runs on macOS 13 or later, so set `platforms` of your package to `.macOS(.v13)` or later.
+The library runs on macOS 15 or later, so set `platforms` of your package to `.macOS(.v15)` or later.
 
 ### Check tables
 
