@@ -145,6 +145,15 @@ import Testing
         #expect(output.standardOutput.hasPrefix("a.md:4: error: Formatting the table that starts here would change"))
     }
 
+    /// A file that cannot be processed wins over what is found in the others, whichever comes first.
+    @Test(arguments: [["check"], ["check", "--output-format", "diff"], ["format"]])
+    func exitsWith2ForAFailureBesideAMistake(command: [String]) throws {
+        let workspace = try Workspace(["a.md": Self.unformattable])
+        #expect(try workspace.run(command + ["a.md"]).status == 1)
+        #expect(try workspace.run(command + ["a.md", "missing.md"]).status == 2)
+        #expect(try workspace.run(command + ["missing.md", "a.md"]).status == 2)
+    }
+
     @Test func checkReportsEveryFile() throws {
         let workspace = try Workspace(["a.md": Self.withError, "b.md": Self.formatted, "c.md": Self.withError])
         let output = try workspace.run("check", "a.md", "b.md", "c.md")
@@ -193,7 +202,7 @@ import Testing
         try FileManager.default.setAttributes(
             [.posixPermissions: 0o444], ofItemAtPath: workspace.url.appendingPathComponent("14.md").path)
         let output = try workspace.run(["format", "--write"] + paths)
-        #expect(output.status == 1)
+        #expect(output.status == 2)
         let errors = output.standardError.split(separator: "\n").map { $0.prefix { $0 != ":" } }
         #expect(errors == ["7.md", "14.md"])
         for path in paths {
@@ -269,7 +278,7 @@ import Testing
         let names = (0..<300).map { "\($0).md" }
         let workspace = try Workspace(Dictionary(uniqueKeysWithValues: names.map { ($0, Self.loose) }))
         let arguments = names.map { "\($0) missing-\($0)" }.joined(separator: " ")
-        #expect(try workspace.runScript("exec \"$0\" format --write \(arguments) \(redirections)").status == 1)
+        #expect(try workspace.runScript("exec \"$0\" format --write \(arguments) \(redirections)").status == 2)
         for name in names { #expect(try workspace.text(name) == Self.formatted) }
     }
 
@@ -287,7 +296,7 @@ import Testing
         try FileManager.default.setAttributes(
             [.posixPermissions: 0o444], ofItemAtPath: workspace.url.appendingPathComponent("b.md").path)
         let output = try workspace.run("format", "--write", "link.md", "b.md")
-        #expect(output.status == 1)
+        #expect(output.status == 2)
         #expect(output.standardError.hasPrefix("b.md: error: "))
         #expect(try FileManager.default.destinationOfSymbolicLink(atPath: link) == "a.md")
         #expect(try workspace.text("a.md") == Self.formatted)
@@ -299,7 +308,7 @@ import Testing
         let workspace = try Workspace(["a.md": source])
         // A limit on the size of files stands for a full disk.
         let output = try workspace.runScript("trap '' XFSZ; ulimit -f 4; exec \"$0\" format --write a.md")
-        #expect(output.status == 1)
+        #expect(output.status == 2)
         #expect(output.standardError.hasPrefix("a.md: error: "))
         #expect(try workspace.text("a.md") == source)
     }
@@ -310,7 +319,8 @@ import Testing
         let workspace = try Workspace(["a.md": source])
         let output = try workspace.runScript(
             "trap '' XFSZ; ulimit -f 4; \"$0\" \(command) a.md > out; echo $?; \"$0\" \(command) a.md >&-; echo $?")
-        #expect(output.standardOutput == "1\n1\n")
+        // The one line of `check` fits within the limit, so only its finding shows.
+        #expect(output.standardOutput == (command == "check" ? "1\n2\n" : "2\n2\n"))
         #expect(output.standardError.hasPrefix("a.md: error: "))
     }
 
@@ -380,11 +390,20 @@ import Testing
                 #expect(
                     output
                         == .init(
-                            status: 1, standardOutput: "", standardError: "a.md: error: This is not valid UTF-8.\n"))
+                            status: 2, standardOutput: "", standardError: "a.md: error: This is not valid UTF-8.\n"))
             }
             #expect(try workspace.data("a.md") == data)
             #expect(try workspace.text("b.md") == Self.formatted)
-            #expect(try workspace.run("format", input: data).status == 1)
+            #expect(try workspace.run("format", input: data).status == 2)
+        }
+    }
+
+    @Test func failsWhenTheJSONCannotBeWritten() throws {
+        let workspace = try Workspace(["a.md": Self.formatted, "b.md": Self.loose])
+        // Without a finding, with one and with a failure before the writing.
+        for paths in ["a.md", "b.md", "a.md missing.md"] {
+            let output = try workspace.runScript("exec \"$0\" check --output-format json \(paths) >&-")
+            #expect(output.status == 2)
         }
     }
 
@@ -482,13 +501,13 @@ import Testing
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: secret)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: secret) }
         let output = try workspace.run("format", "--write", "**/*.md")
-        #expect(output.status == 1)
+        #expect(output.status == 2)
         #expect(output.standardError.hasPrefix("secret: error: "))
         #expect(try workspace.text("a.md") == Self.formatted)
         #expect(try workspace.text("z/c.md") == Self.formatted)
         for pattern in ["*/b.md", "secret/*/b.md", "**/b.md"] {
             let output = try workspace.run("check", pattern)
-            #expect(output.status == 1)
+            #expect(output.status == 2)
             #expect(output.standardError.contains("secret"))
             #expect(!output.standardError.contains("No file matches"))
         }
@@ -507,7 +526,7 @@ import Testing
     func failsForAPathWithoutAFile(path: String, message: String) throws {
         let workspace = try Workspace(["a.md": Self.loose, "docs/b.md": ""])
         let output = try workspace.run("format", "--write", path, "a.md")
-        #expect(output.status == 1)
+        #expect(output.status == 2)
         #expect(output.standardError.hasPrefix(message))
         #expect(try workspace.text("a.md") == Self.formatted)
     }

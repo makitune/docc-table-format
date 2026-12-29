@@ -83,7 +83,7 @@ import Testing
     @Test func jsonStaysValidWhenAFileCannotBeRead() throws {
         let output = try Workspace(["a.md": Self.withError]).run(
             "check", "--output-format", "json", "a.md", "missing.md")
-        #expect(output.status == 1)
+        #expect(output.status == 2)
         #expect(output.standardError.hasPrefix("missing.md: error:"))
         let files = try #require(
             JSONSerialization.jsonObject(with: Data(output.standardOutput.utf8)) as? [[String: Any]])

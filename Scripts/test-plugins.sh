@@ -85,6 +85,7 @@ expect "check needs no write permission" 0 "" swift_package docc-table-check doc
 expect "check takes a file" 1 "docs/messy.md" swift_package docc-table-check docs/messy.md
 expect "a missing option value reaches the tool" 1 "Missing value" swift_package docc-table-check --exclude
 expect "a usage error is reported with its code" 1 "exited with 64" swift_package docc-table-check --exclude
+expect "a failure is reported with its code" 1 "exited with 2." swift_package docc-table-check docs/none.md
 expect "a path after -- is a path" 0 "" swift_package docc-table-check -- docs/good.md
 expect "format asks for the permission" 1 "allow-writing-to-package-directory" swift_package docc-table-format
 expect_json "check writes only JSON to the standard output" 1 swift_package docc-table-check --output-format json
