@@ -74,7 +74,7 @@ This is what is checked and what happens.
   Files and folders whose names start with a dot are not included.
   A file outside the targets, such as `README.md` in the root of the package, is not checked.
   In a Swift package, the whole folder of the target is checked, including the files in `exclude` of `Package.swift`.
-- On a library target, the check also runs in builds of packages that depend on the library
+- On a library target, the check also runs in builds of the packages and Xcode projects that use the library
 - An error fails the build
   Warnings and formatting diffs are only shown, and the build succeeds.
 - The settings file is `.docc-table-format.json` in the root of the package or project
@@ -82,6 +82,7 @@ This is what is checked and what happens.
   To leave out a table, use the comment in <doc:ChoosingTables>.
 - A path with `$`, a backtick or a backslash may be left unchecked, with a warning instead
   This is about the folder of the target in a Swift package, and about `.md` files and `.docc` catalogs in an Xcode project.
+  If the path of the root of the package or project, or of the build folder, has one, nothing in the target is checked.
 - In an Xcode project, there is also a warning that this phase runs in every build
 
 ### Exit codes
