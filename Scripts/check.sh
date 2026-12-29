@@ -1,6 +1,6 @@
 #!/bin/bash
-# The checks to run before handing work back: build, test, lint, and the plugin tests when the plugins differ
-# from `main`. Stops at the first failure and exits 1. Prints the formatted `wide-spans` table last, to be read.
+# The checks to run before handing work back: build, test, lint, and the plugin tests when `Package.swift` or the
+# plugins differ from `main`. Stops at the first failure and exits 1. Prints the formatted `wide-spans` table last, to be read.
 set -u
 
 cd "$(dirname "$0")/.." || exit 1
@@ -30,7 +30,7 @@ run swift format lint -r -s Package.swift Plugins Sources Tests
 
 # Compared with where the branch left `main`, including uncommitted and untracked files.
 # If git cannot tell, the plugin tests run.
-plugins=(Plugins Scripts/test-plugins.sh)
+plugins=(Package.swift Plugins Scripts/test-plugins.sh)
 if ! base="$(git merge-base main HEAD)" || ! git diff --quiet "$base" -- "${plugins[@]}" ||
     [ -n "$(git ls-files --others --exclude-standard -- "${plugins[@]}")" ]; then
     run Scripts/test-plugins.sh

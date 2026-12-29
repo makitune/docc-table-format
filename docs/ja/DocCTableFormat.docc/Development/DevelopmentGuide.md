@@ -19,7 +19,7 @@ Scripts/check.sh
 ```
 
 ビルド、テスト、lintを順に実行し、最初に失敗したところで止まります。
-`Plugins/`か`Scripts/test-plugins.sh`が`main`と違うときは、プラグインのテストも実行します。
+`Package.swift`か`Plugins/`か`Scripts/test-plugins.sh`が`main`と違うときは、プラグインのテストも実行します。
 最後に整形した表を表示するので、パイプの位置がそろっていることを目で確かめます。
 
 1つずつ実行するときは、次のコマンドを使います。
@@ -36,8 +36,8 @@ swift format lint -r -s Package.swift Plugins Sources Tests
 ### プラグインをテストする
 
 SwiftPMプラグインは、`swift test`では確かめられません。
-次のスクリプトは、このパッケージに依存する一時的なパッケージを作り、その中でプラグインを動かします。
-30秒ほどかかります。
+次のスクリプトは、このパッケージに依存する一時的なパッケージと、このパッケージの一時的なコピーを作り、それぞれの中でプラグインを動かします。
+1分ほどかかります。
 
 ```bash
 Scripts/test-plugins.sh
