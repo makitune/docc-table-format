@@ -18,5 +18,6 @@ No version has been released yet, so the features planned for the first one are 
 | ^          | ^    | Added | JSON and GitHub Actions annotations as output of `lint`       |
 | ^          | ^    | Added | The formatting diff as output of `lint`                       |
 | ^          | ^    | Added | SwiftPM plugins and the library                               |
+| ^          | ^    | Added | The plugin that checks tables when Xcode builds               |
 | ^          | ^    | Added | Running `format` when the subcommand is left out              |
 | ^          | ^    | Added | `check`, an alias of `lint`                                   |

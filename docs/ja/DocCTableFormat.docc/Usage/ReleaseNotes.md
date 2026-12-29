@@ -18,5 +18,6 @@
 | ^      | ^    | 追加 | `lint`のJSONとGitHub Actionsの注釈の出力    |
 | ^      | ^    | 追加 | `lint --output-format diff`の差分の出力     |
 | ^      | ^    | 追加 | SwiftPMプラグインとライブラリ               |
+| ^      | ^    | 追加 | Xcodeのビルドで検査するプラグイン           |
 | ^      | ^    | 追加 | サブコマンドを省くと`format`を実行          |
 | ^      | ^    | 追加 | `lint`の別名の`check`                       |

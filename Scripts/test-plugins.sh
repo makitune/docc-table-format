@@ -108,6 +108,44 @@ expect "the settings file of the package is used" 1 "docs/good.md" swift_package
 echo '{}' >"$work/other.json"
 expect "--config wins over the settings file" 0 "" swift_package docc-table-check --config "$work/other.json"
 
+# The build tool plugin, on the same package, so that its dependencies are resolved only once.
+cat >"$pkg/Package.swift" <<PACKAGE
+// swift-tools-version: 6.0
+import PackageDescription
+let package = Package(
+    name: "App",
+    platforms: [.macOS(.v15)],
+    dependencies: [.package(path: "$root")],
+    targets: [
+        .executableTarget(
+            name: "App",
+            exclude: [".hidden"],
+            plugins: [.plugin(name: "DocCTableCheckBuildPlugin", package: "$(basename "$root")")])
+    ]
+)
+PACKAGE
+rm "$pkg/.docc-table-format.json" || exit 1
+catalog="$pkg/Sources/App/Docs.docc"
+mkdir -p "$catalog" "$pkg/Sources/App/.hidden" || exit 1
+swift_build() { swift build --package-path "$pkg"; }
+
+expect "a build succeeds without Markdown files in the target" 0 "!.md:" swift_build
+cp "$work/messy.md" "$pkg/Sources/App/.hidden/messy.md" || exit 1
+expect "a build leaves hidden folders and other folders" 0 "!messy.md:" swift_build
+cp "$work/messy.md" "$catalog/page.md" || exit 1
+expect "a build finds a file added later, and a warning does not fail it" 0 "Docs.docc/page.md:1: warning:" swift_build
+expect "the next build reports it again" 0 "Docs.docc/page.md:1: warning:" swift_build
+printf '| a   | b   |\n| --- | --- |\n| ^   | 2   |\n' >"$catalog/page.md"
+expect "an error fails the build" 1 "Docs.docc/page.md:3: error:" swift_build
+cp "$pkg/docs/good.md" "$catalog/page.md" || exit 1
+expect "a build passes a formatted file" 0 "!page.md:" swift_build
+echo '{"style": "tight"}' >"$pkg/.docc-table-format.json"
+expect "a build uses the settings file of the package" 0 "page.md:1: warning:" swift_build
+rm "$pkg/.docc-table-format.json" || exit 1
+swift_package clean || exit 1
+cp "$work/messy.md" "$catalog/page.md" || exit 1
+expect "a build after cleaning checks again" 0 "Docs.docc/page.md:1: warning:" swift_build
+
 # In this package itself, SwiftPM looks for the tool in another way than in a package that depends on it.
 # A copy is used, so that nothing in the repository is rewritten.
 own="$work/own"

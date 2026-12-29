@@ -49,6 +49,35 @@ The plugins differ from the command in two ways.
 - If they fail, the exit code is nonzero, but not necessarily the same as that of the command
 - Where a message of `lint` says `docc-table-format format --write`, run `swift package --allow-writing-to-package-directory docc-table-format` instead
 
+### Check tables when Xcode builds
+
+With `DocCTableCheckBuildPlugin`, every build runs `lint`, and Xcode shows the warnings and errors on the lines of the `.md` files.
+
+In a Swift package, add it to `plugins` of each target to check.
+
+```swift
+.target(
+    name: "MyLibrary",
+    plugins: [.plugin(name: "DocCTableCheckBuildPlugin", package: "docc-table-format")]
+)
+```
+
+In an Xcode project, add this package to the project, and then add `DocCTableCheckBuildPlugin` to "Run Build Tool Plug-ins" in "Build Phases" of the target.
+In the first build, Xcode may ask whether to trust the plugin.
+
+This is what is checked and what happens.
+
+- The `.md` files of the targets that have the plugin are checked, including those in DocC catalogs (`.docc`)
+  Files and folders whose names start with a dot are not included.
+  A file outside the targets, such as `README.md` in the root of the package, is not checked.
+- An error fails the build
+  Warnings and formatting diffs are only shown, and the build succeeds.
+- The settings file is `.docc-table-format.json` in the root of the package or project
+- Options such as `--exclude` cannot be passed
+  To leave out a table, use the comment in <doc:ChoosingTables>.
+- A file whose path has `$`, a backtick or a backslash is not checked, and there is a warning instead
+- In an Xcode project, there is also a warning that this phase runs in every build
+
 ### Exit codes
 
 | Exit code | `lint`                                   | `format`                              |
