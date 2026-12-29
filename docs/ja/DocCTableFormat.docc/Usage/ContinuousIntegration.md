@@ -58,7 +58,7 @@ swift package docc-table-check --exclude docs/archive
 | ^          | 読めないファイルか、一致するファイルのないパターンがある ||
 | 64         | オプションか設定ファイルに誤りがある                     ||
 
-警告そのものは、失敗になりません。
+表の誤りの警告そのものは、失敗になりません。
 ただし、エラーのない表では、`format`が空のセルを`||`に変えるので差分になり、終了コードは1になります。
 
 失敗したファイルがあっても、残りのファイルは処理します。
@@ -70,7 +70,7 @@ swift package docc-table-check --exclude docs/archive
 
 | 値            | 出力                                               |
 | ------------- | -------------------------------------------------- |
-| `text` (既定) | 誤りを1行に1つずつ、整形で変わる行を差分で表示する |
+| `text` (既定) | 誤りと整形で変わる箇所を、1行に1件ずつ表示する     |
 | `github`      | GitHub Actionsの注釈として、該当する行に印を付ける |
 | `json`        | ほかのツールで処理するための、1つの配列にまとめる  |
 
@@ -85,6 +85,23 @@ swift package docc-table-check --exclude docs/archive
 | ^ | 1 |
 | 色 | 赤 |
 ```
+
+### テキストで読む
+
+リポジトリのルートで、次のように実行します。
+
+```bash
+docc-table-format check broken.md
+```
+
+```text
+broken.md:3: error: Cell 1 of the first body row is `^`, which would span into the header.
+broken.md:1: warning: Formatting would change lines 1 to 4. Run `docc-table-format format --write`.
+```
+
+1行が1件で、`パス:行番号: error`か`warning`、文言の順に並びます。
+整形で変わる箇所は、連続する行ごとに1件の警告になります。
+この警告があると、終了コードは1になります。
 
 ### GitHub Actionsの注釈にする
 

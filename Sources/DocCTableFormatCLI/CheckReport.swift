@@ -20,11 +20,16 @@ struct CheckReport {
         diagnostics.contains { $0.severity == .error } || formatted != .success(source)
     }
 
-    /// The diagnostics, one on each line, and the changes that formatting would make.
+    /// The diagnostics and a warning for each run of lines that formatting would change, one on each line.
     func description(path: String) -> String {
         var lines = diagnostics.map { "\(path):\($0.line): \($0.severity.name): \($0.message)" }
         switch formatted {
-        case .success: lines += unifiedDiff(path: path)
+        case .success:
+            lines += hunks.map { hunk in
+                let range =
+                    hunk.old.count == 1 ? "this line" : "lines \(hunk.line) to \(hunk.line + hunk.old.count - 1)"
+                return "\(path):\(hunk.line): warning: Formatting would change \(range). \(Self.formatAdvice)"
+            }
         case .failure(let error): lines.append("\(path):\(error.line): error: \(error.message)")
         }
         return lines.map { $0 + "\n" }.joined()
@@ -40,13 +45,15 @@ struct CheckReport {
             lines += hunks.map {
                 Self.annotation(
                     "error", path: path, line: $0.line, endLine: $0.line + $0.old.count - 1,
-                    message: "Formatting would change these lines. Run `docc-table-format format --write`.")
+                    message: "Formatting would change these lines. \(Self.formatAdvice)")
             }
         case .failure(let error):
             lines.append(Self.annotation("error", path: path, line: error.line, message: error.message))
         }
         return lines.map { $0 + "\n" }.joined()
     }
+
+    private static let formatAdvice = "Run `docc-table-format format --write`."
 
     private static func annotation(
         _ level: String, path: String, line: Int, endLine: Int? = nil, message: String
@@ -120,20 +127,6 @@ struct CheckReport {
             }
         }
         result.append(text[start...])
-        return result
-    }
-
-    /// The changed lines in the form of a unified diff without context.
-    private func unifiedDiff(path: String) -> [String] {
-        let hunks = hunks
-        guard !hunks.isEmpty else { return [] }
-        var result = ["--- \(path)", "+++ \(path) (formatted)"]
-        for hunk in hunks {
-            let count = hunk.old.count
-            result.append("@@ -\(hunk.line),\(count) +\(hunk.line),\(count) @@")
-            result += hunk.old.map { "-" + $0 }
-            result += hunk.new.map { "+" + $0 }
-        }
         return result
     }
 }

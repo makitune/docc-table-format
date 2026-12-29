@@ -58,7 +58,7 @@ The plugins differ from the command in two ways.
 | ^         | A file cannot be read, or a pattern matches no file                    ||
 | 64        | An option or the settings file is wrong                                ||
 
-A warning itself is not a failure.
+A warning about a mistake in a table is not itself a failure.
 However, in a table without errors, `format` turns an empty cell into `||`, which makes a diff, so the exit code is 1.
 
 If a file fails, the remaining files are still processed.
@@ -68,11 +68,11 @@ A file that `format --write` fails on stays as it was.
 
 `--output-format` chooses the form of the results of `check`.
 
-| Value            | Output                                                                          |
-| ---------------- | ------------------------------------------------------------------------------- |
-| `text` (default) | One line for each mistake, and the lines that formatting would change as a diff |
-| `github`         | GitHub Actions annotations that mark the lines                                  |
-| `json`           | A single array, for other tools to process                                      |
+| Value            | Output                                                                    |
+| ---------------- | ------------------------------------------------------------------------- |
+| `text` (default) | One line for each mistake and for each place that formatting would change |
+| `github`         | GitHub Actions annotations that mark the lines                            |
+| `json`           | A single array, for other tools to process                                |
 
 The exit code is the same in every form.
 Errors about files that cannot be read and patterns that match no file go to the standard error in every form.
@@ -85,6 +85,23 @@ As an example, check this `broken.md`.
 | ^ | 1 |
 | Color | Red |
 ```
+
+### Read the text output
+
+Run this at the root of the repository.
+
+```bash
+docc-table-format check broken.md
+```
+
+```text
+broken.md:3: error: Cell 1 of the first body row is `^`, which would span into the header.
+broken.md:1: warning: Formatting would change lines 1 to 4. Run `docc-table-format format --write`.
+```
+
+Each line is one finding: `path:line: error` or `warning`, then the message.
+Each run of lines that formatting would change gets one warning.
+With such a warning, the exit code is 1.
 
 ### Make GitHub Actions annotations
 

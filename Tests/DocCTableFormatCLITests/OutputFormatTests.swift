@@ -133,7 +133,7 @@ import Testing
     @Test func countsTheLinesOfTheFile() throws {
         let workspace = try Workspace(["a.md": "a\u{0C}b\r\nc\u{2028}\n\n| a |\n|-|\n|long|\n"])
         let text = try workspace.run("check", "a.md").standardOutput
-        #expect(text.contains("\n@@ -4,3 +4,3 @@\n"))
+        #expect(text.hasPrefix("a.md:4: warning: Formatting would change lines 4 to 6."))
         let github = try workspace.run("check", "--output-format", "github", "a.md").standardOutput
         #expect(github.hasPrefix("::error file=a.md,line=4,endLine=6::"))
         let json = try workspace.run("check", "--output-format", "json", "a.md").standardOutput
