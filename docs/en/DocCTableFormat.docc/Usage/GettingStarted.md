@@ -5,7 +5,7 @@ Install the tool, then check and format your first table.
 ## Overview
 
 `docc-table-format` has two commands.
-`check` shows the mistakes in tables and the lines that formatting would change, without changing a file.
+`lint` shows the mistakes in tables and the lines that formatting would change, without changing a file.
 `format` lines up the columns of the tables.
 
 ### Install the tool
@@ -25,7 +25,7 @@ swift build -c release
 
 Copy the resulting `.build/release/docc-table-format` to a folder in your `PATH`.
 The commands in these articles assume that `docc-table-format` runs by its name alone.
-To try the tool without copying it, run it in the folder of the repository, as in `swift run docc-table-format check README.md`.
+To try the tool without copying it, run it in the folder of the repository, as in `swift run docc-table-format lint README.md`.
 
 For a Mac without Swift, `Scripts/build-universal.sh` builds an executable that runs on both Apple silicon and Intel.
 The Mac that builds it needs Xcode.
@@ -44,13 +44,13 @@ As an example, make a file named `guide.md` with this content.
 | Standard | $12 | For teams |
 ```
 
-Pass the file to `check`.
+Pass the file to `lint`.
 
 ```bash
-docc-table-format check guide.md
+docc-table-format lint guide.md
 ```
 
-This table has no mistakes, but its columns do not line up, so `check` warns about the lines that formatting would change.
+This table has no mistakes, but its columns do not line up, so `lint` warns about the lines that formatting would change.
 The number after the path is the first line of those lines.
 
 ```text
@@ -75,10 +75,11 @@ You can leave out `format`.
 `docc-table-format --write guide.md` does the same as the command above.
 `docc-table-format` on its own reads the standard input instead of showing the help.
 To show the help, run `docc-table-format --help`.
-To pass a file or folder named `check`, `format` or `help` first, write it as in `./check`.
+To pass a file or folder named `lint`, `check`, `format` or `help` first, write it as in `./check`.
 
 `format` does not report the mistakes in tables, and leaves those it cannot fix as they are.
-To see the mistakes, use `check`.
+To see the mistakes, use `lint`.
+`check` is an alias of `lint` and does the same.
 
 > Important: `format` turns an empty cell in the body into a span with the cell on its left.
 > To keep a cell blank, see "Empty cells" in <doc:CellSpans>.
@@ -88,11 +89,11 @@ To see the mistakes, use `check`.
 List the files one after another, or name a folder or use a pattern.
 
 ```bash
-docc-table-format check README.md docs
+docc-table-format lint README.md docs
 ```
 
 <doc:ChoosingTables> explains how to choose files with folders and patterns, and how to leave out files and tables.
 
-Without a file, both `check` and `format` read the standard input.
+Without a file, both `lint` and `format` read the standard input.
 With `--write`, however, you must pass a file.
 Files must be UTF-8.

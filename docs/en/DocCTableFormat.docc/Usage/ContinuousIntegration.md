@@ -1,11 +1,11 @@
 # CI and SwiftPM Plugins
 
-How to check tables in CI or in a SwiftPM project, and how to read the output of `check`.
+How to check tables in CI or in a SwiftPM project, and how to read the output of `lint`.
 
 ## Overview
 
-`check` ends with a nonzero exit code if a table has an error or if formatting would change a line.
-In CI, running `check` is enough to notice tables that do not line up.
+`lint` ends with a nonzero exit code if a table has an error or if formatting would change a line.
+In CI, running `lint` is enough to notice tables that do not line up.
 
 ### Use the SwiftPM plugins
 
@@ -23,7 +23,7 @@ swift package docc-table-check
 swift package --allow-writing-to-package-directory docc-table-format
 ```
 
-`docc-table-check` runs `check`.
+`docc-table-check` runs `lint`.
 It does not rewrite files, so it needs no permission and suits CI.
 `docc-table-format` runs `format --write`.
 It rewrites files, so SwiftPM asks for permission unless you pass `--allow-writing-to-package-directory`.
@@ -47,11 +47,11 @@ They also read the settings file, `.docc-table-format.json`, from the root, unle
 The plugins differ from the command in two ways.
 
 - If they fail, the exit code is nonzero, but not necessarily the same as that of the command
-- Where a message of `check` says `docc-table-format format --write`, run `swift package --allow-writing-to-package-directory docc-table-format` instead
+- Where a message of `lint` says `docc-table-format format --write`, run `swift package --allow-writing-to-package-directory docc-table-format` instead
 
 ### Exit codes
 
-| Exit code | `check`                                  | `format`                              |
+| Exit code | `lint`                                   | `format`                              |
 | --------- | ---------------------------------------- | ------------------------------------- |
 | 0         | There is no error and no formatting diff | Everything was processed              |
 | 1         | There is an error or a formatting diff   | Formatting would change the structure |
@@ -68,7 +68,7 @@ A file that `format --write` fails on stays as it was.
 
 ### Choose the output form
 
-`--output-format` chooses the form of the results of `check`.
+`--output-format` chooses the form of the results of `lint`.
 
 | Value            | Output                                                                    |
 | ---------------- | ------------------------------------------------------------------------- |
@@ -94,7 +94,7 @@ As an example, check this `broken.md`.
 Run this at the root of the repository.
 
 ```bash
-docc-table-format check broken.md
+docc-table-format lint broken.md
 ```
 
 ```text
@@ -111,7 +111,7 @@ With such a warning, the exit code is 1.
 Run this in the root of the repository.
 
 ```bash
-docc-table-format check --output-format github broken.md
+docc-table-format lint --output-format github broken.md
 ```
 
 ```text
@@ -193,7 +193,7 @@ If there is a `formatError`, `changes` is an empty array.
 It does not rewrite the files.
 
 ```bash
-docc-table-format check --output-format diff broken.md
+docc-table-format lint --output-format diff broken.md
 ```
 
 ```text

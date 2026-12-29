@@ -12,7 +12,7 @@
 フォルダーを指定すると、その下の`.md`ファイルがすべて対象です。
 
 ```bash
-docc-table-format check docs
+docc-table-format lint docs
 ```
 
 `docs`の指定は、パターン`'docs/**/*.md'`と同じファイルを選びます。
@@ -25,7 +25,7 @@ docc-table-format check docs
 囲まないと、ツールではなくシェルが展開し、結果が変わることがあります。
 
 ```bash
-docc-table-format check 'docs/**/*.md'
+docc-table-format lint 'docs/**/*.md'
 ```
 
 | 記号 | 一致するもの                   |
@@ -45,7 +45,7 @@ docc-table-format check 'docs/**/*.md'
 複数あるときは、`--exclude`を繰り返します。
 
 ```bash
-docc-table-format check '**/*.md' --exclude docs/archive --exclude '**/node_modules'
+docc-table-format lint '**/*.md' --exclude docs/archive --exclude '**/node_modules'
 ```
 
 名前を直接渡したファイルやフォルダーも、`--exclude`に一致すれば外れます。

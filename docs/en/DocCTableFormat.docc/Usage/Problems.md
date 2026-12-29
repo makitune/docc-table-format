@@ -1,6 +1,6 @@
 # Mistakes in Tables
 
-The causes of the mistakes that `check` reports, and how to fix them.
+The causes of the mistakes that `lint` reports, and how to fix them.
 
 ## Overview
 

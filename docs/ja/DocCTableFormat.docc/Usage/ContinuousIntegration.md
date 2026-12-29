@@ -1,11 +1,11 @@
 # CIとSwiftPMプラグイン
 
-表の検査をCIやSwiftPMのプロジェクトに組み込む方法と、`check`の出力の読み方です。
+表の検査をCIやSwiftPMのプロジェクトに組み込む方法と、`lint`の出力の読み方です。
 
 ## 概要
 
-`check`は、表にエラーがあるか、整形で変わる行があると、0以外の終了コードで終わります。
-CIでは、`check`を実行するだけで、そろっていない表に気づけます。
+`lint`は、表にエラーがあるか、整形で変わる行があると、0以外の終了コードで終わります。
+CIでは、`lint`を実行するだけで、そろっていない表に気づけます。
 
 ### SwiftPMプラグインを使う
 
@@ -23,7 +23,7 @@ swift package docc-table-check
 swift package --allow-writing-to-package-directory docc-table-format
 ```
 
-`docc-table-check`は、`check`を実行します。
+`docc-table-check`は、`lint`を実行します。
 ファイルを書き換えないので許可が要らず、CIに向いています。
 `docc-table-format`は、`format --write`を実行します。
 ファイルを書き換えるので、`--allow-writing-to-package-directory`を付けないと、SwiftPMが許可を求めます。
@@ -47,11 +47,11 @@ swift package docc-table-check --exclude docs/archive
 プラグインで使うときは、次の2点がコマンドと違います。
 
 - 失敗すると0以外の終了コードになりますが、コマンドの終了コードと同じとは限りません
-- `check`の文言にある`docc-table-format format --write`は、`swift package --allow-writing-to-package-directory docc-table-format`に読み替えます
+- `lint`の文言にある`docc-table-format format --write`は、`swift package --allow-writing-to-package-directory docc-table-format`に読み替えます
 
 ### 終了コード
 
-| 終了コード | `check`                  | `format`                       |
+| 終了コード | `lint`                   | `format`                       |
 | ---------- | ------------------------ | ------------------------------ |
 | 0          | エラーも整形の差分もない | すべて処理できた               |
 | 1          | エラーか整形の差分がある | 構造が変わるので整形を中止した |
@@ -68,7 +68,7 @@ swift package docc-table-check --exclude docs/archive
 
 ### 出力形式を選ぶ
 
-`check`の結果の形は、`--output-format`で選びます。
+`lint`の結果の形は、`--output-format`で選びます。
 
 | 値            | 出力                                               |
 | ------------- | -------------------------------------------------- |
@@ -94,7 +94,7 @@ swift package docc-table-check --exclude docs/archive
 リポジトリのルートで、次のように実行します。
 
 ```bash
-docc-table-format check broken.md
+docc-table-format lint broken.md
 ```
 
 ```text
@@ -111,7 +111,7 @@ broken.md:1: warning: Formatting would change lines 1 to 4. Run `docc-table-form
 リポジトリのルートで、次のように実行します。
 
 ```bash
-docc-table-format check --output-format github broken.md
+docc-table-format lint --output-format github broken.md
 ```
 
 ```text
@@ -193,7 +193,7 @@ GitHub Actionsは、この出力を読んで、該当する行に注釈を付け
 ファイルは書き換えません。
 
 ```bash
-docc-table-format check --output-format diff broken.md
+docc-table-format lint --output-format diff broken.md
 ```
 
 ```text

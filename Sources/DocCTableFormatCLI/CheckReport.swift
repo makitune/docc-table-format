@@ -1,7 +1,7 @@
 import DocCTableFormat
 import Foundation
 
-/// What `check` finds in one document.
+/// What `lint` finds in one document.
 struct CheckReport {
     var source: String
     var diagnostics: [DocCTableFormat.Diagnostic]
@@ -145,7 +145,7 @@ struct CheckReport {
     }
 }
 
-/// One file in the JSON output of `check`.
+/// One file in the JSON output of `lint`.
 struct JSONFile: Encodable, Equatable {
     struct Finding: Encodable, Equatable {
         var line: Int

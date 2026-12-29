@@ -5,8 +5,8 @@ How to change the result of formatting with options or a settings file.
 ## Overview
 
 By default, the text of a cell has at least one space on each side and is placed by the alignment of its column.
-Use the same options for `check` and `format`.
-If they differ, `check` may report lines to change even in a table that was just formatted.
+Use the same options for `lint` and `format`.
+If they differ, `lint` may report lines to change even in a table that was just formatted.
 
 ### Options
 
@@ -43,7 +43,7 @@ Only the look of the Markdown changes, not the alignment on the page.
 ### Settings file
 
 If you always use the same options, put a `.docc-table-format.json` in the current folder.
-Both `check` and `format` read this file if it exists.
+Both `lint` and `format` read this file if it exists.
 They do not read a settings file in a parent folder.
 
 ```json
