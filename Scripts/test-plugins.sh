@@ -165,6 +165,9 @@ expect "Xcode's build checks the files" 0 "Docs.docc/page.md:1: warning:" xcode_
 
 swift_package clean || exit 1
 expect "a build after cleaning checks again" 0 "Docs.docc/page.md:1: warning:" swift_build
+mv "$pkg/Sources/App" "$pkg/RealApp" || exit 1
+ln -s ../RealApp "$pkg/Sources/App" || exit 1
+expect "a build checks a target folder that is a link" 0 "Docs.docc/page.md:1: warning:" swift_build
 
 # In this package itself, SwiftPM looks for the tool in another way than in a package that depends on it.
 # A copy is used, so that nothing in the repository is rewritten.

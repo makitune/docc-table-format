@@ -47,8 +47,10 @@ enum BuildCheck {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) else { return false }
         if !isDirectory.boolValue { return true }
+        // The enumerator lists nothing for a link to a folder.
         let enumerator = FileManager.default.enumerator(
-            at: URL(fileURLWithPath: path), includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+            at: URL(fileURLWithPath: path).resolvingSymlinksInPath(), includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles)
         while let url = enumerator?.nextObject() as? URL {
             // The tool takes neither a folder named like this nor a link to nothing.
             var isFolder: ObjCBool = false
