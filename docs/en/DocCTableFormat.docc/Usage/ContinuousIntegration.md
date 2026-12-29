@@ -58,6 +58,10 @@ Files that you also pass are covered too.
 
 When a Swift package is open in Xcode, secondary-click the package in the Project navigator to run either plugin from the menu.
 The targets that you choose there are covered.
+You can choose only executable targets and targets that are in the `products` of `Package.swift`.
+For other targets, use `swift package` with `--target`.
+The results are in the log in the Report navigator.
+To see them on the lines of the `.md` files, use the plugin under "Check tables when Xcode builds" below.
 An Xcode project cannot run them from the menu.
 
 The plugins differ from the command in two ways.
