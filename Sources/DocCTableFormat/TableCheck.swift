@@ -24,6 +24,13 @@ extension DocCTableFormat {
             .map { _, diagnostic in
                 var diagnostic = diagnostic
                 diagnostic.line = fileLines[diagnostic.line - 1]
+                if case .rowSpanWidth(let column, let width, let extendedWidth, let line, let emptyCell) =
+                    diagnostic.problem
+                {
+                    diagnostic.problem = .rowSpanWidth(
+                        column: column, width: width, extendedWidth: extendedWidth, extendedLine: fileLines[line - 1],
+                        emptyCell: emptyCell)
+                }
                 return diagnostic
             }
     }
@@ -89,12 +96,18 @@ extension DocCTableFormat {
                 guard index < above.count, above[index].content != "^" else { continue }
                 if index > 0 && above[index].isColumnSpan {
                     report(row: row, .rowSpanInsideColumnSpan(column: index + 1))
-                } else if span(of: cells, at: index) != span(of: above, at: index) {
+                } else {
+                    let width = span(of: cells, at: index)
+                    let extendedWidth = span(of: above, at: index)
+                    guard width != extendedWidth else { continue }
+                    let widerRow = width > extendedWidth ? row : extendedRows[index]
                     report(
                         row: row,
                         .rowSpanWidth(
-                            column: index + 1, width: span(of: cells, at: index),
-                            extendedWidth: span(of: above, at: index)))
+                            column: index + 1, width: width, extendedWidth: extendedWidth,
+                            extendedLine: table.firstLine + extendedRows[index],
+                            // As written, before blank cells were taken as `||`.
+                            emptyCell: !sourceRows[widerRow][index + min(width, extendedWidth)].isColumnSpan))
                 }
             }
             // `| |` looks like `||` but is not part of the cell on its left, so it may be a mistake with or without
