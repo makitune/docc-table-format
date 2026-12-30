@@ -6,7 +6,7 @@ How to check tables in CI or in a SwiftPM project.
 
 `lint` ends with a nonzero exit code if a table has an error or if formatting would change a line.
 In CI, running `lint` is enough to notice tables that do not line up.
-For the exit codes and the output formats, see <doc:Output-And-Exit-Codes>.
+For the exit codes and the output formats, such as GitHub Actions annotations, see <doc:Output-And-Exit-Codes>.
 
 ### Use the SwiftPM plugins
 

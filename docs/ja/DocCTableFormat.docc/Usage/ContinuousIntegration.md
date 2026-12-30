@@ -6,7 +6,7 @@
 
 `lint`は、表にエラーがあるか、整形で変わる行があると、0以外の終了コードで終わります。
 CIでは、`lint`を実行するだけで、そろっていない表に気づけます。
-終了コードと出力形式は、<doc:Output-And-Exit-Codes>にあります。
+終了コードと、GitHub Actionsの注釈などの出力形式は、<doc:Output-And-Exit-Codes>にあります。
 
 ### SwiftPMプラグインを使う
 
