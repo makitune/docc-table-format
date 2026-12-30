@@ -5,7 +5,7 @@
 ## 概要
 
 開発には、Swift 6.2以降と、macOS 15以降が必要です。
-ユニバーサルバイナリとドキュメントサイトを作るには、Xcodeも必要です。
+ユニバーサルバイナリを作るにはXcodeが、ドキュメントサイトを作るにはXcode 27以降が必要です。
 コマンドは、リポジトリのルートで実行します。
 
 動きの規則と理由は<doc:Specification>に、ツールを作った経緯は<doc:DesignBackground>にあります。
@@ -139,6 +139,67 @@ git diff --stat <前の版のタグ> -- docs/ja/DocCTableFormat.docc/DocCTableFo
 ```bash
 swift run docc-table-format format --write 'docs/en/**/*.md'
 ```
+
+### GitHub Actionsでの検査と公開
+
+`.github/workflows/docs.yml`は、`main`へのpushとPull Requestのときに、`lint --output-format github`でMarkdownの表を検査し、`Scripts/build-docs.sh`でサイトを作ります。
+`Tests`のfixtureは検査しません。
+
+版のタグ (`1.2.3`のような形) をpushしたときと、Actionsの画面から手動で実行したときは、作ったサイトをGitHub Pagesに公開します。
+手動で実行すると、選んだブランチかタグの内容がそのまま公開されます。
+公開済みのサイトを直すときのほかは、版のタグを選びます。
+
+### リリースする
+
+リリースの変更は、Pull Requestで`main`に入れます。
+
+1. `main`を最新にして、作業ブランチを作る
+
+   ```bash
+   git switch main
+   git pull
+   git switch -c release-1.2.3
+   ```
+
+2. `docs/ja`の<doc:ReleaseNotes>の表の一番上に、版、日付、種類、内容を書き、表を整形する
+
+   ```bash
+   swift run docc-table-format format --write docs/ja/DocCTableFormat.docc/Usage/ReleaseNotes.md
+   ```
+
+   最初の版では、表の「公開前」と「未定」を版と日付に置き換えます。
+   `README.md`と`docs/ja`の記事から、まだ公開した版がないという説明と、`<owner>`と`<version>`が決まっていないという説明を消し、残りの`<owner>`と`<version>`を実際の値にします。
+   手引きの`<owner>`も、実際の値にします。
+
+3. 変わった記事を、「英語の記事を訳し直す」の手順で訳す
+
+4. `Scripts/check.sh`と`Scripts/build-docs.sh`を実行する
+
+5. 変更をコミットしてブランチをpushし、`main`へのPull Requestを作る
+
+   ```bash
+   git push -u origin release-1.2.3
+   ```
+
+6. Pull RequestでGitHub Actionsの検査が通るのを確かめてから、マージする
+
+7. マージした後の`main`の最新のコミットに、版のタグを付けてpushする
+
+   ```bash
+   git switch main
+   git pull
+   git tag 1.2.3
+   git push origin 1.2.3
+   ```
+
+8. ワークフローが終わったら、公開されたサイトの変更履歴を開いて確かめる
+
+9. GitHub Releasesでそのタグのリリースを作り、本文に変更履歴へのリンクを書く
+
+   ```text
+   https://<owner>.github.io/docc-table-format/ja/documentation/docctableformat/releasenotes
+   https://<owner>.github.io/docc-table-format/en/documentation/docctableformat/releasenotes
+   ```
 
 ### Claude Codeの設定
 

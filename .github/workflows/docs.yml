@@ -1,0 +1,48 @@
+# Checks the documents on every push to main and every pull request, and publishes the documentation site to GitHub Pages
+# when a version tag is pushed or the workflow is run by hand.
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Scripts/build-docs.sh needs the docc of Xcode 27 to set the language of the Japanese pages.
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      # The fixtures under Tests are broken on purpose.
+      - name: Lint the tables
+        run: swift run docc-table-format lint --output-format github --exclude Tests '**/*.md'
+      - name: Build the documentation site
+        run: Scripts/build-docs.sh
+      - name: Upload the site
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: .build/docs/docc-table-format
+
+  deploy:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
