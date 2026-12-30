@@ -5,7 +5,7 @@
 ## 概要
 
 開発には、Swift 6.2以降と、macOS 15以降が必要です。
-ユニバーサルバイナリとドキュメントサイトを作るには、Xcodeも必要です。
+ユニバーサルバイナリを作るにはXcodeが、ドキュメントサイトを作るにはXcode 27以降が必要です。
 コマンドは、リポジトリのルートで実行します。
 
 動きの規則と理由は<doc:Specification>に、ツールを作った経緯は<doc:DesignBackground>にあります。
@@ -139,6 +139,45 @@ git diff --stat <前の版のタグ> -- docs/ja/DocCTableFormat.docc/DocCTableFo
 ```bash
 swift run docc-table-format format --write 'docs/en/**/*.md'
 ```
+
+### GitHub Actionsでの検査と公開
+
+`.github/workflows/docs.yml`は、pushとPull Requestのときに、`lint --output-format github`でMarkdownの表を検査し、`Scripts/build-docs.sh`でサイトを作ります。
+`Tests`のfixtureは検査しません。
+
+版のタグ (`1.2.3`のような形) をpushしたときと、Actionsの画面から手動で実行したときは、作ったサイトをGitHub Pagesに公開します。
+手動で実行すると、選んだブランチかタグの内容がそのまま公開されます。
+公開済みのサイトを直すときのほかは、版のタグを選びます。
+
+### リリースする
+
+1. `docs/ja`の<doc:ReleaseNotes>の表の一番上に、版、日付、変更の内容を書く
+
+   最初の版では、表の「公開前」と「未定」を版と日付に置き換え、公開した版がないという文を消します。
+
+2. 変わった記事を、「英語の記事を訳し直す」の手順で訳す
+
+3. `Scripts/check.sh`と`Scripts/build-docs.sh`を実行する
+
+4. 変更を`main`に入れてpushし、GitHub Actionsの検査が通るのを確かめる
+
+5. `main`の最新のコミットに版のタグを付けてpushする
+
+   ```bash
+   git switch main
+   git pull
+   git tag 1.2.3
+   git push origin 1.2.3
+   ```
+
+6. ワークフローが終わったら、公開されたサイトの変更履歴を開いて確かめる
+
+7. GitHub Releasesでそのタグのリリースを作り、本文に変更履歴へのリンクを書く
+
+   ```text
+   https://<owner>.github.io/docc-table-format/ja/documentation/docctableformat/releasenotes
+   https://<owner>.github.io/docc-table-format/en/documentation/docctableformat/releasenotes
+   ```
 
 ### Claude Codeの設定
 
