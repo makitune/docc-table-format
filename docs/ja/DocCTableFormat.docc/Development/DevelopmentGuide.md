@@ -142,7 +142,7 @@ swift run docc-table-format format --write 'docs/en/**/*.md'
 
 ### GitHub Actionsでの検査と公開
 
-`.github/workflows/docs.yml`は、pushとPull Requestのときに、`lint --output-format github`でMarkdownの表を検査し、`Scripts/build-docs.sh`でサイトを作ります。
+`.github/workflows/docs.yml`は、ブランチのpushとPull Requestのときに、`lint --output-format github`でMarkdownの表を検査し、`Scripts/build-docs.sh`でサイトを作ります。
 `Tests`のfixtureは検査しません。
 
 版のタグ (`1.2.3`のような形) をpushしたときと、Actionsの画面から手動で実行したときは、作ったサイトをGitHub Pagesに公開します。
@@ -151,9 +151,15 @@ swift run docc-table-format format --write 'docs/en/**/*.md'
 
 ### リリースする
 
-1. `docs/ja`の<doc:ReleaseNotes>の表の一番上に、版、日付、変更の内容を書く
+1. `docs/ja`の<doc:ReleaseNotes>の表の一番上に、版、日付、種類、内容を書き、表を整形する
 
-   最初の版では、表の「公開前」と「未定」を版と日付に置き換え、公開した版がないという文を消します。
+   ```bash
+   swift run docc-table-format format --write docs/ja/DocCTableFormat.docc/Usage/ReleaseNotes.md
+   ```
+
+   最初の版では、表の「公開前」と「未定」を版と日付に置き換えます。
+   `README.md`と`docs/ja`の記事から、まだ公開した版がないという説明と、`<owner>`と`<version>`が決まっていないという説明を消し、残りの`<owner>`と`<version>`を実際の値にします。
+   手引きの`<owner>`も、実際の値にします。
 
 2. 変わった記事を、「英語の記事を訳し直す」の手順で訳す
 
