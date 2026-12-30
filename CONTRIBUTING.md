@@ -4,5 +4,5 @@
 変更を終えたら、`Scripts/check.sh`を実行してください。
 
 The [development guide](docs/ja/DocCTableFormat.docc/Development/DevelopmentGuide.md) explains how to build and test, and [the site guide](docs/ja/DocCTableFormat.docc/Development/Building-The-Site.md) explains how to write the documentation.
-It is in Japanese only, as are the [specification](docs/ja/DocCTableFormat.docc/Development/Specification.md) and the [background of the design](docs/ja/DocCTableFormat.docc/Development/DesignBackground.md).
+Both are in Japanese only, as are the [specification](docs/ja/DocCTableFormat.docc/Development/Specification.md) and the [background of the design](docs/ja/DocCTableFormat.docc/Development/DesignBackground.md).
 Before you hand in a change, run `Scripts/check.sh`, which builds, tests and lints.

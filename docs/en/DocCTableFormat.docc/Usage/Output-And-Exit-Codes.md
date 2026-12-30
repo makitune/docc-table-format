@@ -4,6 +4,8 @@ The exit codes of `lint` and `format`, and the output formats of `lint`.
 
 ## Overview
 
+For how the SwiftPM plugins differ, see <doc:ContinuousIntegration>.
+
 ### Exit codes
 
 | Exit code | `lint`                                   | `format`                              |
