@@ -116,6 +116,12 @@ import Testing
         #expect(try workspace.run("format", "--config", "other.json", "a.md").standardOutput == Self.spaced)
     }
 
+    @Test func settingsOfTheParentFolderAreNotRead() throws {
+        let workspace = try Workspace([".docc-table-format.json": #"{"style": "tight"}"#, "sub/a.md": Self.source])
+        let output = try workspace.runScript("cd sub && exec \"$0\" format a.md")
+        #expect(output.standardOutput == Self.spaced)
+    }
+
     // MARK: Help
 
     @Test(arguments: ["lint", "format"])

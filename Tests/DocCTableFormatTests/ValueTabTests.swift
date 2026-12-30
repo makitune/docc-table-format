@@ -47,6 +47,15 @@ import Testing
         #expect(try DocCTableFormat.format(source) == source)
     }
 
+    @Test func eachCellWithATabInAValueIsReported() throws {
+        let source = "| a   | b   |\n| --- | --- |\n| [x](<p\tq>) | [y](<p\tq>) |\n"
+        #expect(
+            DocCTableFormat.check(source) == [
+                .init(line: 3, severity: .error, problem: .tabInValue(column: 1)),
+                .init(line: 3, severity: .error, problem: .tabInValue(column: 2)),
+            ])
+    }
+
     /// Tables that have a tab in a value are left alone and reported each on its own lines, and the others are formatted.
     @Test func eachTableIsJudgedOnItsOwn() throws {
         let bad = "| a | b |\n| - | - |\n| x | [y](<p\tq>) |\n"

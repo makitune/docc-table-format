@@ -11,6 +11,8 @@ import Testing
     @Test(arguments: [
         ("*.md", ["a.md"]),
         ("?.md", ["a.md"]),
+        // `*` matches no character too.
+        ("a*.md", ["a.md"]),
         ("*/*.md", ["[x]/h.md", "b/c.md", "ガイド/表1.md"]),
         // The files of a folder come before those of the folders in it.
         ("**/*.md", ["a.md", "[x]/h.md", "b/c.md", "b/c/d.md", "ガイド/表1.md"]),

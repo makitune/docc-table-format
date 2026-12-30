@@ -443,6 +443,9 @@ import Testing
         ("- [x] | a | b |\n  | - | - |\n  | 1 |\n", [(3, .bodyCellCount(header: 2, cells: 1))]),
         ("> - x\n>\n>   | a | b |\n>   | - | - |\n>   || 2 |\n", [(5, .columnSpanInFirstColumn)]),
         ("1. > | a | b |\n   > | - | - |\n   > | 1 | 2 | 3 |\n", [(3, .bodyCellCount(header: 2, cells: 3))]),
+        // A line without a pipe ends the search below a table, unless the line right below is indented as code.
+        ("| a |\n| - |\n|\ntext\n|\n", [(3, .pipeOnlyLine)]),
+        ("| a |\n| - |\n      |\n| 2 |\n|\n", [(3, .pipeOnlyLine), (5, .pipeOnlyLine)]),
         // Several errors on one line keep their order, and errors from tables and paragraphs come in line order.
         (
             "| a | b |\n| - |\n\n|| ^ |\n| - | - |\n| ^ | 2 | 3 |\n",

@@ -29,12 +29,15 @@ import Testing
     }
 
     /// A file with the name of a subcommand is passed as a path.
-    @Test(arguments: ["lint", "check"])
+    @Test(arguments: ["lint", "check", "format", "help"])
     func aPathIsNotTakenAsASubcommand(name: String) throws {
         let workspace = try Workspace([name: Self.loose])
         let output = try workspace.run("./\(name)")
         #expect(output == .init(status: 0, standardOutput: Self.formatted, standardError: ""))
-        #expect(try workspace.run(name) == .init(status: 0, standardOutput: "", standardError: ""))
+        // Without `./`, `help` shows the help.
+        if name != "help" {
+            #expect(try workspace.run(name) == .init(status: 0, standardOutput: "", standardError: ""))
+        }
     }
 
     @Test func helpShowsThatTheSubcommandCanBeLeftOut() throws {
@@ -301,6 +304,11 @@ import Testing
         let output = try workspace.run("format", "a.md")
         #expect(output == .init(status: 0, standardOutput: Self.formatted, standardError: ""))
         #expect(try workspace.text("a.md") == Self.loose)
+    }
+
+    @Test func formatDoesNotReportMistakes() throws {
+        let output = try Workspace(["a.md": Self.withError]).run("format", "a.md")
+        #expect(output == .init(status: 0, standardOutput: Self.withError, standardError: ""))
     }
 
     @Test func formatRewritesTheFile() throws {

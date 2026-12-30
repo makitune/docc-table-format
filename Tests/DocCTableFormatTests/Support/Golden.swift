@@ -40,7 +40,8 @@ enum Golden {
             return
         }
         let expected = try String(contentsOf: expectedURL, encoding: .utf8)
-        if actual != expected {
+        // By bytes, since `==` takes composed and decomposed text for the same.
+        if !actual.utf8.elementsEqual(expected.utf8) {
             Issue.record(
                 "\(group)/\(name): output differs from expected.md\n\(diff(expected: expected, actual: actual))",
                 sourceLocation: sourceLocation
