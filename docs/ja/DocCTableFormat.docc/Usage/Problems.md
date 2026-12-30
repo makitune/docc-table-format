@@ -39,7 +39,7 @@
 | `The first cell of this row is empty`                    | `columnSpanInFirstColumn`  |
 | `Cell N is empty`                                        | `emptyBodyCell`            |
 | `which would span into the header`                       | `rowSpanInFirstBodyRow`    |
-| `below the middle of a column span`                      | `rowSpanInsideColumnSpan`  |
+| `in the middle of a column span`                         | `rowSpanInsideColumnSpan`  |
 | `but the cell it extends`                                | `rowSpanWidth`             |
 | `Cell N has a tab`                                       | `tabInValue`               |
 
@@ -97,8 +97,11 @@
 | 甲 | ^ | 中 |
 ```
 
+文言は、結合しているセルの行番号と、結合の原因になったセル (空のセルか`||`) を示します。
+
 「大」を下の行にも広げるなら、最後の行を`| ^ || 中 |`と書きます。
-広げないなら、`^`の代わりに値を書きます。
+広げないなら、文言が示すセルに`-`などを書いて結合をやめるか、`^`の代わりに値を書きます。
+空のセルは`||`とみなすので、結合したつもりがなくても、このエラーになることがあります。
 
 ### `^`と上のセルの列数が違う
 

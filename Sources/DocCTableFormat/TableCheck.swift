@@ -31,6 +31,13 @@ extension DocCTableFormat {
                         column: column, width: width, extendedWidth: extendedWidth, extendedLine: fileLines[line - 1],
                         emptyCell: emptyCell)
                 }
+                if case .rowSpanInsideColumnSpan(
+                    let column, let width, let spanColumn, let spanWidth, let line, let emptyCell) = diagnostic.problem
+                {
+                    diagnostic.problem = .rowSpanInsideColumnSpan(
+                        column: column, width: width, spanColumn: spanColumn, spanWidth: spanWidth,
+                        extendedLine: fileLines[line - 1], emptyCell: emptyCell)
+                }
                 return diagnostic
             }
     }
@@ -74,6 +81,9 @@ extension DocCTableFormat {
         // For each column, the row that a `^` in the next row extends, so that a long span is walked up only once.
         // It is the last row above without a `^` there, or the first body row.
         var extendedRows = Array(repeating: 2, count: header.count)
+        // For each column, the row that has the text of the cell there in `extendedRows`, which differs when that cell
+        // is part of a `^` with a column span.
+        var originRows = extendedRows
 
         // Rows 0 and 1 are the header and the delimiter row, which the parser checked against each other.
         for row in rows.indices.dropFirst(2) {
@@ -95,7 +105,21 @@ extension DocCTableFormat {
                 // row above is reported for its count.
                 guard index < above.count, above[index].content != "^" else { continue }
                 if index > 0 && above[index].isColumnSpan {
-                    report(row: row, .rowSpanInsideColumnSpan(column: index + 1))
+                    // The cell to change is in the row with the text, unless the span that covers this column starts in
+                    // another column there.
+                    var extended = originRows[index]
+                    var start = spanStart(of: above, at: index)
+                    if !(index < rows[extended].count && spanStart(of: rows[extended], at: index) == start) {
+                        extended = extendedRows[index]
+                    }
+                    start = spanStart(of: rows[extended], at: index)
+                    report(
+                        row: row,
+                        .rowSpanInsideColumnSpan(
+                            column: index + 1, width: span(of: cells, at: index), spanColumn: start + 1,
+                            spanWidth: span(of: rows[extended], at: start),
+                            extendedLine: table.firstLine + extended,
+                            emptyCell: !sourceRows[extended][index].isColumnSpan))
                 } else {
                     let width = span(of: cells, at: index)
                     let extendedWidth = span(of: above, at: index)
@@ -117,6 +141,11 @@ extension DocCTableFormat {
                 report(row: row, .emptyBodyCell(column: index + 1), severity: .warning)
             }
             for index in extendedRows.indices where !(index < cells.count && cells[index].content == "^") {
+                if index < cells.count {
+                    // A `^` that starts the span keeps its own entry of `extendedRows`, as it is skipped here.
+                    let start = spanStart(of: cells, at: index)
+                    originRows[index] = cells[start].content == "^" ? extendedRows[start] : row
+                }
                 extendedRows[index] = row
             }
         }
@@ -232,6 +261,13 @@ extension DocCTableFormat {
             if character != " " && character != "\t" { previous = character }
         }
         return false
+    }
+
+    /// The index of the first cell of the column span that covers the cell at `index`, which can be `index` itself.
+    private static func spanStart(of cells: [SourceCell], at index: Int) -> Int {
+        var start = index
+        while start > 0 && cells[start].isColumnSpan { start -= 1 }
+        return start
     }
 
     /// The number of columns that the cell at `index` covers: itself and the column spans right after it.

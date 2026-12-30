@@ -31,8 +31,13 @@ extension DocCTableFormat {
             case columnSpanInFirstColumn
             /// A cell of the first body row is `^`, which would span into the header.
             case rowSpanInFirstBodyRow(column: Int)
-            /// A `^` cell extends a cell that a column span covers, which is the middle of that span.
-            case rowSpanInsideColumnSpan(column: Int)
+            /// A `^` is in a column that the cell above covers but does not start in.
+            ///
+            /// `width` is the number of columns of the `^`. `spanColumn` and `spanWidth` are those of the cell that it
+            /// extends, and `extendedLine` is the line of that cell. `emptyCell` says that cell `column` of that line is
+            /// empty and not `||`.
+            case rowSpanInsideColumnSpan(
+                column: Int, width: Int, spanColumn: Int, spanWidth: Int, extendedLine: Int, emptyCell: Bool)
             /// A `^` cell spans a different number of columns than the cell that it extends, so the spans overlap.
             ///
             /// The cell that it extends is the first one above it that is not `^`.
@@ -82,8 +87,11 @@ extension DocCTableFormat {
                 "The first cell of this row is empty and has no cell on its left to join. Write something in it, such as `-`."
             case .rowSpanInFirstBodyRow(let column):
                 "Cell \(column) of the first body row is `^`, which would span into the header."
-            case .rowSpanInsideColumnSpan(let column):
-                "Cell \(column) is `^` below the middle of a column span."
+            case .rowSpanInsideColumnSpan(
+                let column, let width, let spanColumn, let spanWidth, let extendedLine, let emptyCell):
+                rowSpanInsideColumnSpanMessage(
+                    column: column, width: width, spanColumn: spanColumn, spanWidth: spanWidth,
+                    extendedLine: extendedLine, emptyCell: emptyCell)
             case .rowSpanWidth(let column, let width, let extendedWidth, let extendedLine, let emptyCell):
                 rowSpanWidthMessage(
                     column: column, width: width, extendedWidth: extendedWidth, extendedLine: extendedLine,
@@ -98,6 +106,27 @@ extension DocCTableFormat {
             }
         }
 
+        /// Says which cell makes the span above cover the `^`, and gives the two ways to fix it.
+        private func rowSpanInsideColumnSpanMessage(
+            column: Int, width: Int, spanColumn: Int, spanWidth: Int, extendedLine: Int, emptyCell: Bool
+        ) -> String {
+            let last = column + width - 1
+            let spanLast = spanColumn + spanWidth - 1
+            let cells = "cells \(spanColumn) \(spanWidth == 2 ? "and" : "to") \(spanLast)"
+            // Writing in cell `column` alone would leave the span from there wider than the `^`.
+            let written = last < spanLast ? "cells \(column) and \(last + 1)" : "cell \(column)"
+            return
+                "Cell \(column) is `^` in the middle of a column span: cell \(spanColumn) on line \(extendedLine) covers "
+                + "cell \(column) too, because cell \(column) on that line is \(cause(emptyCell)). "
+                + "Write something in \(written) on line \(extendedLine), such as `-`, or make \(cells) of this line "
+                + "one `^`, as in `\(rowSpan(spanWidth))`, with as many cells in this line as in the header."
+                // Either way, a `^` that is also wider than the span has to end where the span does.
+                + (last > spanLast
+                    ? " This `^` reaches past that span, so write something in cell \(spanLast + 1) of this line too."
+                    : "")
+                + checkBelow(extendedLine)
+        }
+
         /// Says which cell makes one span wider than the other, and gives the two ways to make them equal.
         private func rowSpanWidthMessage(
             column: Int, width: Int, extendedWidth: Int, extendedLine: Int, emptyCell: Bool
@@ -105,20 +134,31 @@ extension DocCTableFormat {
             // The first cell that only the wider span covers: writing something in it ends that span there.
             let cell = column + min(width, extendedWidth)
             let place = width > extendedWidth ? "of this line" : "on line \(extendedLine)"
-            let cause = emptyCell ? "empty, which counts as `||`" : "`||`"
             // Telling to add `||` alone is not enough, as the row would then have too many cells.
             let widen =
                 width > extendedWidth
                 ? "make cell \(column) on line \(extendedLine) span \(width) columns too, with as many cells in that line as in the header"
-                : "make this `^` span \(extendedWidth) columns too, as in `^ \(String(repeating: "|", count: max(0, extendedWidth)))`, "
+                : "make this `^` span \(extendedWidth) columns too, as in `\(rowSpan(extendedWidth))`, "
                     + "with as many cells in this line as in the header"
             return
                 "Cell \(column) is `^` spanning \(count(width, "column")), but the cell it extends, cell \(column) on line "
-                + "\(extendedLine), spans \(extendedWidth). The widths differ because cell \(cell) \(place) is \(cause). "
+                + "\(extendedLine), spans \(extendedWidth). The widths differ because cell \(cell) \(place) is \(cause(emptyCell)). "
                 + "Write something in cell \(cell) \(place), such as `-`, or \(widen)."
-                // The `^` lines in between have the width of the extended cell, so changing it breaks them.
-                + (line - extendedLine > 1
-                    ? " If you change line \(extendedLine), check the `^` lines below it too." : "")
+                + checkBelow(extendedLine)
+        }
+
+        private func cause(_ emptyCell: Bool) -> String {
+            emptyCell ? "empty, which counts as `||`" : "`||`"
+        }
+
+        /// A `^` cell that spans `width` columns, as written between the outer pipes.
+        private func rowSpan(_ width: Int) -> String {
+            "^ \(String(repeating: "|", count: max(0, width)))"
+        }
+
+        /// The `^` lines in between have the width of the extended cell, so changing it breaks them.
+        private func checkBelow(_ extendedLine: Int) -> String {
+            line - extendedLine > 1 ? " If you change line \(extendedLine), check the `^` lines below it too." : ""
         }
 
         private func count(_ number: Int, _ noun: String) -> String {
