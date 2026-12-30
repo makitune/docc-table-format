@@ -73,13 +73,7 @@ extension DocCTableFormat {
             rows[row] = joiningBlankCells(rows[row])
         }
 
-        // For each column, the row that a `^` in the next row extends, so that a long span is walked up only once.
-        // It is the last row above without a `^` there, or the first body row.
-        var extendedRows = Array(repeating: 2, count: header.count)
-        // For each column, the row that has the text of the cell there in `extendedRows`, which differs when that cell
-        // is part of a `^` with a column span.
-        var originRows = extendedRows
-
+        var rowSpans = RowSpanChecker(rows: rows, sourceRows: sourceRows, firstLine: table.firstLine)
         // Rows 0 and 1 are the header and the delimiter row, which the parser checked against each other.
         for row in rows.indices.dropFirst(2) {
             let cells = rows[row]
@@ -94,45 +88,7 @@ extension DocCTableFormat {
                     report(row: row, .rowSpanInFirstBodyRow(column: index + 1))
                     continue
                 }
-                // As swift-cmark does, go up past the `^` cells to the cell that this one extends.
-                let above = rows[extendedRows[index]]
-                // A `^` below a `^` of the first body row is part of a span that is already reported, and a shorter
-                // row above is reported for its count.
-                guard index < above.count, above[index].content != "^" else { continue }
-                if index > 0 && above[index].isColumnSpan {
-                    // The cell to change is in the row with the text, unless the span that covers this column starts in
-                    // another column there.
-                    var extended = originRows[index]
-                    var start = spanStart(of: above, at: index)
-                    if !(index < rows[extended].count && spanStart(of: rows[extended], at: index) == start) {
-                        extended = extendedRows[index]
-                    }
-                    start = spanStart(of: rows[extended], at: index)
-                    let spanWidth = span(of: rows[extended], at: start)
-                    let next = start + spanWidth
-                    report(
-                        row: row,
-                        .rowSpanInsideColumnSpan(
-                            .init(
-                                column: index + 1, width: span(of: cells, at: index), spanColumn: start + 1,
-                                spanWidth: spanWidth,
-                                extendedLine: table.firstLine + extended,
-                                emptyCell: !sourceRows[extended][index].isColumnSpan,
-                                nextJoined: next < cells.count && cells[next].isColumnSpan)))
-                } else {
-                    let width = span(of: cells, at: index)
-                    let extendedWidth = span(of: above, at: index)
-                    guard width != extendedWidth else { continue }
-                    let widerRow = width > extendedWidth ? row : extendedRows[index]
-                    report(
-                        row: row,
-                        .rowSpanWidth(
-                            .init(
-                                column: index + 1, width: width, extendedWidth: extendedWidth,
-                                extendedLine: table.firstLine + extendedRows[index],
-                                // As written, before blank cells were taken as `||`.
-                                emptyCell: !sourceRows[widerRow][index + min(width, extendedWidth)].isColumnSpan)))
-                }
+                if let problem = rowSpans.problem(row: row, column: index) { report(row: row, problem) }
             }
             // `| |` looks like `||` but is not part of the cell on its left, so it may be a mistake with or without
             // spans in the table.
@@ -140,14 +96,7 @@ extension DocCTableFormat {
             where cell.isBlank && !cell.isColumnSpan {
                 report(row: row, .emptyBodyCell(column: index + 1), severity: .warning)
             }
-            for index in extendedRows.indices where !(index < cells.count && cells[index].content == "^") {
-                if index < cells.count {
-                    // A `^` that starts the span keeps its own entry of `extendedRows`, as it is skipped here.
-                    let start = spanStart(of: cells, at: index)
-                    originRows[index] = cells[start].content == "^" ? extendedRows[start] : row
-                }
-                extendedRows[index] = row
-            }
+            rowSpans.finish(row: row)
         }
         return diagnostics
     }
@@ -261,18 +210,6 @@ extension DocCTableFormat {
             if character != " " && character != "\t" { previous = character }
         }
         return false
-    }
-
-    /// The index of the first cell of the column span that covers the cell at `index`, which can be `index` itself.
-    private static func spanStart(of cells: [SourceCell], at index: Int) -> Int {
-        var start = index
-        while start > 0 && cells[start].isColumnSpan { start -= 1 }
-        return start
-    }
-
-    /// The number of columns that the cell at `index` covers: itself and the column spans right after it.
-    private static func span(of cells: [SourceCell], at index: Int) -> Int {
-        1 + cells[(index + 1)...].prefix(while: \.isColumnSpan).count
     }
 
     /// Finds the lines with only `|` below the delimiter row of a table.
