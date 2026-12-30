@@ -47,7 +47,7 @@
 
 ### 規則と要件
 
-- <doc:FormattingRules>
-- <doc:LintRules>
-- <doc:CommandsAndPlugins>
-- <doc:DistributionAndSite>
+- <doc:Formatting-Rules>
+- <doc:Lint-Rules>
+- <doc:Commands-And-Plugins>
+- <doc:Distribution-And-Site>

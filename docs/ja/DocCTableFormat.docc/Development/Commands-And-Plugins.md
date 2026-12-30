@@ -4,7 +4,7 @@
 
 ## 概要
 
-コマンドプラグインの分け方と`--target`の規則は、<doc:DistributionAndSite>の「配布」にあります。
+コマンドプラグインの分け方と`--target`の規則は、<doc:Distribution-And-Site>の「配布」にあります。
 
 ### サブコマンドの省略
 
