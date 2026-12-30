@@ -9,7 +9,7 @@
 コマンドは、リポジトリのルートで実行します。
 
 ドキュメントサイトの作り方は<doc:Building-The-Site>に、リリースの手順は<doc:Releasing>にあります。
-動きの規則と理由は<doc:Specification>に、ツールを作った経緯は<doc:DesignBackground>にあります。
+動きの規則と理由は<doc:Specification>に、ツールを作った経緯は<doc:Design-Background>にあります。
 
 ### 変更を確かめる
 

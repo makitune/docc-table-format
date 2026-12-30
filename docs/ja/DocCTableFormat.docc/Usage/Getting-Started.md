@@ -15,7 +15,7 @@ Swift 6.2以降と、macOS 15以降が必要です。
 使い方に合わせて、次のどちらかを選びます。
 
 - SwiftPMのプロジェクトで使うなら、依存に加えてプラグインとして動かします。
-  手順は<doc:ContinuousIntegration>にあります。
+  手順は<doc:Continuous-Integration>にあります。
 - それ以外の場所で使うなら、このリポジトリを手元に置き、実行ファイルをビルドします。
 
 実行ファイルをビルドするには、リポジトリのフォルダーで次のコマンドを実行します。
@@ -83,7 +83,7 @@ docc-table-format format --write guide.md
 `check`は`lint`の別名で、同じ動きをします。
 
 > Important: `format`は、本文の空のセルを、左のセルとの結合に変えます。
-> 空のまま残す方法は、<doc:CellSpans>の「空のセル」にあります。
+> 空のまま残す方法は、<doc:Cell-Spans>の「空のセル」にあります。
 
 ### 複数のファイルを渡す
 
@@ -93,7 +93,7 @@ docc-table-format format --write guide.md
 docc-table-format lint README.md docs
 ```
 
-フォルダーとパターンの指定のしかたと、ファイルや表を対象から外す方法は、<doc:ChoosingTables>にあります。
+フォルダーとパターンの指定のしかたと、ファイルや表を対象から外す方法は、<doc:Choosing-Tables>にあります。
 
 ファイルを渡さなければ、`lint`も`format`も標準入力を読みます。
 ただし、`--write`を付けるときは、ファイルの指定が必要です。

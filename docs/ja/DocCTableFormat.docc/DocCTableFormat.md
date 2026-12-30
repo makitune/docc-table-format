@@ -28,7 +28,7 @@ PrettierやmarkdownlintなどのMarkdown用の整形ツールは、DocCのセル
 | ^      | 2GB  | 広告を表示        ||
 | 標準   | 50GB | 1,200円 | 12,000円 |
 
-初めて使うときは、<doc:GettingStarted>から読んでください。
+初めて使うときは、<doc:Getting-Started>から読んでください。
 
 > Note: このツールは開発中で、まだ公開した版はありません。
 

@@ -14,7 +14,7 @@ You need Swift 6.2 or later and macOS 15 or later.
 Choose one of these ways, depending on where you use the tool.
 
 - In a SwiftPM project, add the package as a dependency and run the tool as a plugin.
-  <doc:ContinuousIntegration> has the steps.
+  <doc:Continuous-Integration> has the steps.
 - Anywhere else, get a copy of this repository and build the executable.
 
 To build the executable, run this command in the folder of the repository.
@@ -82,7 +82,7 @@ To see the mistakes, use `lint`.
 `check` is an alias of `lint` and does the same.
 
 > Important: `format` turns an empty cell in the body into a span with the cell on its left.
-> To keep a cell blank, see "Empty cells" in <doc:CellSpans>.
+> To keep a cell blank, see "Empty cells" in <doc:Cell-Spans>.
 
 ### Pass several files
 
@@ -92,7 +92,7 @@ List the files one after another, or name a folder or use a pattern.
 docc-table-format lint README.md docs
 ```
 
-<doc:ChoosingTables> explains how to choose files with folders and patterns, and how to leave out files and tables.
+<doc:Choosing-Tables> explains how to choose files with folders and patterns, and how to leave out files and tables.
 
 Without a file, both `lint` and `format` read the standard input.
 With `--write`, however, you must pass a file.

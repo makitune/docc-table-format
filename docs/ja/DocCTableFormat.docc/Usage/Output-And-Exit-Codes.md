@@ -4,7 +4,7 @@
 
 ## 概要
 
-SwiftPMプラグインでの違いは、<doc:ContinuousIntegration>にあります。
+SwiftPMプラグインでの違いは、<doc:Continuous-Integration>にあります。
 
 ### 終了コード
 

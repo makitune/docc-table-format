@@ -4,31 +4,31 @@ Articles for people who use `docc-table-format`.
 
 ## Overview
 
-If you are new to the tool, start with <doc:GettingStarted>.
+If you are new to the tool, start with <doc:Getting-Started>.
 
 ## Topics
 
 ### Getting started
 
-- <doc:GettingStarted>
+- <doc:Getting-Started>
 
 ### Writing tables
 
-- <doc:CellSpans>
+- <doc:Cell-Spans>
 - <doc:Problems>
 
 ### Settings for checking and formatting
 
-- <doc:ChoosingTables>
-- <doc:StyleAndSettings>
+- <doc:Choosing-Tables>
+- <doc:Style-And-Settings>
 
 ### Integration
 
-- <doc:ContinuousIntegration>
+- <doc:Continuous-Integration>
 - <doc:Output-And-Exit-Codes>
-- <doc:VisualStudioCode>
-- <doc:UsingTheLibrary>
+- <doc:Visual-Studio-Code>
+- <doc:Using-The-Library>
 
 ### History of changes
 
-- <doc:ReleaseNotes>
+- <doc:Release-Notes>

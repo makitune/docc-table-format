@@ -24,7 +24,7 @@
 - `--target`で名前が見つからないとき: 一部だけを整形して終わり、残りに気づかないのを避けるためです。
 - `--target`で`.md`のないターゲット: Xcodeのメニューで、すべてのターゲットを選んでも失敗しないようにするためです。
 
-`--target`の対象と使い方は、<doc:ContinuousIntegration>にあります。
+`--target`の対象と使い方は、<doc:Continuous-Integration>にあります。
 
 ### 性能
 

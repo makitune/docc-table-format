@@ -100,7 +100,7 @@ This is what is checked and what happens.
   Warnings and formatting diffs are only shown, and the build succeeds.
 - The settings file is `.docc-table-format.json` in the root of the package or project
 - Options such as `--exclude` cannot be passed
-  To leave out a table, use the comment in <doc:ChoosingTables>.
+  To leave out a table, use the comment in <doc:Choosing-Tables>.
 - A path with `$`, a backtick or a backslash may be left unchecked, with a warning instead
   This is about the folder of the target in a Swift package, and about `.md` files and `.docc` catalogs in an Xcode project.
   If the path of the root of the package or project, or of the build folder, has one, nothing in the target is checked.
