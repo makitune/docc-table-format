@@ -35,7 +35,7 @@ swift format lint -r -s Package.swift Plugins Sources Tests
 
 ### GitHub Actionsでのテスト
 
-`.github/workflows/test.yml`は、ブランチへのpushとPull Requestのときに、`swift build`、`swift test`、lint、`Scripts/test-plugins.sh`を順に実行します。
+`.github/workflows/test.yml`は、`main`へのpushとPull Requestのときに、`swift build`、`swift test`、lint、`Scripts/test-plugins.sh`を順に実行します。
 `Scripts/check.sh`と違い、プラグインのテストは何を変えても実行します。
 lintには`-s`を付けるので、書式の指摘が1件でもあれば失敗します。
 ランナーはCPUが3個で、ファイルを1つずつ処理するので、複数のファイルを同時に処理する動きは確かめられません。

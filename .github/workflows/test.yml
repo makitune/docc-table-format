@@ -1,11 +1,11 @@
-# Builds, tests and lints the code on every push and pull request.
+# Builds, tests and lints the code on every push to `main` and every pull request.
 # The steps are those of Scripts/check.sh, which is not used because it skips the plugin tests
 # when nothing differs from `main`, as on a push to `main`.
 name: Test
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
 
 permissions:
