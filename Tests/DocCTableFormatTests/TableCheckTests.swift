@@ -617,6 +617,19 @@ import Testing
                 .init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 3)),
             ]
         ),
+        // The span has a `||` and an empty cell, and the `^` is below the empty one.
+        (
+            "| a | b | c | d |\n| - | - | - | - |\n| 1 || | 4 |\n| 1 | 2 | ^ | 4 |\n",
+            [
+                .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 3)),
+                .init(
+                    line: 4, severity: .error,
+                    problem: .rowSpanInsideColumnSpan(
+                        .init(
+                            column: 3, width: 1, spanColumn: 1, spanWidth: 3, extendedLine: 3, emptyCell: true,
+                            nextJoined: false))),
+            ]
+        ),
         // A cell with only full width spaces is empty too.
         (
             "| a | b |\n| - | - |\n| 1 | \u{3000} |\n| ^ | 2 |\n",
