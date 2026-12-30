@@ -33,6 +33,12 @@ swift format lint -r -s Package.swift Plugins Sources Tests
 テストを絞るには、`swift test --filter <名前>`を使います。
 コードの書式は、リポジトリのルートの`.swift-format`に従います。
 
+### GitHub Actionsでのテスト
+
+`.github/workflows/test.yml`は、pushとPull Requestのときに、`swift build`、`swift test`、lint、`Scripts/test-plugins.sh`を順に実行します。
+`Scripts/check.sh`と違い、プラグインのテストは何を変えても実行します。
+lintには`-s`を付けるので、書式の指摘が1件でもあれば失敗します。
+
 ### プラグインをテストする
 
 SwiftPMプラグインは、`swift test`では確かめられません。

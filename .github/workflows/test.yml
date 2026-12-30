@@ -1,0 +1,27 @@
+# Builds, tests and lints the code on every push and pull request.
+# The steps are those of Scripts/check.sh, which is not used because it skips the plugin tests
+# when nothing differs from `main`, as on a push to `main`.
+name: Test
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+      # -s makes a warning fail the step.
+      - name: Lint the code
+        run: swift format lint -r -s Package.swift Plugins Sources Tests
+      - name: Test the plugins
+        run: Scripts/test-plugins.sh
