@@ -24,20 +24,14 @@ extension DocCTableFormat {
             .map { _, diagnostic in
                 var diagnostic = diagnostic
                 diagnostic.line = fileLines[diagnostic.line - 1]
-                if case .rowSpanWidth(let column, let width, let extendedWidth, let line, let emptyCell) =
-                    diagnostic.problem
-                {
-                    diagnostic.problem = .rowSpanWidth(
-                        column: column, width: width, extendedWidth: extendedWidth, extendedLine: fileLines[line - 1],
-                        emptyCell: emptyCell)
-                }
-                if case .rowSpanInsideColumnSpan(
-                    let column, let width, let spanColumn, let spanWidth, let line, let emptyCell, let nextJoined) =
-                    diagnostic.problem
-                {
-                    diagnostic.problem = .rowSpanInsideColumnSpan(
-                        column: column, width: width, spanColumn: spanColumn, spanWidth: spanWidth,
-                        extendedLine: fileLines[line - 1], emptyCell: emptyCell, nextJoined: nextJoined)
+                switch diagnostic.problem {
+                case .rowSpanInsideColumnSpan(var mistake):
+                    mistake.extendedLine = fileLines[mistake.extendedLine - 1]
+                    diagnostic.problem = .rowSpanInsideColumnSpan(mistake)
+                case .rowSpanWidth(var mistake):
+                    mistake.extendedLine = fileLines[mistake.extendedLine - 1]
+                    diagnostic.problem = .rowSpanWidth(mistake)
+                default: break
                 }
                 return diagnostic
             }
@@ -119,11 +113,12 @@ extension DocCTableFormat {
                     report(
                         row: row,
                         .rowSpanInsideColumnSpan(
-                            column: index + 1, width: span(of: cells, at: index), spanColumn: start + 1,
-                            spanWidth: spanWidth,
-                            extendedLine: table.firstLine + extended,
-                            emptyCell: !sourceRows[extended][index].isColumnSpan,
-                            nextJoined: next < cells.count && cells[next].isColumnSpan))
+                            .init(
+                                column: index + 1, width: span(of: cells, at: index), spanColumn: start + 1,
+                                spanWidth: spanWidth,
+                                extendedLine: table.firstLine + extended,
+                                emptyCell: !sourceRows[extended][index].isColumnSpan,
+                                nextJoined: next < cells.count && cells[next].isColumnSpan)))
                 } else {
                     let width = span(of: cells, at: index)
                     let extendedWidth = span(of: above, at: index)
@@ -132,10 +127,11 @@ extension DocCTableFormat {
                     report(
                         row: row,
                         .rowSpanWidth(
-                            column: index + 1, width: width, extendedWidth: extendedWidth,
-                            extendedLine: table.firstLine + extendedRows[index],
-                            // As written, before blank cells were taken as `||`.
-                            emptyCell: !sourceRows[widerRow][index + min(width, extendedWidth)].isColumnSpan))
+                            .init(
+                                column: index + 1, width: width, extendedWidth: extendedWidth,
+                                extendedLine: table.firstLine + extendedRows[index],
+                                // As written, before blank cells were taken as `||`.
+                                emptyCell: !sourceRows[widerRow][index + min(width, extendedWidth)].isColumnSpan)))
                 }
             }
             // `| |` looks like `||` but is not part of the cell on its left, so it may be a mistake with or without
