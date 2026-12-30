@@ -2,6 +2,7 @@ import Testing
 
 @testable import DocCTableFormat
 
+/// Article: Formatting-Rules.md「表示幅」
 @Suite struct DisplayWidthTests {
     @Test func ascii() {
         #expect("".displayWidth == 0)

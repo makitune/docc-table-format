@@ -3,6 +3,7 @@ import Testing
 @testable import DocCTableFormat
 
 /// Tabs in values that spaces would change, and `|`-only lines below a table inside other blocks.
+/// Article: Lint-Rules.md「検査: 値の中のタブ」「検査: パイプだけの行」
 @Suite struct ValueTabTests {
     typealias Problem = DocCTableFormat.Diagnostic.Problem
 

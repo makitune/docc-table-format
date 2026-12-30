@@ -3,6 +3,7 @@ import Testing
 
 @testable import docc_table_format
 
+/// Article: Choosing-Tables.md「パターンで選ぶ」「ファイルを除外する」
 @Suite struct GlobTests {
     static let paths = [
         "a.md", "b/c.md", "b/c/d.md", "b/c/e.txt", ".hidden/f.md", "b/.g.md", "ガイド/表1.md", "[x]/h.md",

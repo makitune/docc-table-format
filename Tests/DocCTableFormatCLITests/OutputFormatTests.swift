@@ -5,6 +5,7 @@ import Testing
 @testable import docc_table_format
 
 /// The `--output-format` of `lint`.
+/// Article: Output-And-Exit-Codes.md「出力形式を選ぶ」
 @Suite struct OutputFormatTests {
     static let loose = CommandTests.loose
     static let withError = CommandTests.withError

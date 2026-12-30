@@ -3,6 +3,7 @@ import Testing
 
 @testable import DocCTableFormat
 
+/// Article: Lint-Rules.md「検査: 誤りの重さと見出し」から「検査: パイプだけの行」まで、Problems.md
 @Suite struct TableCheckTests {
     typealias Problem = DocCTableFormat.Diagnostic.Problem
 

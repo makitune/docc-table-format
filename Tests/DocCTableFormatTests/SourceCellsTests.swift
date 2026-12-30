@@ -3,6 +3,7 @@ import Testing
 
 @testable import DocCTableFormat
 
+/// Article: Formatting-Rules.md「解析と書き換えの範囲」
 @Suite struct SourceCellsTests {
     /// Lines, each with the contents of its cells and whether each cell is a column span.
     static let lines: [(line: String, contents: [String], spans: [Bool])] = [

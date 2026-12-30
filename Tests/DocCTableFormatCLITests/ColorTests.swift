@@ -3,6 +3,7 @@ import Testing
 
 /// The colors of errors and warnings.
 /// The other suites print to files, so they also check that nothing is colored there.
+/// Article: Output-And-Exit-Codes.md「色を付ける」
 @Suite struct ColorTests {
     static let escape = "\u{1B}"
     static let error = "\u{1B}[1;31merror: \u{1B}[0;1m"

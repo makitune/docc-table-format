@@ -5,6 +5,7 @@ import Testing
 @testable import docc_table_format
 
 /// The settings file, `.docc-table-format.json`.
+/// Article: Style-And-Settings.md「オプション」「設定ファイル」「優先順位」
 @Suite struct ConfigurationTests {
     static let source = "| a | b |\n|-|-:|\n| 長い | 1 |\n"
     static let spaced = "| a    |   b |\n| ---- | --: |\n| 長い |   1 |\n"

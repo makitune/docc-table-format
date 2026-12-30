@@ -2,6 +2,7 @@ import Testing
 
 @testable import DocCTableFormat
 
+/// Article: Lint-Rules.md「対象から外すコメント」
 @Suite struct IgnoreCommentTests {
     static let comment = "<!-- docc-table-ignore -->\n"
     /// A table that formatting would change, with an error and a warning.

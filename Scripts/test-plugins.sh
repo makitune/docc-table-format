@@ -3,6 +3,7 @@
 # and checks what they do.
 # It needs Xcode and the same dependencies as `swift build` (the network or the cache), and takes about two minutes.
 # The path of this repository must not contain `"` or `\`.
+# Article: Continuous-Integration.md「SwiftPMプラグインを使う」「Xcodeのビルドで検査する」、Visual-Studio-Code.md「SwiftPMプラグインで動かす」
 set -u
 
 root="$(cd "$(dirname "$0")/.." && pwd -P)" || exit 1

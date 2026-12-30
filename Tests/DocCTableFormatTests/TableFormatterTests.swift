@@ -4,6 +4,7 @@ import Foundation
 import Markdown
 import Testing
 
+/// Article: Formatting-Rules.md、Distribution-Performance-And-Tests.md「性能」
 @Suite struct TableFormatterTests {
     @Test(arguments: Golden.cases("format"))
     func format(name: String) throws {
