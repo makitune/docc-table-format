@@ -100,7 +100,7 @@ A `^` in the second column of the row below points to the middle of "big".
 The message names the line of the cell that spans the columns, and the cell, empty or `||`, that makes it span them.
 
 To extend "big" over the row below too, write the last row as `| ^ || medium |`.
-Otherwise, write `-` or the like in the cell that the message names to end the span there, or write a value instead of `^`.
+Otherwise, write `-` or the like in the cell or cells that the message names to end the span there, or write a value instead of `^`.
 An empty cell counts as `||`, so this error can appear although you did not mean to join cells.
 
 ### A `^` and the cell above differ in column count

@@ -33,11 +33,14 @@ extension DocCTableFormat {
             case rowSpanInFirstBodyRow(column: Int)
             /// A `^` is in a column that the cell above covers but does not start in.
             ///
-            /// `width` is the number of columns of the `^`. `spanColumn` and `spanWidth` are those of the cell that it
-            /// extends, and `extendedLine` is the line of that cell. `emptyCell` says that cell `column` of that line is
-            /// empty and not `||`.
+            /// `width` is the number of columns of the `^`. `spanColumn` and `spanWidth` are those of the cell above
+            /// that covers it, and `extendedLine` is the line of that cell. That line has the text of the cell, or is a
+            /// `^` line when the cell starts in another column where its text is. `emptyCell` says that cell `column` of
+            /// `extendedLine` is empty and not `||`. `nextJoined` says that the cell of this line right after the
+            /// columns of the cell above is `||` or empty.
             case rowSpanInsideColumnSpan(
-                column: Int, width: Int, spanColumn: Int, spanWidth: Int, extendedLine: Int, emptyCell: Bool)
+                column: Int, width: Int, spanColumn: Int, spanWidth: Int, extendedLine: Int, emptyCell: Bool,
+                nextJoined: Bool)
             /// A `^` cell spans a different number of columns than the cell that it extends, so the spans overlap.
             ///
             /// The cell that it extends is the first one above it that is not `^`.
@@ -88,10 +91,11 @@ extension DocCTableFormat {
             case .rowSpanInFirstBodyRow(let column):
                 "Cell \(column) of the first body row is `^`, which would span into the header."
             case .rowSpanInsideColumnSpan(
-                let column, let width, let spanColumn, let spanWidth, let extendedLine, let emptyCell):
+                let column, let width, let spanColumn, let spanWidth, let extendedLine, let emptyCell, let nextJoined):
                 rowSpanInsideColumnSpanMessage(
                     column: column, width: width, spanColumn: spanColumn, spanWidth: spanWidth,
-                    extendedLine: extendedLine, emptyCell: emptyCell)
+                    extendedLine: extendedLine, emptyCell: emptyCell,
+                    nextJoined: nextJoined)
             case .rowSpanWidth(let column, let width, let extendedWidth, let extendedLine, let emptyCell):
                 rowSpanWidthMessage(
                     column: column, width: width, extendedWidth: extendedWidth, extendedLine: extendedLine,
@@ -108,18 +112,22 @@ extension DocCTableFormat {
 
         /// Says which cell makes the span above cover the `^`, and gives the two ways to fix it.
         private func rowSpanInsideColumnSpanMessage(
-            column: Int, width: Int, spanColumn: Int, spanWidth: Int, extendedLine: Int, emptyCell: Bool
+            column: Int, width: Int, spanColumn: Int, spanWidth: Int, extendedLine: Int, emptyCell: Bool,
+            nextJoined: Bool
         ) -> String {
             let last = column + width - 1
             let spanLast = spanColumn + spanWidth - 1
             let cells = "cells \(spanColumn) \(spanWidth == 2 ? "and" : "to") \(spanLast)"
             // Writing in cell `column` alone would leave the span from there wider than the `^`.
             let written = last < spanLast ? "cells \(column) and \(last + 1)" : "cell \(column)"
+            // A `||` there would join the new `^`. A wider `^` has one too, which both ways need to end.
+            let after =
+                nextJoined && last <= spanLast ? ", and write something in cell \(spanLast + 1) of this line" : ""
             return
                 "Cell \(column) is `^` in the middle of a column span: cell \(spanColumn) on line \(extendedLine) covers "
                 + "cell \(column) too, because cell \(column) on that line is \(cause(emptyCell)). "
                 + "Write something in \(written) on line \(extendedLine), such as `-`, or make \(cells) of this line "
-                + "one `^`, as in `\(rowSpan(spanWidth))`, with as many cells in this line as in the header."
+                + "one `^`, as in `\(rowSpan(spanWidth))`\(after), with as many cells in this line as in the header."
                 // Either way, a `^` that is also wider than the span has to end where the span does.
                 + (last > spanLast
                     ? " This `^` reaches past that span, so write something in cell \(spanLast + 1) of this line too."

@@ -32,11 +32,12 @@ extension DocCTableFormat {
                         emptyCell: emptyCell)
                 }
                 if case .rowSpanInsideColumnSpan(
-                    let column, let width, let spanColumn, let spanWidth, let line, let emptyCell) = diagnostic.problem
+                    let column, let width, let spanColumn, let spanWidth, let line, let emptyCell, let nextJoined) =
+                    diagnostic.problem
                 {
                     diagnostic.problem = .rowSpanInsideColumnSpan(
                         column: column, width: width, spanColumn: spanColumn, spanWidth: spanWidth,
-                        extendedLine: fileLines[line - 1], emptyCell: emptyCell)
+                        extendedLine: fileLines[line - 1], emptyCell: emptyCell, nextJoined: nextJoined)
                 }
                 return diagnostic
             }
@@ -113,13 +114,16 @@ extension DocCTableFormat {
                         extended = extendedRows[index]
                     }
                     start = spanStart(of: rows[extended], at: index)
+                    let spanWidth = span(of: rows[extended], at: start)
+                    let next = start + spanWidth
                     report(
                         row: row,
                         .rowSpanInsideColumnSpan(
                             column: index + 1, width: span(of: cells, at: index), spanColumn: start + 1,
-                            spanWidth: span(of: rows[extended], at: start),
+                            spanWidth: spanWidth,
                             extendedLine: table.firstLine + extended,
-                            emptyCell: !sourceRows[extended][index].isColumnSpan))
+                            emptyCell: !sourceRows[extended][index].isColumnSpan,
+                            nextJoined: next < cells.count && cells[next].isColumnSpan))
                 } else {
                     let width = span(of: cells, at: index)
                     let extendedWidth = span(of: above, at: index)

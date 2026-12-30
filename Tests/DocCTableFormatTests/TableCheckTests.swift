@@ -215,7 +215,8 @@ import Testing
                 (
                     4,
                     .rowSpanInsideColumnSpan(
-                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: false)
+                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: false,
+                        nextJoined: false)
                 )
             ]
         ),
@@ -225,7 +226,8 @@ import Testing
                 (
                     5,
                     .rowSpanInsideColumnSpan(
-                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: false)
+                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: false,
+                        nextJoined: false)
                 )
             ]
         ),
@@ -236,7 +238,8 @@ import Testing
                 (
                     6,
                     .rowSpanInsideColumnSpan(
-                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 5, emptyCell: false)
+                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 5, emptyCell: false,
+                        nextJoined: false)
                 )
             ]
         ),
@@ -248,7 +251,8 @@ import Testing
                 (
                     5,
                     .rowSpanInsideColumnSpan(
-                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 4, emptyCell: false)
+                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 4, emptyCell: false,
+                        nextJoined: false)
                 ),
             ]
         ),
@@ -262,7 +266,7 @@ import Testing
                     4,
                     .rowSpanInsideColumnSpan(
                         column: 3, width: 1, spanColumn: 2, spanWidth: 2, extendedLine: 3,
-                        emptyCell: false)
+                        emptyCell: false, nextJoined: false)
                 )
             ]
         ),
@@ -273,7 +277,19 @@ import Testing
                     4,
                     .rowSpanInsideColumnSpan(
                         column: 2, width: 2, spanColumn: 1, spanWidth: 2, extendedLine: 3,
-                        emptyCell: false)
+                        emptyCell: false, nextJoined: true)
+                )
+            ]
+        ),
+        // A `||` or an empty cell right after the span would join a `^` as wide as the span.
+        (
+            "| a | b | c | d |\n| - | - | - | - |\n| big ||| 4 |\n| 1 | ^ | x ||\n",
+            [
+                (
+                    4,
+                    .rowSpanInsideColumnSpan(
+                        column: 2, width: 1, spanColumn: 1, spanWidth: 3, extendedLine: 3, emptyCell: false,
+                        nextJoined: true)
                 )
             ]
         ),
@@ -286,7 +302,7 @@ import Testing
                     5,
                     .rowSpanInsideColumnSpan(
                         column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3,
-                        emptyCell: false)
+                        emptyCell: false, nextJoined: false)
                 ),
             ]
         ),
@@ -353,12 +369,14 @@ import Testing
                 (
                     4,
                     .rowSpanInsideColumnSpan(
-                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: false)
+                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: false,
+                        nextJoined: false)
                 ),
                 (
                     5,
                     .rowSpanInsideColumnSpan(
-                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: false)
+                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: false,
+                        nextJoined: false)
                 ),
             ]
         ),
@@ -379,7 +397,8 @@ import Testing
                 (
                     4,
                     .rowSpanInsideColumnSpan(
-                        column: 3, width: 1, spanColumn: 1, spanWidth: 3, extendedLine: 3, emptyCell: false)
+                        column: 3, width: 1, spanColumn: 1, spanWidth: 3, extendedLine: 3, emptyCell: false,
+                        nextJoined: false)
                 )
             ]
         ),
@@ -546,13 +565,25 @@ import Testing
             ]
         ),
         (
+            "| a | b | c | d |\n| - | - | - | - |\n| big ||| 4 |\n| 1 | ^ | x |  |\n",
+            [
+                .init(
+                    line: 4, severity: .error,
+                    problem: .rowSpanInsideColumnSpan(
+                        column: 2, width: 1, spanColumn: 1, spanWidth: 3, extendedLine: 3, emptyCell: false,
+                        nextJoined: true)),
+                .init(line: 4, severity: .warning, problem: .emptyBodyCell(column: 4)),
+            ]
+        ),
+        (
             "| a | b |\n| - | - |\n| 1 | |\n| 1 | ^ |\n",
             [
                 .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2)),
                 .init(
                     line: 4, severity: .error,
                     problem: .rowSpanInsideColumnSpan(
-                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: true)),
+                        column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: true,
+                        nextJoined: false)),
             ]
         ),
         (
@@ -784,7 +815,7 @@ import Testing
         (
             .rowSpanInsideColumnSpan(
                 column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3,
-                emptyCell: true),
+                emptyCell: true, nextJoined: false),
             """
             Cell 2 is `^` in the middle of a column span: cell 1 on line 3 covers cell 2 too, because cell 2 on that line \
             is empty, which counts as `||`. Write something in cell 2 on line 3, such as `-`, or make cells 1 and 2 of \
@@ -794,7 +825,7 @@ import Testing
         (
             .rowSpanInsideColumnSpan(
                 column: 3, width: 1, spanColumn: 2, spanWidth: 4, extendedLine: 12,
-                emptyCell: false),
+                emptyCell: false, nextJoined: false),
             """
             Cell 3 is `^` in the middle of a column span: cell 2 on line 12 covers cell 3 too, because cell 3 on that line \
             is `||`. Write something in cells 3 and 4 on line 12, such as `-`, or make cells 2 to 5 of this line one `^`, \
@@ -804,12 +835,22 @@ import Testing
         (
             .rowSpanInsideColumnSpan(
                 column: 2, width: 2, spanColumn: 1, spanWidth: 2, extendedLine: 3,
-                emptyCell: false),
+                emptyCell: false, nextJoined: true),
             """
             Cell 2 is `^` in the middle of a column span: cell 1 on line 3 covers cell 2 too, because cell 2 on that line \
             is `||`. Write something in cell 2 on line 3, such as `-`, or make cells 1 and 2 of this line one `^`, as in \
             `^ ||`, with as many cells in this line as in the header. This `^` reaches past that span, so write something \
             in cell 3 of this line too.
+            """
+        ),
+        (
+            .rowSpanInsideColumnSpan(
+                column: 2, width: 2, spanColumn: 1, spanWidth: 4, extendedLine: 3,
+                emptyCell: false, nextJoined: true),
+            """
+            Cell 2 is `^` in the middle of a column span: cell 1 on line 3 covers cell 2 too, because cell 2 on that line \
+            is `||`. Write something in cells 2 and 4 on line 3, such as `-`, or make cells 1 to 4 of this line one `^`, \
+            as in `^ ||||`, and write something in cell 5 of this line, with as many cells in this line as in the header.
             """
         ),
         (
@@ -863,7 +904,7 @@ import Testing
     @Test(arguments: [(4, false), (5, true)])
     func pointsToTheSpansBelowAColumnSpan(line: Int, mentions: Bool) {
         let problem = Problem.rowSpanInsideColumnSpan(
-            column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: false)
+            column: 2, width: 1, spanColumn: 1, spanWidth: 2, extendedLine: 3, emptyCell: false, nextJoined: false)
         let message = DocCTableFormat.Diagnostic(line: line, severity: .error, problem: problem).message
         #expect(message.hasSuffix(" If you change line 3, check the `^` lines below it too.") == mentions)
     }
