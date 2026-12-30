@@ -39,7 +39,7 @@ The `text` and `github` forms show a message in English instead of the name of t
 | `The first cell of this row is empty`                    | `columnSpanInFirstColumn`  |
 | `Cell N is empty`                                        | `emptyBodyCell`            |
 | `which would span into the header`                       | `rowSpanInFirstBodyRow`    |
-| `below the middle of a column span`                      | `rowSpanInsideColumnSpan`  |
+| `in the middle of a column span`                         | `rowSpanInsideColumnSpan`  |
 | `but the cell it extends`                                | `rowSpanWidth`             |
 | `Cell N has a tab`                                       | `tabInValue`               |
 
@@ -97,8 +97,11 @@ A `^` in the second column of the row below points to the middle of "big".
 | one | ^ | medium |
 ```
 
+The message names the line of the cell that spans the columns, and the cell, empty or `||`, that makes it span them.
+
 To extend "big" over the row below too, write the last row as `| ^ || medium |`.
-Otherwise, write a value instead of `^`.
+Otherwise, write `-` or the like in the cell or cells that the message names to end the span there, or write a value instead of `^`.
+An empty cell counts as `||`, so this error can appear although you did not mean to join cells.
 
 ### A `^` and the cell above differ in column count
 
