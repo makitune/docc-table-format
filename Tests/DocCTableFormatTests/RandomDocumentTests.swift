@@ -7,6 +7,7 @@ import Testing
 /// ``DocCTableFormat/format(_:options:)`` checks its result against a document that it builds with the functions that
 /// it formats with, so a mistake in them could be on both sides.
 /// These tests look for such mistakes from the outside.
+/// Article: Formatting-Rules.md「整形の安全性」
 @Suite struct RandomDocumentTests {
     /// SplitMix64. The same seed gives the same documents in every run.
     private struct Generator: RandomNumberGenerator {

@@ -5,6 +5,7 @@ import Testing
 @testable import docc_table_format
 
 /// The settings file, `.docc-table-format.json`.
+/// Article: Style-And-Settings.md「オプション」「設定ファイル」「優先順位」
 @Suite struct ConfigurationTests {
     static let source = "| a | b |\n|-|-:|\n| 長い | 1 |\n"
     static let spaced = "| a    |   b |\n| ---- | --: |\n| 長い |   1 |\n"
@@ -114,6 +115,12 @@ import Testing
             "a.md": Self.source, Configuration.fileName: #"{"style": "tight"}"#, "other.json": "{}",
         ])
         #expect(try workspace.run("format", "--config", "other.json", "a.md").standardOutput == Self.spaced)
+    }
+
+    @Test func settingsOfTheParentFolderAreNotRead() throws {
+        let workspace = try Workspace([".docc-table-format.json": #"{"style": "tight"}"#, "sub/a.md": Self.source])
+        let output = try workspace.runScript("cd sub && exec \"$0\" format a.md")
+        #expect(output.standardOutput == Self.spaced)
     }
 
     // MARK: Help

@@ -3,6 +3,7 @@ import Testing
 
 @testable import DocCTableFormat
 
+/// Article: Formatting-Rules.md「解析と書き換えの範囲」「入れ子の表」
 @Suite struct TableRewriterTests {
     /// Documents with tables, each with the result of replacing table line `n` by `Tn` and the number of tables.
     static let documents: [(input: String, expected: String, tables: Int)] = [

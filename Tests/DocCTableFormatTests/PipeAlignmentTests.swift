@@ -3,6 +3,7 @@ import Testing
 
 @testable import DocCTableFormat
 
+/// Article: Formatting-Rules.md「列の幅」
 @Suite struct PipeAlignmentTests {
     /// The display columns of the pipes that split cells, taking only the last pipe of a column span `||`.
     private static func pipeColumns(of line: Substring) -> Set<Int> {

@@ -14,6 +14,7 @@ import Testing
     static let unformattable = "@A {\n\ttext\n\n\t\t| a |\n\t\t| - |\n}\n"
 
     // MARK: without a subcommand
+    // Article: Commands-And-Plugins.md「サブコマンドの省略」
 
     @Test(arguments: [
         [], ["a.md"], ["--style", "tight", "a.md"], ["--write", "a.md"], ["a.md", "--write"], ["--write"],
@@ -29,12 +30,15 @@ import Testing
     }
 
     /// A file with the name of a subcommand is passed as a path.
-    @Test(arguments: ["lint", "check"])
+    @Test(arguments: ["lint", "check", "format", "help"])
     func aPathIsNotTakenAsASubcommand(name: String) throws {
         let workspace = try Workspace([name: Self.loose])
         let output = try workspace.run("./\(name)")
         #expect(output == .init(status: 0, standardOutput: Self.formatted, standardError: ""))
-        #expect(try workspace.run(name) == .init(status: 0, standardOutput: "", standardError: ""))
+        // Without `./`, `help` shows the help.
+        if name != "help" {
+            #expect(try workspace.run(name) == .init(status: 0, standardOutput: "", standardError: ""))
+        }
     }
 
     @Test func helpShowsThatTheSubcommandCanBeLeftOut() throws {
@@ -52,6 +56,7 @@ import Testing
     }
 
     // MARK: lint
+    // Article: Getting-Started.md「表を検査する」、Output-And-Exit-Codes.md「終了コード」「整形の差分だけを見る」
 
     @Test(arguments: [
         [], ["a.md"], ["--output-format", "json", "a.md"], ["--style", "tight", "a.md"], ["missing.md"], ["--write"],
@@ -219,6 +224,7 @@ import Testing
     }
 
     // MARK: format
+    // Article: Getting-Started.md「表を整形する」、Commands-And-Plugins.md「ファイルの読み書き」
 
     /// More files than are processed at a time, the first of which takes the longest, and arguments that fail.
     @Test(arguments: ["lint", "lint --output-format github", "format"])
@@ -301,6 +307,11 @@ import Testing
         let output = try workspace.run("format", "a.md")
         #expect(output == .init(status: 0, standardOutput: Self.formatted, standardError: ""))
         #expect(try workspace.text("a.md") == Self.loose)
+    }
+
+    @Test func formatDoesNotReportMistakes() throws {
+        let output = try Workspace(["a.md": Self.withError]).run("format", "a.md")
+        #expect(output == .init(status: 0, standardOutput: Self.withError, standardError: ""))
     }
 
     @Test func formatRewritesTheFile() throws {
@@ -413,6 +424,7 @@ import Testing
     }
 
     // MARK: Input
+    // Article: Commands-And-Plugins.md「ファイルの読み書き」
 
     @Test func readsTheStandardInput() throws {
         let workspace = try Workspace()
@@ -472,6 +484,7 @@ import Testing
     }
 
     // MARK: Choosing files
+    // Article: Choosing-Tables.md「フォルダーで選ぶ」「パターンで選ぶ」「ファイルを除外する」
 
     @Test func expandsPatternsAndLeavesOutFiles() throws {
         let workspace = try Workspace([

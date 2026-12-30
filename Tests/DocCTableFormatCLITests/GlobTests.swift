@@ -3,6 +3,7 @@ import Testing
 
 @testable import docc_table_format
 
+/// Article: Choosing-Tables.md「パターンで選ぶ」「ファイルを除外する」
 @Suite struct GlobTests {
     static let paths = [
         "a.md", "b/c.md", "b/c/d.md", "b/c/e.txt", ".hidden/f.md", "b/.g.md", "ガイド/表1.md", "[x]/h.md",
@@ -11,6 +12,8 @@ import Testing
     @Test(arguments: [
         ("*.md", ["a.md"]),
         ("?.md", ["a.md"]),
+        // `*` matches no character too.
+        ("a*.md", ["a.md"]),
         ("*/*.md", ["[x]/h.md", "b/c.md", "ガイド/表1.md"]),
         // The files of a folder come before those of the folders in it.
         ("**/*.md", ["a.md", "[x]/h.md", "b/c.md", "b/c/d.md", "ガイド/表1.md"]),

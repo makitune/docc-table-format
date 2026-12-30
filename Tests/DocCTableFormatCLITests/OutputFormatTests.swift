@@ -5,6 +5,7 @@ import Testing
 @testable import docc_table_format
 
 /// The `--output-format` of `lint`.
+/// Article: Output-And-Exit-Codes.md の「出力形式を選ぶ」から「整形の差分だけを見る」まで
 @Suite struct OutputFormatTests {
     static let loose = CommandTests.loose
     static let withError = CommandTests.withError
@@ -73,6 +74,7 @@ import Testing
         let error = try #require(files.first?["formatError"] as? [String: Any])
         #expect(error["line"] as? Int == 4)
         #expect((error["message"] as? String)?.hasPrefix("Formatting the table that starts here") == true)
+        #expect((files.first?["changes"] as? [Any])?.isEmpty == true)
     }
 
     @Test func jsonIsAnEmptyArrayWithoutFindings() throws {
@@ -88,6 +90,22 @@ import Testing
         let files = try #require(
             JSONSerialization.jsonObject(with: Data(output.standardOutput.utf8)) as? [[String: Any]])
         #expect(files.count == 1)
+    }
+
+    @Test(arguments: ["json", "github", "diff"])
+    func errorsOfInputsGoToTheStandardError(format: String) throws {
+        let output = try Workspace(["empty/a.txt": ""])
+            .run("lint", "--output-format", format, "missing.md", "x*.md", "empty")
+        #expect(output.status == 2)
+        #expect(!output.standardOutput.contains("error"))
+        let errors = output.standardError.split(separator: "\n").map { $0.prefix { $0 != ":" } }
+        #expect(errors == ["missing.md", "x*.md", "empty"])
+    }
+
+    @Test func diffLeavesOutCarriageReturns() throws {
+        let output = try Workspace(["a.md": "| a |\r\n|-|\r\n"]).run("lint", "--output-format", "diff", "a.md")
+        #expect(output.standardOutput.hasPrefix("--- a.md\n"))
+        #expect(!output.standardOutput.utf8.contains(UInt8(ascii: "\r")))
     }
 
     @Test func githubAnnotatesTheLines() throws {

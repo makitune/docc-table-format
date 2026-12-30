@@ -2,6 +2,7 @@ import Testing
 
 @testable import DocCTableFormat
 
+/// Article: Formatting-Rules.md「表示幅」
 @Suite struct DisplayWidthTests {
     @Test func ascii() {
         #expect("".displayWidth == 0)
@@ -68,6 +69,9 @@ import Testing
         #expect("\u{200B}".displayWidth == 0)
         #expect("\u{301}".displayWidth == 0)
         #expect("\t".displayWidth == 0)
+        // An enclosing mark, and a control character beyond ASCII.
+        #expect("\u{20DD}".displayWidth == 0)
+        #expect("\u{9F}".displayWidth == 0)
         // Text that is ASCII only, with characters that take no column among the others.
         #expect("a\tb\u{7F}".displayWidth == 2)
     }

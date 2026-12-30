@@ -4,6 +4,7 @@ import Foundation
 import Markdown
 import Testing
 
+/// Article: Formatting-Rules.md、Distribution-Performance-And-Tests.md「性能」
 @Suite struct TableFormatterTests {
     @Test(arguments: Golden.cases("format"))
     func format(name: String) throws {
@@ -26,6 +27,37 @@ import Testing
     @Test(arguments: Golden.cases("max-line-width"))
     func maxLineWidth(name: String) throws {
         try Golden.check("max-line-width", name) { try DocCTableFormat.format($0, options: .init(maxLineWidth: 20)) }
+    }
+
+    @Test func keepsANULInACell() throws {
+        let formatted = try DocCTableFormat.format("| a\0b |\n|-|\n")
+        #expect(Array(formatted.utf8) == Array("| a\0b  |\n| --- |\n".utf8))
+    }
+
+    /// The span that ends further left is the later of the two.
+    @Test func widensTheSpanThatEndsFurtherLeftFirst() throws {
+        let source = "| a | b | c |\n|-|-|-|\n| y | second span is longer ||\n| first span is long || x |\n"
+        #expect(
+            try DocCTableFormat.format(source) == """
+                | a   | b             | c      |
+                | --- | ------------- | ------ |
+                | y   | second span is longer ||
+                | first span is long || x      |
+
+                """)
+    }
+
+    /// Text and tables of a few columns. The limit is far above the one second of the requirement, which is measured by
+    /// hand before a release, so that a debug build on a busy machine passes, and this fails only for a change that is
+    /// slower by an order of magnitude.
+    @Test func handlesTenThousandLinesInTime() throws {
+        let table = "| a | b | c |\n|-|-|-|\n" + String(repeating: "| 1 | 2 | 3 |\n", count: 94)
+        let source = String(repeating: "## Title\n\ntext\n\n\(table)\n", count: 100)
+        let time = try ContinuousClock().measure {
+            _ = DocCTableFormat.check(source)
+            _ = try DocCTableFormat.format(source)
+        }
+        #expect(time < .seconds(30))
     }
 
     @Test func keepsLongTablesSpacedWithoutALimit() throws {
@@ -209,6 +241,9 @@ import Testing
         "| a | b | c |\n| - | - | - |\n| 1 | 2 |\n",
         "| a | b | c |\n| - | - | - |\n| 1 || \n| 2 | 3 | 4 |\n",
         "| a | b |\n| - | - |\ntail text\n",
+        // A delimiter row with fewer or more cells than the header.
+        "| a | b |\n| - |\n| 1 | 2 |\n",
+        "| a |\n| - | - |\n| 1 |\n",
         // A column span in the first column, in the body and in the header.
         "| a | b |\n| - | - |\n|| 2 |\n",
         "|| b |\n| - | - |\n| 1 | 2 |\n",
@@ -298,6 +333,8 @@ import Testing
         // An empty cell after a span, and empty cells up to one without a pipe after it.
         ("| a | b | c |\n|-|-|-|\n| 1 || |\n", "| 1             |||\n"),
         ("a | b | c\n-|-|-\n1 | | \u{3000}\n", "| 1             |||\n"),
+        // The tab is expanded before the empty cell becomes `||`.
+        ("| a | b | c |\n|-|-|-|\n| 1 | | `x\ty` |\n", "| 1        || `x  y` |\n"),
         // In a table with an error, the empty cell stays and only the tab goes.
         ("| a | b |\n|-|-|\n| ^ | |\n| 1\t2 | 3 |\n", "| 1 2 | 3   |\n"),
         ("| a | b |\n|-|-|\n| 1\t2 | |\n|\n", "| 1 2 |     |\n|\n"),

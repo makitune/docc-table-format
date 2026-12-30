@@ -3,6 +3,7 @@ import Testing
 @testable import DocCTableFormat
 
 /// Tabs in values that spaces would change, and `|`-only lines below a table inside other blocks.
+/// Article: Lint-Rules.md「検査: 値の中のタブ」「検査: パイプだけの行」
 @Suite struct ValueTabTests {
     typealias Problem = DocCTableFormat.Diagnostic.Problem
 
@@ -45,6 +46,16 @@ import Testing
         let source = "| x\ty [x](<p\tq>) | b |\n| - | - |\n| 1 | 2 |\n"
         #expect(DocCTableFormat.check(source) == [.init(line: 1, severity: .error, problem: .tabInValue(column: 1))])
         #expect(try DocCTableFormat.format(source) == source)
+    }
+
+    /// Once for a cell, however many tabs it has.
+    @Test func eachCellWithATabInAValueIsReported() throws {
+        let source = "| a   | b   |\n| --- | --- |\n| [x](<p\tq\tr>) | [y](<p\tq>) |\n"
+        #expect(
+            DocCTableFormat.check(source) == [
+                .init(line: 3, severity: .error, problem: .tabInValue(column: 1)),
+                .init(line: 3, severity: .error, problem: .tabInValue(column: 2)),
+            ])
     }
 
     /// Tables that have a tab in a value are left alone and reported each on its own lines, and the others are formatted.

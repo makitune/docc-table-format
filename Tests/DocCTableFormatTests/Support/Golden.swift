@@ -40,7 +40,8 @@ enum Golden {
             return
         }
         let expected = try String(contentsOf: expectedURL, encoding: .utf8)
-        if actual != expected {
+        // By bytes, since `==` takes composed and decomposed text for the same.
+        if !actual.utf8.elementsEqual(expected.utf8) {
             Issue.record(
                 "\(group)/\(name): output differs from expected.md\n\(diff(expected: expected, actual: actual))",
                 sourceLocation: sourceLocation
@@ -54,7 +55,8 @@ enum Golden {
         let old = expected.split(separator: "\n", omittingEmptySubsequences: false)
         let new = actual.split(separator: "\n", omittingEmptySubsequences: false)
         var lines: [String] = []
-        for change in new.difference(from: old) {
+        // By bytes, as `check` compares.
+        for change in new.difference(from: old, by: { $0.utf8.elementsEqual($1.utf8) }) {
             switch change {
             case .remove(let offset, let line, _): lines.append("-\(offset + 1): \(line)")
             case .insert(let offset, let line, _): lines.append("+\(offset + 1): \(line)")

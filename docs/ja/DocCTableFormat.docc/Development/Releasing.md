@@ -62,19 +62,32 @@ swift run docc-table-format format --write 'docs/en/**/*.md'
    `README.md`と`docs/ja`の記事から、まだ公開した版がないという説明と、`<owner>`と`<version>`が決まっていないという説明を消し、残りの`<owner>`と`<version>`を実際の値にします。
    この記事の`<owner>`も、実際の値にします。
 
-3. 変わった記事を、「英語の記事を訳し直す」の手順で訳す
+3. 利用者向けの記事の例を実行し直し、出力や表示が違えば、記事かツールを直す
 
-4. `Scripts/check.sh`と`Scripts/build-docs.sh`を実行する
+4. 本文と数列の表からなる1万行程度の文書を、1秒以内に処理することを手で測る
 
-5. 変更をコミットしてブランチをpushし、`main`へのPull Requestを作る
+   自動のテストは、桁違いに遅くなる変更だけを見つけます。
+
+   ```bash
+   swift build -c release
+   for i in $(seq 100); do printf '## Title\n\ntext\n\n| a | b | c |\n|-|-|-|\n'; printf '| 1 | 2 | %s |\n' $(seq 94); echo; done > .build/large.md
+   time .build/release/docc-table-format lint .build/large.md > /dev/null
+   time .build/release/docc-table-format format .build/large.md > /dev/null
+   ```
+
+5. 変わった記事を、「英語の記事を訳し直す」の手順で訳す
+
+6. `Scripts/check.sh`と`Scripts/build-docs.sh`を実行する
+
+7. 変更をコミットしてブランチをpushし、`main`へのPull Requestを作る
 
    ```bash
    git push -u origin release-1.2.3
    ```
 
-6. Pull RequestでGitHub Actionsの検査が通るのを確かめてから、マージする
+8. Pull RequestでGitHub Actionsの検査が通るのを確かめてから、マージする
 
-7. マージした後の`main`の最新のコミットに、版のタグを付けてpushする
+9. マージした後の`main`の最新のコミットに、版のタグを付けてpushする
 
    ```bash
    git switch main
@@ -83,11 +96,11 @@ swift run docc-table-format format --write 'docs/en/**/*.md'
    git push origin 1.2.3
    ```
 
-8. ワークフローが終わったら、公開されたサイトの変更履歴を開いて確かめる
+10. ワークフローが終わったら、公開されたサイトの変更履歴を開いて確かめる
 
-9. GitHub Releasesでそのタグのリリースを作り、本文に変更履歴へのリンクを書く
+11. GitHub Releasesでそのタグのリリースを作り、本文に変更履歴へのリンクを書く
 
-   ```text
-   https://<owner>.github.io/docc-table-format/ja/documentation/docctableformat/release-notes
-   https://<owner>.github.io/docc-table-format/en/documentation/docctableformat/release-notes
-   ```
+    ```text
+    https://<owner>.github.io/docc-table-format/ja/documentation/docctableformat/release-notes
+    https://<owner>.github.io/docc-table-format/en/documentation/docctableformat/release-notes
+    ```

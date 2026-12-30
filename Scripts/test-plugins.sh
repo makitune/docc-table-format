@@ -1,8 +1,9 @@
 #!/bin/bash
-# Runs the SwiftPM plugins on a scratch package that depends on this one, and on a copy of this package,
-# and checks what they do.
-# It needs Xcode and the same dependencies as `swift build` (the network or the cache), and takes about two minutes.
+# Runs the SwiftPM plugins on a scratch package that depends on this one, on a copy of this package
+# and on an Xcode project that depends on the copy, and checks what they do.
+# It needs Xcode and the same dependencies as `swift build` (the network or the cache), and takes about three minutes.
 # The path of this repository must not contain `"` or `\`.
+# Article: Continuous-Integration.md「SwiftPMプラグインを使う」「Xcodeのビルドで検査する」、Visual-Studio-Code.md「SwiftPMプラグインで動かす」
 set -u
 
 root="$(cd "$(dirname "$0")/.." && pwd -P)" || exit 1
@@ -11,14 +12,18 @@ trap 'rm -rf "$work"' EXIT
 failures=0
 
 pkg="$work/consumer"
-mkdir -p "$pkg/Sources/App" "$pkg/docs" || exit 1
+mkdir -p "$pkg/Sources/App/Excluded" "$pkg/Sources/App/Nested" "$pkg/docs" || exit 1
+touch "$pkg/Sources/App/Nested/n.swift" || exit 1
 cat >"$pkg/Package.swift" <<PACKAGE
 // swift-tools-version: 6.0
 import PackageDescription
 let package = Package(
     name: "App",
     dependencies: [.package(path: "$root")],
-    targets: [.executableTarget(name: "App"), .target(name: "Lib"), .target(name: "Plain")]
+    targets: [
+        .executableTarget(name: "App", exclude: ["Excluded", "Nested"]), .target(name: "Nested", path: "Sources/App/Nested"),
+        .target(name: "Lib"), .target(name: "Plain"),
+    ]
 )
 PACKAGE
 echo 'print(1)' >"$pkg/Sources/App/main.swift"
@@ -80,6 +85,11 @@ expect_file() {
     fi
 }
 
+mv "$pkg/docs" "$work/docs" || exit 1
+expect "a package without Markdown is reported" 1 "No file matches this pattern." swift_package docc-table-check
+mv "$work/docs" "$pkg/docs" && mkdir "$pkg/node_modules" && cp "$pkg/docs/messy.md" "$pkg/node_modules/n.md" || exit 1
+expect "check takes node_modules" 1 "node_modules/n.md:1:" swift_package docc-table-check
+rm -r "$pkg/node_modules" || exit 1
 expect "check finds the messy file" 1 "docs/messy.md" swift_package docc-table-check
 expect "check does not repeat the finding" 1 "!exited with" swift_package docc-table-check
 expect "check passes without it" 0 "" swift_package docc-table-check --exclude docs/messy.md
@@ -96,18 +106,25 @@ cp "$pkg/docs/messy.md" "$work/messy.md" || exit 1
 mkdir "$pkg/Sources/Lib/Lib.docc" || exit 1
 cp "$work/messy.md" "$pkg/Sources/App/app.md" || exit 1
 cp "$work/messy.md" "$pkg/Sources/Lib/Lib.docc/lib.md" || exit 1
+cp "$work/messy.md" "$pkg/Sources/App/Excluded/e.md" || exit 1
+expect "--target takes excluded files" 1 "Excluded/e.md:1:" swift_package docc-table-check --target App
+rm "$pkg/Sources/App/Excluded/e.md" || exit 1
+cp "$work/messy.md" "$pkg/Sources/App/Nested/n.md" || exit 1
+expect "--target takes the files of a target inside" 1 "Sources/App/Nested/n.md:1:" swift_package docc-table-check --target App
+expect "--target gives relative paths" 1 "!/Sources/App/Nested/n.md:1:" swift_package docc-table-check --target App
+rm "$pkg/Sources/App/Nested/n.md" || exit 1
 expect "check takes the files of a target" 1 "Sources/App/app.md" swift_package docc-table-check --target App
 expect "check leaves the other targets" 1 "!lib.md" swift_package docc-table-check --target App
 expect "check leaves the files outside the targets" 1 "!docs/messy.md" swift_package docc-table-check --target App
 expect "check takes a catalog of a target" 1 "Lib.docc/lib.md" swift_package docc-table-check --target=Lib
-expect "check takes several targets" 1 "Sources/App/app.md" swift_package docc-table-check --target App --target Lib
+expect "check takes several targets" 1 "Sources/App/app.md:1:" swift_package docc-table-check --target App --target Lib
 expect "check takes the later target too" 1 "Lib.docc/lib.md" swift_package docc-table-check --target App --target Lib
 expect "a target without Markdown is left out among others" 1 "!no .md file" \
     swift_package docc-table-check --target Plain --target App
 expect "a target without Markdown alone is reported" 1 "no .md file" swift_package docc-table-check --target Plain
 expect "files are checked along with a target" 1 "docs/messy.md" \
     swift_package docc-table-check --target App docs/messy.md
-expect "the target is checked along with files" 1 "Sources/App/app.md" \
+expect "the target is checked along with files" 1 "Sources/App/app.md:1:" \
     swift_package docc-table-check --target App docs/messy.md
 expect "an unknown target is reported" 1 "no target named 'None'" \
     swift_package docc-table-check --target App --target None
@@ -172,7 +189,7 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "App",
-            exclude: [".hidden"],
+            exclude: [".hidden", "Excluded", "Nested"],
             plugins: [.plugin(name: "DocCTableCheckBuildPlugin", package: "$(basename "$root")")])
     ]
 )
@@ -185,6 +202,10 @@ swift_build() { swift build --package-path "$pkg"; }
 expect "a build succeeds without Markdown files in the target" 0 "!.md:" swift_build
 cp "$work/messy.md" "$pkg/Sources/App/.hidden/messy.md" || exit 1
 expect "a build leaves hidden folders and other folders" 0 "!messy.md:" swift_build
+cp "$work/messy.md" "$pkg/docs/outer.md" && cp "$work/messy.md" "$pkg/Sources/App/Excluded/e.md" || exit 1
+expect "a build leaves files outside the target" 0 "!outer.md:" swift_build
+expect "a build takes excluded files" 0 "Excluded/e.md:1:" swift_build
+rm "$pkg/docs/outer.md" "$pkg/Sources/App/Excluded/e.md" || exit 1
 cp "$work/messy.md" "$catalog/page.md" || exit 1
 expect "a build finds a file added later, and a warning does not fail it" 0 "Docs.docc/page.md:1: warning:" swift_build
 expect "the next build reports it again" 0 "Docs.docc/page.md:1: warning:" swift_build
@@ -235,6 +256,45 @@ own_package() { swift package --package-path "$own" "$@"; }
 expect "check runs in this package" 1 "docs/messy.md" own_package docc-table-check --exclude Tests
 expect "format runs in this package" 0 "" own_package --allow-writing-to-package-directory docc-table-format --exclude Tests
 expect "check passes after format in this package" 0 "" own_package docc-table-check --exclude Tests
+
+# An Xcode project, whose targets the build tool plugin reads in another way than those of a package.
+# It depends on the copy, so that Xcode writes nothing into the repository.
+app="$work/xcode"
+mkdir -p "$app/App.xcodeproj" "$app/App/Docs.docc" || exit 1
+echo 'print(1)' >"$app/App/main.swift"
+cp "$work/messy.md" "$app/App/page.md" || exit 1
+cp "$work/messy.md" "$app/App/Docs.docc/lib.md" || exit 1
+cat >"$app/App.xcodeproj/project.pbxproj" <<'PROJECT'
+// !$*UTF8*$!
+{ archiveVersion = 1; classes = {}; objectVersion = 60; objects = {
+ A1 = {isa = PBXBuildFile; fileRef = F1;};
+ A2 = {isa = PBXBuildFile; fileRef = F2;};
+ A3 = {isa = PBXBuildFile; fileRef = F3;};
+ F1 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>";};
+ F2 = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = page.md; sourceTree = "<group>";};
+ F3 = {isa = PBXFileReference; lastKnownFileType = folder.documentationcatalog; path = Docs.docc; sourceTree = "<group>";};
+ F9 = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = App; sourceTree = BUILT_PRODUCTS_DIR;};
+ G0 = {isa = PBXGroup; children = (G1, G2); sourceTree = "<group>";};
+ G1 = {isa = PBXGroup; children = (F1, F2, F3); path = App; sourceTree = "<group>";};
+ G2 = {isa = PBXGroup; children = (F9); name = Products; sourceTree = "<group>";};
+ S1 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1, A2, A3); runOnlyForDeploymentPostprocessing = 0;};
+ T1 = {isa = PBXNativeTarget; buildConfigurationList = L1; buildPhases = (S1); buildRules = (); dependencies = (D1); name = App; productName = App; productReference = F9; productType = "com.apple.product-type.tool";};
+ D1 = {isa = PBXTargetDependency; productRef = P1;};
+ P1 = {isa = XCSwiftPackageProductDependency; package = R1; productName = "plugin:DocCTableCheckBuildPlugin";};
+ R1 = {isa = XCLocalSwiftPackageReference; relativePath = ../own;};
+ C1 = {isa = XCBuildConfiguration; buildSettings = {PRODUCT_NAME = App; SDKROOT = macosx; MACOSX_DEPLOYMENT_TARGET = 15.0; SWIFT_VERSION = 6.0; CODE_SIGNING_ALLOWED = NO;}; name = Debug;};
+ L1 = {isa = XCConfigurationList; buildConfigurations = (C1); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;};
+ L0 = {isa = XCConfigurationList; buildConfigurations = (C0); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;};
+ C0 = {isa = XCBuildConfiguration; buildSettings = {}; name = Debug;};
+ PR = {isa = PBXProject; buildConfigurationList = L0; compatibilityVersion = "Xcode 15.0"; mainGroup = G0; packageReferences = (R1); productRefGroup = G2; projectDirPath = ""; projectRoot = ""; targets = (T1);};
+}; rootObject = PR; }
+PROJECT
+xcode_project_build() {
+    (cd "$app" && xcodebuild -scheme App -destination 'platform=macOS' -derivedDataPath "$work/derived-xcode" \
+        -skipPackagePluginValidation build)
+}
+expect "Xcode's build of a project checks a file of the target" 0 "App/page.md:1: warning:" xcode_project_build
+expect "Xcode's build of a project checks a catalog of the target" 0 "App/Docs.docc/lib.md:1: warning:" xcode_project_build
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures failed."
