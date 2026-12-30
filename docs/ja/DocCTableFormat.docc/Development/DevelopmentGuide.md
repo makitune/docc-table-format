@@ -87,6 +87,7 @@ Linux向けのバイナリは作れません。
 | 開発者向け | `docs/ja/DocCTableFormat.docc/Development` | 日本語だけ   |
 
 記事を足したら、同じフォルダーのまとめのページ (`Usage.md`か`Development.md`) の`## Topics`に、リンクを足します。
+仕様の主題ごとの記事は、`Specification.md`の`## Topics`に足します。
 利用者向けの記事が日本語と英語の片方にしかなければ、`Scripts/build-docs.sh`が失敗します。
 
 記事を書いている間は、`docc preview`で見ます。

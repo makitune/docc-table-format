@@ -1,7 +1,7 @@
 # docc-table-format
 
 A formatter and checker for Markdown tables that keeps DocC cell spans intact.
-Detailed rules and the reasoning behind them: [Specification.md](docs/ja/DocCTableFormat.docc/Development/Specification.md).
+Detailed rules and the reasoning behind them: [Specification.md](docs/ja/DocCTableFormat.docc/Development/Specification.md) and the four articles it lists under Topics, in the same folder.
 Behavior that users see is defined in the articles of `docs/ja/DocCTableFormat.docc/Usage`.
 
 ## Worktrees
