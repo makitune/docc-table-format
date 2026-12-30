@@ -1,3 +1,4 @@
+import DocCTableFormat
 import Foundation
 import Markdown
 import Testing
@@ -13,11 +14,18 @@ import Testing
         try String(contentsOf: Golden.fixturesURL.appendingPathComponent(path), encoding: .utf8)
     }
 
-    @Test(arguments: paths)
-    func linesUpThePipes(path: String) throws {
-        let (tables, mistakes) = FormattedOutput.layout(of: try Self.text("\(path)/expected.md"))
-        #expect(tables > 0)
-        #expect(mistakes.isEmpty, "\(mistakes.joined(separator: "\n"))")
+    /// Each group with the options that its files are formatted with.
+    @Test(
+        arguments: [("format", .init()), ("tight", .init(style: .tight)), ("max-line-width", .init(maxLineWidth: 20))]
+            as [(String, DocCTableFormat.FormatOptions)])
+    func linesUpThePipes(group: String, options: DocCTableFormat.FormatOptions) throws {
+        for name in Golden.cases(group) {
+            let input = try Self.text("\(group)/\(name)/input.md")
+            let expected = try Self.text("\(group)/\(name)/expected.md")
+            let (tables, mistakes) = FormattedOutput.layout(of: expected, from: input, options: options)
+            #expect(tables > 0, "\(name)")
+            #expect(mistakes.isEmpty, "\(name)\n\(mistakes.joined(separator: "\n"))")
+        }
     }
 
     @Test(arguments: paths)

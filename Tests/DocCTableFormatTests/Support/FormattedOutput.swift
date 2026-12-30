@@ -1,3 +1,5 @@
+// Only for the type of the options.
+import DocCTableFormat
 import Markdown
 
 /// Looks at formatted text from the outside, with none of the functions that format it, since a mistake in one of them
@@ -21,92 +23,177 @@ enum FormattedOutput {
         return "\(type(of: markup)) [" + markup.children.map { outline(of: $0) }.joined(separator: "\n") + "]"
     }
 
-    /// The number of tables in `text` that formatting has to line up, and what is wrong with the layout of each.
+    /// The number of tables in `source` that formatting has to line up, and what is wrong with them in `text`, which is
+    /// `source` after formatting with `options`.
     ///
-    /// A table whose rows differ in their number of cells, or with `||` in its first column, does not count.
-    static func layout(of text: String) -> (tables: Int, mistakes: [String]) {
-        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+    /// A table whose rows differ in their number of cells, or with `||` in its first column, must stay as it was.
+    /// The other tables that formatting leaves alone, those to ignore and those with a tab in a value, are not
+    /// supported here.
+    static func layout(of text: String, from source: String, options: DocCTableFormat.FormatOptions)
+        -> (tables: Int, mistakes: [String])
+    {
+        let old = tables(in: source)
+        let new = tables(in: text)
+        guard old.count == new.count else { return (0, ["another number of tables"]) }
         var count = 0
         var mistakes: [String] = []
-        for table in tables(in: Document(parsing: text, options: .parseBlockDirectives)) {
-            // Count from the end, as the range of a table right below a paragraph starts at the paragraph.
-            let end = table.range!.upperBound.line
-            // Without the indentation and the markers of block quotes and list items.
-            // Lines where these differ in width line up only without them.
-            let rows = lines[(end - table.body.childCount - 2)..<end].map {
-                $0.trimmingPrefix(#/(?:[ \t>]|- (?:\[ \] )?|\d+\. )*/#)
+        for (old, new) in zip(old, new) {
+            let columns = old.table.columnAlignments.count
+            var mistake: String?
+            // With the tabs expanded, as they are in a table that is formatted.
+            let prefixes = new.lines.map { prefix(of: expandingTabs(in: $0)) }
+            let expanded = old.lines.map { expandingTabs(in: $0) }
+            // The text of a row without a pipe before it may look like a marker, so take the prefix of the result,
+            // where the pipe is always there.
+            let rows = zip(expanded, prefixes).map { Row($0.dropFirst($1.count)) }
+            if rows.allSatisfy({ $0.cells.count == columns && !$0.startsWithSpan }) {
+                count += 1
+                if zip(expanded, prefixes).contains(where: { !$0.hasPrefix($1) || $0.dropFirst($1.count).first == " " })
+                {
+                    mistake = "another indentation"
+                } else {
+                    let newRows = zip(new.lines, prefixes).map { Row($0.dropFirst($1.count)) }
+                    mistake = Self.mistake(
+                        in: newRows, from: rows, alignments: old.table.columnAlignments,
+                        longest: new.lines.map { width(of: String($0)) }.max()!, options: options)
+                }
+            } else if new.lines != old.lines {
+                mistake = "a change in a table to leave alone"
             }
-            let columns = table.columnAlignments.count
-            guard rows.allSatisfy({ cellCount(of: $0) == columns && !$0.hasPrefix("||") }) else { continue }
-            count += 1
-            if let mistake = mistake(in: rows, columns: columns) {
-                mistakes.append("\(mistake):\n\(lines[(end - rows.count)..<end].joined(separator: "\n"))")
-            }
-            if lines[(end - rows.count)..<end].contains(where: { $0.contains("\t") }) { mistakes.append("a tab") }
+            if let mistake { mistakes.append("\(mistake):\n\(new.lines.joined(separator: "\n"))") }
         }
         return (count, mistakes)
     }
 
-    private static func tables(in markup: any Markup) -> [Markdown.Table] {
-        (markup as? Markdown.Table).map { [$0] } ?? markup.children.flatMap { tables(in: $0) }
-    }
-
-    /// The text before, between and after the pipes that split cells, which are those without a backslash before them.
-    private static func pieces(of row: Substring) -> [Substring] {
-        var pieces: [Substring] = []
-        var start = row.startIndex
-        for index in row.indices where row[index] == "|" && !row[..<index].hasSuffix("\\") {
-            pieces.append(row[start..<index])
-            start = row.index(after: index)
+    /// The tables of a document, each with its lines.
+    private static func tables(in text: String) -> [(table: Markdown.Table, lines: [Substring])] {
+        func tables(in markup: any Markup) -> [Markdown.Table] {
+            (markup as? Markdown.Table).map { [$0] } ?? markup.children.flatMap { tables(in: $0) }
         }
-        return pieces + [row[start...]]
-    }
-
-    /// The number of cells in a row, with or without its outer pipes.
-    private static func cellCount(of row: Substring) -> Int {
-        let pieces = pieces(of: row)
-        let hasOuterEnd = pieces.last!.allSatisfy { $0 == " " || $0 == "\t" }
-        return pieces.count - (row.hasPrefix("|") ? 1 : 0) - (hasOuterEnd ? 1 : 0)
-    }
-
-    private static func mistake(in rows: [Substring], columns: Int) -> String? {
-        let rowPieces = rows.map { pieces(of: $0) }
-        guard rowPieces.allSatisfy({ $0.first!.isEmpty && $0.last!.isEmpty }) else {
-            return "a row without its outer pipes, or with white space after them"
+        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        return tables(in: Document(parsing: text, options: .parseBlockDirectives)).map { table in
+            // Count from the end, as the range of a table right below a paragraph starts at the paragraph.
+            let end = table.range!.upperBound.line
+            return (table, Array(lines[(end - table.body.childCount - 2)..<end]))
         }
-        // The delimiter row has a cell for each column.
-        let delimiters = rowPieces[1].dropFirst().dropLast()
-        let widths = delimiters.map(width(of:))
-        let margin = delimiters.first!.hasPrefix(" ") ? 1 : 0
-        guard widths.allSatisfy({ $0 >= 3 + 2 * margin }) else { return "a column narrower than three" }
+    }
 
-        // The columns that some text fills. Any other column must have the least width.
-        var filled = Set(widths.indices.filter { widths[$0] == 3 + 2 * margin })
-        for (index, pieces) in rowPieces.enumerated() where index != 1 {
-            var column = 0
-            let cells = pieces.dropFirst().dropLast()
-            for (position, cell) in zip(cells.indices, cells) where !cell.isEmpty {
-                // Each empty piece after a cell is a column span, whose pipe takes the place of one column of text.
-                let spans = cells[(position + 1)...].prefix { $0.isEmpty }.count
-                let covered = column...(column + spans)
-                column += spans + 1
-                // The last pipe of a span is where the last column that it covers ends.
-                guard width(of: cell) == widths[covered].reduce(0, +) else { return "a pipe out of line" }
-                let text = cell.drop { $0 == " " }
-                let trailing = text.reversed().prefix { $0 == " " }.count
-                guard margin == 0 || (cell.hasPrefix(" ") && cell.hasSuffix(" ")) else { return "no space at a pipe" }
-                // A backslash needs a space after it, also in the tight style.
-                let needed = text.dropLast(trailing).hasSuffix("\\") ? 1 : margin
-                if width(of: text.dropLast(trailing)) + margin + needed == width(of: cell) {
-                    filled.insert(covered.upperBound)
+    /// The indentation and the markers of block quotes and list items at the start of a line.
+    private static func prefix(of line: String) -> Substring {
+        line.prefixMatch(of: #/(?:[ >]|[-*+] (?:\[[ xX]\] )?|\d+[.)] )*/#)!.output
+    }
+
+    /// A line of a table without its prefix.
+    private struct Row {
+        /// What stands between the pipes that split cells, which are those without a backslash before them.
+        /// It is empty for a column span.
+        var cells: [String]
+        /// Whether the row has a pipe at both ends and nothing after the last one.
+        var hasOuterPipes: Bool
+        var startsWithSpan: Bool
+
+        init(_ content: Substring) {
+            cells = [""]
+            var previous: Character?
+            for character in content {
+                if character == "|" && previous != "\\" {
+                    cells.append("")
+                } else {
+                    cells[cells.count - 1].append(character)
                 }
+                previous = character
+            }
+            let endsWithPipe = cells.last!.allSatisfy { $0 == " " }
+            hasOuterPipes = content.hasPrefix("|") && cells.last!.isEmpty
+            startsWithSpan = content.hasPrefix("||")
+            if endsWithPipe { cells.removeLast() }
+            if content.hasPrefix("|") { cells = Array(cells.dropFirst()) }
+        }
+    }
+
+    /// What is wrong with the rows of a formatted table, which had the rows `source`, and whose longest line, with its
+    /// prefix, takes `longest` columns.
+    private static func mistake(
+        in rows: [Row], from source: [Row], alignments: [Markdown.Table.ColumnAlignment?], longest: Int,
+        options: DocCTableFormat.FormatOptions
+    ) -> String? {
+        guard rows.allSatisfy({ $0.hasOuterPipes && $0.cells.count == alignments.count }) else {
+            return "a missing pipe or cell, or white space after a row"
+        }
+
+        // The delimiter row has a cell for each column.
+        let widths = rows[1].cells.map(width(of:))
+        let margin = rows[1].cells[0].hasPrefix(" ") ? 1 : 0
+        let space = String(repeating: " ", count: margin)
+        for (cell, alignment) in zip(rows[1].cells, alignments) {
+            let left = alignment == .left || alignment == .center ? ":" : ""
+            let right = alignment == .right || alignment == .center ? ":" : ""
+            let dashes = width(of: cell) - 2 * margin - left.count - right.count
+            guard dashes > 0, cell == space + left + String(repeating: "-", count: dashes) + right + space else {
+                return "a wrong delimiter"
             }
         }
-        return filled.count == columns ? nil : "a column wider than its text"
+        switch (options.style, options.maxLineWidth) {
+        case (.tight, _):
+            guard margin == 0 else { return "not tight" }
+        case (.spaced, let limit?):
+            // The spaced style takes at most two more for each column.
+            guard margin == 1 ? longest <= limit : longest + 2 * alignments.count > limit else {
+                return "the wrong style for the limit"
+            }
+        case (.spaced, nil):
+            guard margin == 1 else { return "not spaced" }
+        }
+
+        // The columns that some text fills. The other columns must have the least width.
+        var filled = Set(widths.indices.filter { widths[$0] == 3 + 2 * margin })
+        // Whether each blank cell that may become a column span did so.
+        var joined: Set<Bool> = []
+        for (index, (row, sourceRow)) in zip(rows, source).enumerated() where index != 1 {
+            for (column, (cell, old)) in zip(row.cells, sourceRow.cells).enumerated() {
+                let isBlank = old.allSatisfy { $0 == " " || $0 == "\u{3000}" }
+                if index > 1 && column > 0 && isBlank && !old.isEmpty {
+                    joined.insert(cell.isEmpty)
+                } else if cell.isEmpty != old.isEmpty {
+                    return "a column span lost or added"
+                }
+                if cell.isEmpty { continue }
+
+                let last = column + row.cells[(column + 1)...].prefix { $0.isEmpty }.count
+                let text = String(old.trimmingPrefix { $0 == " " }.reversed().trimmingPrefix { $0 == " " }.reversed())
+                // A backslash needs a space after it, also in the tight style.
+                let end = text.hasSuffix("\\") ? 1 : margin
+                // The last pipe of a span takes the place where the last column that it covers ends, and each other
+                // one takes the place of one column of text.
+                let free = widths[column...last].reduce(0, +) - margin - width(of: text) - end
+                guard free >= 0 else { return "a column narrower than its text" }
+                let leading =
+                    switch options.alignsCellContents ? alignments[column] : nil {
+                    case .right: free
+                    case .center: free / 2
+                    case .left, nil: 0
+                    }
+                let expected =
+                    String(repeating: " ", count: margin + leading) + text
+                    + String(repeating: " ", count: free - leading + end)
+                guard cell.utf8.elementsEqual(expected.utf8) else { return "a pipe or a text out of place" }
+                if free == 0 { filled.insert(last) }
+            }
+        }
+        guard joined.count < 2 else { return "only some blank cells joined" }
+        return filled.count == alignments.count ? nil : "a column wider than its text, or narrower than three"
+    }
+
+    /// The line with each tab replaced by spaces up to the next multiple of four columns.
+    private static func expandingTabs(in line: Substring) -> String {
+        line.split(separator: "\t", omittingEmptySubsequences: false).dropFirst()
+            .reduce(String(line.prefix { $0 != "\t" })) { expanded, rest in
+                expanded + String(repeating: " ", count: 4 - width(of: expanded) % 4) + rest
+            }
     }
 
     /// The display width of the characters that the tests put in tables.
-    private static func width(of text: Substring) -> Int {
+    private static func width(of text: String) -> Int {
         text.reduce(0) { width, character in
             let first = character.unicodeScalars.first!
             let isWide =

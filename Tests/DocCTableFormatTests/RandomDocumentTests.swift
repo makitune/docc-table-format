@@ -26,6 +26,8 @@ import Testing
         "a", "1", "日本", "", "", " ", "\t", "\u{3000}", "^", "^", "\\^", "a\\|b", "a\\", "a\tb", "`x`", "}", "---",
         "[a]: /u",
         "[a]", "# h", "- x", "```", "@A {", "&nbsp;", "e\u{301}",
+        // Wide enough to widen the last column of a span.
+        "a longer text", "a longer 日本語",
     ]
     private static let delimiters = ["-", " - ", ":-:", "--:", ":--", "\t-"]
     private static let otherLines = [
@@ -92,7 +94,7 @@ import Testing
             let after = FormattedOutput.outline(of: Document(parsing: once, options: .parseBlockDirectives))
             #expect(after == before, "\(source.debugDescription)")
             #expect(try DocCTableFormat.format(once, options: options) == once, "\(source.debugDescription)")
-            let (tables, mistakes) = FormattedOutput.layout(of: once)
+            let (tables, mistakes) = FormattedOutput.layout(of: once, from: source, options: options)
             linedUp += tables
             if isNested { linedUpNested += tables }
             #expect(mistakes.isEmpty, "\(source.debugDescription)\n\(mistakes.joined(separator: "\n"))")
@@ -103,6 +105,7 @@ import Testing
         #expect(changedNested > 100)
         #expect(linedUp > 250)
         #expect(linedUpNested > 125)
-        #expect(failed < 50)
+        // A mistake that changes the structure shows as an error, so allow hardly more than the correct ones.
+        #expect(failed < 5)
     }
 }
