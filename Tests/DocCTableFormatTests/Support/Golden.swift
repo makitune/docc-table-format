@@ -14,11 +14,13 @@ enum Golden {
         ProcessInfo.processInfo.environment["UPDATE_GOLDEN"] == "1"
     }
 
-    /// Case names under `Fixtures/<group>/`, sorted.
+    /// Case names under `Fixtures/<group>/`, sorted. Stops if there are none, as a test without cases is only skipped.
     static func cases(_ group: String) -> [String] {
         let url = fixturesURL.appendingPathComponent(group)
         let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
-        return names.filter { !$0.hasPrefix(".") }.sorted()
+        let cases = names.filter { !$0.hasPrefix(".") }.sorted()
+        if cases.isEmpty { fatalError("no golden cases in \(url.path)") }
+        return cases
     }
 
     /// Runs `transform` on the case's `input.md` and compares the result with `expected.md`.

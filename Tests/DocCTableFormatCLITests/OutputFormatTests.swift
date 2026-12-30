@@ -160,6 +160,57 @@ import Testing
         #expect(json.contains("\"column\" : 2"))
     }
 
+    /// Other tools read these names, so they must stay as the article on the problems lists them.
+    @Test func jsonNamesEveryProblem() throws {
+        let source = """
+            | a | b |
+            | - |
+
+            | ^ | |
+            | - | - |
+            | ^ | |
+
+            | a | b | c |
+            | - | - | - |
+            | 1 | 2 |
+            | | 2 | 3 |
+            | x || 3 |
+            | ^ | y | 3 |
+
+            | a | b | c |
+            | - | - | - |
+            | x || 3 |
+            | 1 | ^ | [x](<p\tq>) |
+            |
+
+            """
+        let output = try Workspace(["a.md": source]).run("lint", "--output-format", "json", "a.md")
+        let files = try #require(
+            JSONSerialization.jsonObject(with: Data(output.standardOutput.utf8)) as? [[String: Any]])
+        let diagnostics = try #require(files.first?["diagnostics"] as? [[String: Any]])
+        let problems = diagnostics.map { "\($0["line"] ?? "-") \($0["problem"] ?? "-") \($0["column"] ?? "-")" }
+        #expect(
+            problems == [
+                "1 headerDelimiterCellCount -",
+                "4 rowSpanInHeader 1",
+                "4 emptyHeaderCell 2",
+                "6 rowSpanInFirstBodyRow 1",
+                "6 emptyBodyCell 2",
+                "10 bodyCellCount -",
+                "11 columnSpanInFirstColumn 1",
+                "13 rowSpanWidth 1",
+                "18 tabInValue 3",
+                "18 rowSpanInsideColumnSpan 2",
+                "19 pipeOnlyLine -",
+            ])
+    }
+
+    @Test func githubEscapesThePercentSignInAMessage() throws {
+        let source = "| a   | b   |\n| --- | --- |\n| x | [x](<p\tq>) |\n"
+        let output = try Workspace(["a.md": source]).run("lint", "--output-format", "github", "a.md")
+        #expect(output.standardOutput.contains("Write the tab as `%2509` in a destination"))
+    }
+
     @Test func rejectsAnUnknownFormat() throws {
         let output = try Workspace(["a.md": Self.withError]).run("lint", "--output-format", "xml", "a.md")
         #expect(output.status == 64)
