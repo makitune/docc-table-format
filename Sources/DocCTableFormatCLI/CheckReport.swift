@@ -173,9 +173,8 @@ struct JSONFile: Encodable, Equatable {
             case .bodyCellCount: problem = "bodyCellCount"
             case .columnSpanInFirstColumn: (problem, column) = ("columnSpanInFirstColumn", 1)
             case .rowSpanInFirstBodyRow(let column): (problem, self.column) = ("rowSpanInFirstBodyRow", column)
-            case .rowSpanInsideColumnSpan(let column, _, _, _, _, _, _):
-                (problem, self.column) = ("rowSpanInsideColumnSpan", column)
-            case .rowSpanWidth(let column, _, _, _, _): (problem, self.column) = ("rowSpanWidth", column)
+            case .rowSpanInsideColumnSpan(let mistake): (problem, column) = ("rowSpanInsideColumnSpan", mistake.column)
+            case .rowSpanWidth(let mistake): (problem, column) = ("rowSpanWidth", mistake.column)
             case .emptyBodyCell(let column): (problem, self.column) = ("emptyBodyCell", column)
             case .tabInValue(let column): (problem, self.column) = ("tabInValue", column)
             }
