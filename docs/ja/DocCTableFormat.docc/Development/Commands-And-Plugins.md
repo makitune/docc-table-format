@@ -38,7 +38,7 @@
 | すべて   | 行番号     | `\n`、`\r\n`、`\r`だけを行の終わりとして数える  |
 
 - 行番号: swift-markdownは改ページ文字や`U+2028`などでも行を分けますが、エディターやGitHubの行番号と合わせるためです。
-- `text`の形: <doc:VisualStudioCode>の`problemMatcher`の正規表現が読み取るので、変えるときは日英の記事も直します。
+- `text`の形: <doc:Visual-Studio-Code>の`problemMatcher`の正規表現が読み取るので、変えるときは日英の記事も直します。
 - 色の付く条件と指定: 利用者向けの記事<doc:Output-And-Exit-Codes>にあります。
 - `diff`の動き: 利用者向けの記事<doc:Output-And-Exit-Codes>にあります。
 - `diff`の終了コード: ほかの形式と同じにするのは、CIで失敗に気づけるようにするためです。
@@ -46,7 +46,7 @@
 ### ビルドツールプラグイン
 
 `DocCTableCheckBuildPlugin`の、細かな規則です。
-対象のファイルと使い方は、<doc:ContinuousIntegration>にあります。
+対象のファイルと使い方は、<doc:Continuous-Integration>にあります。
 
 | 項目                               | 仕様                                                       |
 | ---------------------------------- | ---------------------------------------------------------- |

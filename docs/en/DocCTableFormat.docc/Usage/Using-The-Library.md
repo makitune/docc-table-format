@@ -86,4 +86,4 @@ let options = DocCTableFormat.FormatOptions(
 let formatted = try DocCTableFormat.format(source, options: options)
 ```
 
-Each has the same effect as the matching option in <doc:StyleAndSettings>.
+Each has the same effect as the matching option in <doc:Style-And-Settings>.

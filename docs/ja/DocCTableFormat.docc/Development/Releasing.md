@@ -52,10 +52,10 @@ swift run docc-table-format format --write 'docs/en/**/*.md'
    git switch -c release-1.2.3
    ```
 
-2. `docs/ja`の<doc:ReleaseNotes>の表の一番上に、版、日付、種類、内容を書き、表を整形する
+2. `docs/ja`の<doc:Release-Notes>の表の一番上に、版、日付、種類、内容を書き、表を整形する
 
    ```bash
-   swift run docc-table-format format --write docs/ja/DocCTableFormat.docc/Usage/ReleaseNotes.md
+   swift run docc-table-format format --write docs/ja/DocCTableFormat.docc/Usage/Release-Notes.md
    ```
 
    最初の版では、表の「公開前」と「未定」を版と日付に置き換えます。
@@ -88,6 +88,6 @@ swift run docc-table-format format --write 'docs/en/**/*.md'
 9. GitHub Releasesでそのタグのリリースを作り、本文に変更履歴へのリンクを書く
 
    ```text
-   https://<owner>.github.io/docc-table-format/ja/documentation/docctableformat/releasenotes
-   https://<owner>.github.io/docc-table-format/en/documentation/docctableformat/releasenotes
+   https://<owner>.github.io/docc-table-format/ja/documentation/docctableformat/release-notes
+   https://<owner>.github.io/docc-table-format/en/documentation/docctableformat/release-notes
    ```

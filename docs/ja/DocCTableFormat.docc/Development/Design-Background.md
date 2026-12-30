@@ -34,7 +34,7 @@
 
 結合の書き方は、swift-cmarkの`extensions/table.c`で確認しました。
 行の結合の記号は、当初の案では`"`でしたが、CommonMarkのフォーラムの議論に合わせて`^`が採用されています ([Swift Forums](https://forums.swift.org/t/supporting-row-and-column-spanning-in-swift-docc-markdown-tables/59438/5))。
-書き方の説明は、<doc:CellSpans>にあります。
+書き方の説明は、<doc:Cell-Spans>にあります。
 
 ### swift-markdownに足りない点
 

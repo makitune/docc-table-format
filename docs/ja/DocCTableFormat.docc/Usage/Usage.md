@@ -4,31 +4,31 @@
 
 ## 概要
 
-初めて使うときは、<doc:GettingStarted>から読んでください。
+初めて使うときは、<doc:Getting-Started>から読んでください。
 
 ## Topics
 
 ### 使い始める
 
-- <doc:GettingStarted>
+- <doc:Getting-Started>
 
 ### 表の書き方
 
-- <doc:CellSpans>
+- <doc:Cell-Spans>
 - <doc:Problems>
 
 ### 検査と整形の設定
 
-- <doc:ChoosingTables>
-- <doc:StyleAndSettings>
+- <doc:Choosing-Tables>
+- <doc:Style-And-Settings>
 
 ### 組み込み
 
-- <doc:ContinuousIntegration>
+- <doc:Continuous-Integration>
 - <doc:Output-And-Exit-Codes>
-- <doc:VisualStudioCode>
-- <doc:UsingTheLibrary>
+- <doc:Visual-Studio-Code>
+- <doc:Using-The-Library>
 
 ### 変更の記録
 
-- <doc:ReleaseNotes>
+- <doc:Release-Notes>

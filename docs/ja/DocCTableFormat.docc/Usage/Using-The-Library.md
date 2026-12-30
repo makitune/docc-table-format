@@ -86,4 +86,4 @@ let options = DocCTableFormat.FormatOptions(
 let formatted = try DocCTableFormat.format(source, options: options)
 ```
 
-それぞれの働きは、<doc:StyleAndSettings>にあるオプションと同じです。
+それぞれの働きは、<doc:Style-And-Settings>にあるオプションと同じです。

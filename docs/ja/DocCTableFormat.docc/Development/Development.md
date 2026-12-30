@@ -4,17 +4,17 @@
 
 ## 概要
 
-ビルドとテストの手順は、<doc:DevelopmentGuide>にあります。
+ビルドとテストの手順は、<doc:Development-Guide>にあります。
 
 ## Topics
 
 ### 手順
 
-- <doc:DevelopmentGuide>
+- <doc:Development-Guide>
 - <doc:Building-The-Site>
 - <doc:Releasing>
 
 ### 仕様と背景
 
 - <doc:Specification>
-- <doc:DesignBackground>
+- <doc:Design-Background>

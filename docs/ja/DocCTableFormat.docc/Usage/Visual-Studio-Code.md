@@ -10,7 +10,7 @@ VS Codeのタスクで表を検査、整形し、警告とエラーを該当す�
 
 ### タスクを設定する
 
-先に、<doc:GettingStarted>の手順で、`docc-table-format`だけで動く状態にします。
+先に、<doc:Getting-Started>の手順で、`docc-table-format`だけで動く状態にします。
 SwiftPMのプラグインとして使うなら、この準備の代わりに、後の「SwiftPMプラグインで動かす」のとおりに設定を変えます。
 
 VS Codeで開くフォルダーに、次の内容の`.vscode/tasks.json`を作ります。
@@ -62,7 +62,7 @@ VS Codeで開くフォルダーに、次の内容の`.vscode/tasks.json`を作�
 検査は、開いたフォルダーの中の`.md`ファイルが対象です。
 ただし、`.github`のようにドットで始まる名前のファイルやフォルダーは含みません。
 `node_modules`のように要らないフォルダーがあれば、検査の`args`に`"--exclude", "**/node_modules"`のように足します。
-指定のしかたは、<doc:ChoosingTables>にあります。
+指定のしかたは、<doc:Choosing-Tables>にあります。
 `tasks.json`では、パターンをシェル用の引用符 (`'`) で囲みません。
 
 ### 検査する
@@ -95,11 +95,11 @@ VS Codeの既定の設定では、保存していない編集は、タスクの�
 原因を直したら、もう一度整形するか検査します。
 
 > Important: `format`は、本文の空のセルを、左のセルとの結合に変えます。
-> 空のまま残す方法は、<doc:CellSpans>の「空のセル」にあります。
+> 空のまま残す方法は、<doc:Cell-Spans>の「空のセル」にあります。
 
 ### SwiftPMプラグインで動かす
 
-<doc:ContinuousIntegration>の手順でパッケージを依存に加えてあれば、`PATH`に実行ファイルを置かずに使えます。
+<doc:Continuous-Integration>の手順でパッケージを依存に加えてあれば、`PATH`に実行ファイルを置かずに使えます。
 上の設定のうち、2つのタスクの`command`と`args`を、次のように変えます。
 
 `docc-table-format lint`は、次のとおりです。

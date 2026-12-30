@@ -17,7 +17,7 @@ To run one suite or test while iterating: `swift test --filter <name>`.
 
 ## DocC span rules
 
-Follow the rules in [CellSpans.md](docs/ja/DocCTableFormat.docc/Usage/CellSpans.md), which come from swift-cmark's `extensions/table.c`.
+Follow the rules in [Cell-Spans.md](docs/ja/DocCTableFormat.docc/Usage/Cell-Spans.md), which come from swift-cmark's `extensions/table.c`.
 In short: only `||` with nothing between the pipes is a column span, `| |` is an empty cell, and a cell that is exactly `^` is a row span.
 When in doubt, check how swift-markdown parses the input rather than guessing.
 
