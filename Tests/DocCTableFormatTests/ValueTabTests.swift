@@ -48,8 +48,9 @@ import Testing
         #expect(try DocCTableFormat.format(source) == source)
     }
 
+    /// Once for a cell, however many tabs it has.
     @Test func eachCellWithATabInAValueIsReported() throws {
-        let source = "| a   | b   |\n| --- | --- |\n| [x](<p\tq>) | [y](<p\tq>) |\n"
+        let source = "| a   | b   |\n| --- | --- |\n| [x](<p\tq\tr>) | [y](<p\tq>) |\n"
         #expect(
             DocCTableFormat.check(source) == [
                 .init(line: 3, severity: .error, problem: .tabInValue(column: 1)),

@@ -100,7 +100,7 @@ swift run docc-table-format format --write 'docs/en/**/*.md'
 
 11. GitHub Releasesでそのタグのリリースを作り、本文に変更履歴へのリンクを書く
 
-   ```text
-   https://<owner>.github.io/docc-table-format/ja/documentation/docctableformat/release-notes
-   https://<owner>.github.io/docc-table-format/en/documentation/docctableformat/release-notes
-   ```
+    ```text
+    https://<owner>.github.io/docc-table-format/ja/documentation/docctableformat/release-notes
+    https://<owner>.github.io/docc-table-format/en/documentation/docctableformat/release-notes
+    ```

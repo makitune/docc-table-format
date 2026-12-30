@@ -1,7 +1,7 @@
 #!/bin/bash
-# Runs the SwiftPM plugins on a scratch package that depends on this one, and on a copy of this package,
-# and checks what they do.
-# It needs Xcode and the same dependencies as `swift build` (the network or the cache), and takes about two minutes.
+# Runs the SwiftPM plugins on a scratch package that depends on this one, on a copy of this package
+# and on an Xcode project that depends on the copy, and checks what they do.
+# It needs Xcode and the same dependencies as `swift build` (the network or the cache), and takes about three minutes.
 # The path of this repository must not contain `"` or `\`.
 # Article: Continuous-Integration.md「SwiftPMプラグインを使う」「Xcodeのビルドで検査する」、Visual-Studio-Code.md「SwiftPMプラグインで動かす」
 set -u
@@ -110,8 +110,8 @@ cp "$work/messy.md" "$pkg/Sources/App/Excluded/e.md" || exit 1
 expect "--target takes excluded files" 1 "Excluded/e.md:1:" swift_package docc-table-check --target App
 rm "$pkg/Sources/App/Excluded/e.md" || exit 1
 cp "$work/messy.md" "$pkg/Sources/App/Nested/n.md" || exit 1
-expect "--target takes the files of a target inside" 1 "Nested/n.md:1:" swift_package docc-table-check --target App
-expect "--target gives relative paths" 1 "!$pkg/Sources/App/Nested/n.md:1:" swift_package docc-table-check --target App
+expect "--target takes the files of a target inside" 1 "Sources/App/Nested/n.md:1:" swift_package docc-table-check --target App
+expect "--target gives relative paths" 1 "!/Sources/App/Nested/n.md:1:" swift_package docc-table-check --target App
 rm "$pkg/Sources/App/Nested/n.md" || exit 1
 expect "check takes the files of a target" 1 "Sources/App/app.md" swift_package docc-table-check --target App
 expect "check leaves the other targets" 1 "!lib.md" swift_package docc-table-check --target App

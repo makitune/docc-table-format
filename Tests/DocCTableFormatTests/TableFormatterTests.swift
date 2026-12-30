@@ -48,7 +48,8 @@ import Testing
     }
 
     /// Text and tables of a few columns. The limit is far above the one second of the requirement, which is measured by
-    /// hand before a release, so that this fails only for a change that is slower by an order of magnitude.
+    /// hand before a release, so that a debug build on a busy machine passes, and this fails only for a change that is
+    /// slower by an order of magnitude.
     @Test func handlesTenThousandLinesInTime() throws {
         let table = "| a | b | c |\n|-|-|-|\n" + String(repeating: "| 1 | 2 | 3 |\n", count: 94)
         let source = String(repeating: "## Title\n\ntext\n\n\(table)\n", count: 100)
@@ -56,7 +57,7 @@ import Testing
             _ = DocCTableFormat.check(source)
             _ = try DocCTableFormat.format(source)
         }
-        #expect(time < .seconds(10))
+        #expect(time < .seconds(30))
     }
 
     @Test func keepsLongTablesSpacedWithoutALimit() throws {

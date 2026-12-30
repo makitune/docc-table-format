@@ -56,7 +56,7 @@ import Testing
     }
 
     // MARK: lint
-    // Article: Getting-Started.md「表を検査する」、Output-And-Exit-Codes.md「終了コード」
+    // Article: Getting-Started.md「表を検査する」、Output-And-Exit-Codes.md「終了コード」「整形の差分だけを見る」
 
     @Test(arguments: [
         [], ["a.md"], ["--output-format", "json", "a.md"], ["--style", "tight", "a.md"], ["missing.md"], ["--write"],

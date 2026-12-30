@@ -55,7 +55,8 @@ enum Golden {
         let old = expected.split(separator: "\n", omittingEmptySubsequences: false)
         let new = actual.split(separator: "\n", omittingEmptySubsequences: false)
         var lines: [String] = []
-        for change in new.difference(from: old) {
+        // By bytes, as `check` compares.
+        for change in new.difference(from: old, by: { $0.utf8.elementsEqual($1.utf8) }) {
             switch change {
             case .remove(let offset, let line, _): lines.append("-\(offset + 1): \(line)")
             case .insert(let offset, let line, _): lines.append("+\(offset + 1): \(line)")

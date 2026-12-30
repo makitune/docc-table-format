@@ -5,7 +5,7 @@ import Testing
 @testable import docc_table_format
 
 /// The `--output-format` of `lint`.
-/// Article: Output-And-Exit-Codes.md「出力形式を選ぶ」
+/// Article: Output-And-Exit-Codes.md の「出力形式を選ぶ」から「整形の差分だけを見る」まで
 @Suite struct OutputFormatTests {
     static let loose = CommandTests.loose
     static let withError = CommandTests.withError
