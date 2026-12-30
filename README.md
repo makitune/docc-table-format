@@ -44,6 +44,11 @@ docc-table-format format --write docs
 詳しい使い方は、[ドキュメント](https://<owner>.github.io/docc-table-format/ja/documentation/docctableformat/)にあります。
 開発に参加する方は、[CONTRIBUTING.md](CONTRIBUTING.md)を読んでください。
 
+### ライセンス
+
+[MIT License](LICENSE)です。
+Unicodeのデータと、ビルドしたバイナリに含まれる第三者のコードに必要な表示は、[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)にあります。
+
 ## English
 
 A formatter and checker for Markdown tables that keeps DocC cell spans intact.
@@ -85,3 +90,8 @@ It turns an empty cell in the body into a span with the cell on its left.
 
 For more, see the [documentation](https://<owner>.github.io/docc-table-format/en/documentation/docctableformat/).
 To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### License
+
+[MIT License](LICENSE).
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) has the notices for the Unicode data, and those required for third-party code in a built binary.
