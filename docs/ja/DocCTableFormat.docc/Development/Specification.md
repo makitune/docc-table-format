@@ -16,7 +16,8 @@
 | 誤りの種類、原因、直し方           | <doc:Problems>              |
 | ファイルと表の選び方、入れ子の表   | <doc:ChoosingTables>        |
 | スタイル、オプション、設定ファイル | <doc:StyleAndSettings>      |
-| プラグイン、終了コード、出力形式   | <doc:ContinuousIntegration> |
+| プラグイン                         | <doc:ContinuousIntegration> |
+| 終了コード、出力形式               | <doc:Output-And-Exit-Codes> |
 | ライブラリ                         | <doc:UsingTheLibrary>       |
 
 この仕様に至った調査と選定の理由は、<doc:DesignBackground>にあります。
@@ -24,7 +25,7 @@
 表の1行と、リストの1項目は、それぞれ1つの仕様を表します。
 表に収まらない理由、条件、補足は、表のすぐ下に、同じ項目か分類の名前を付けて書きます。
 
-規則と要件は、末尾にある4つの記事に、主題ごとに分けて書きます。
+規則と要件は、末尾にある5つの記事に、主題ごとに分けて書きます。
 どの主題にも入らない対象外は、この記事に書きます。
 
 ## 対象外
@@ -50,4 +51,5 @@
 - <doc:Formatting-Rules>
 - <doc:Lint-Rules>
 - <doc:Commands-And-Plugins>
-- <doc:Distribution-And-Site>
+- <doc:Distribution-Performance-And-Tests>
+- <doc:Documentation-Site>

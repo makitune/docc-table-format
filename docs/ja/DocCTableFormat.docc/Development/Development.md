@@ -11,6 +11,8 @@
 ### 手順
 
 - <doc:DevelopmentGuide>
+- <doc:Building-The-Site>
+- <doc:Releasing>
 
 ### 仕様と背景
 
