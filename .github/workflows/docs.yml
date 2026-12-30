@@ -1,10 +1,10 @@
-# Checks the documents on every branch push and pull request, and publishes the documentation site to GitHub Pages
+# Checks the documents on every push to main and every pull request, and publishes the documentation site to GitHub Pages
 # when a version tag is pushed or the workflow is run by hand.
 name: Docs
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['[0-9]+.[0-9]+.[0-9]+']
   pull_request:
   workflow_dispatch:
