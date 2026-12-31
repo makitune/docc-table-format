@@ -34,8 +34,10 @@ done
 # docc has no option for the language: its pages say en-US, and its script sets that again when a page opens.
 # So change both the pages and the default locale of the script, which also translates headings such as "Topics".
 # The script of Xcode 26 does not read the default from that list, so also check that it does.
-find "$site/ja" -name '*.html' -exec sed -i '' 's/<html lang="en-US"/<html lang="ja"/' {} +
-sed -i '' -e 's/"slug":"en-US","default":true/"slug":"en-US"/' \
+# The license of docc-render asks that changed files say so, so mark each of them.
+changed='Modified by Scripts/build-docs.sh of docc-table-format.'
+find "$site/ja" -name '*.html' -exec sed -i '' "s|<html lang=\"en-US\"|<!-- $changed --><html lang=\"ja\"|" {} +
+sed -i '' -e "1s|^|/* $changed */|" -e 's/"slug":"en-US","default":true/"slug":"en-US"/' \
   -e 's/"slug":"ja-JP"/"slug":"ja-JP","default":true/' "$site"/ja/js/index.*.js
 if [ -n "$(find "$site/ja" -name '*.html' -exec grep -L '<html lang="ja"' {} +)" ] ||
   ! grep -q '"slug":"ja-JP","default":true' "$site"/ja/js/index.*.js ||
@@ -54,7 +56,7 @@ cp "$site/ja/theme-settings.json" "$site/en/theme-settings.json"
 rule='table{background:var(--color-fill-secondary)}'
 rule+=':root table td,:root table th{border-color:var(--color-table-border)}'
 rule+='@media print{body{--color-figure-gray:#000!important}code,code *{color:#000!important}}'
-sed -i '' "1s/^/$rule/" "$site"/ja/css/index.*.css "$site"/en/css/index.*.css
+sed -i '' "1s|^|/* $changed */$rule|" "$site"/ja/css/index.*.css "$site"/en/css/index.*.css
 
 cat >"$site/index.html" <<HTML
 <!doctype html>
@@ -65,5 +67,8 @@ cat >"$site/index.html" <<HTML
 <a href="/$base/ja/documentation/docctableformat/">DocCTableFormat</a>
 </html>
 HTML
+
+# The notices for the code of docc that the pages run and style sheets they use.
+cp docs/site-third-party-notices.txt "$site/THIRD-PARTY-NOTICES.txt"
 
 echo "$site"

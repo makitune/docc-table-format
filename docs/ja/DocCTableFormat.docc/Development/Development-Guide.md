@@ -86,6 +86,20 @@ Scripts/build-universal.sh
 署名も公証もしないので、ダウンロードしたものには、Gatekeeperが警告を出すことがあります。
 Linux向けのバイナリは作れません。
 
+### 第三者のコードの表示
+
+配るものに入る第三者のコードの表示は、2つのファイルにあります。
+表示を足すか直すのは、次のときです。
+
+- `THIRD-PARTY-NOTICES.txt`: ソースと、ビルドしたバイナリに入る分
+
+  `Package.resolved`の依存か、Unicodeのデータを更新したら見直します。
+
+- `docs/site-third-party-notices.txt`: ドキュメントサイトに入る、`docc`のJavaScriptとCSSの分
+
+  `Scripts/build-docs.sh`が、サイトの`THIRD-PARTY-NOTICES.txt`に写します。
+  手元かGitHub ActionsのランナーのXcodeが変わったら、ツールチェーンの`usr/share/docc/render`に入るライブラリと版を確かめて見直します。
+
 ### Claude Codeの設定
 
 リポジトリには、Claude Codeの設定が入っています (`.claude/`)。

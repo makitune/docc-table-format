@@ -30,6 +30,8 @@ PrettierやmarkdownlintなどのMarkdown用の整形ツールは、DocCのセル
 
 初めて使うときは、<doc:Getting-Started>から読んでください。
 
+このサイトに使われている第三者のコードの表示は、[THIRD-PARTY-NOTICES.txt](https://makitune.github.io/docc-table-format/THIRD-PARTY-NOTICES.txt)にあります。
+
 ## Topics
 
 ### 記事
