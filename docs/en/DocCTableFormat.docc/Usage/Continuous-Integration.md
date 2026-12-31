@@ -11,10 +11,9 @@ For the exit codes and the output formats, such as GitHub Actions annotations, s
 ### Use the SwiftPM plugins
 
 In a SwiftPM project, add this package to `dependencies` in `Package.swift`.
-The package is not released yet, so `<owner>` and `<version>` are not decided.
 
 ```swift
-.package(url: "https://github.com/<owner>/docc-table-format.git", from: "<version>")
+.package(url: "https://github.com/makitune/docc-table-format.git", from: "0.1.0")
 ```
 
 You can then run the plugins that check and format.

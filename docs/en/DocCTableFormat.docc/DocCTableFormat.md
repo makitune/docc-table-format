@@ -30,8 +30,6 @@ In the next table, "Free" extends over two rows, and "No charge" over two column
 
 If you are new to the tool, start with <doc:Getting-Started>.
 
-> Note: This tool is under development, and no version has been released yet.
-
 ## Topics
 
 ### Articles

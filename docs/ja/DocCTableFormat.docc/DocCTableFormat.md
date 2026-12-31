@@ -30,8 +30,6 @@ PrettierやmarkdownlintなどのMarkdown用の整形ツールは、DocCのセル
 
 初めて使うときは、<doc:Getting-Started>から読んでください。
 
-> Note: このツールは開発中で、まだ公開した版はありません。
-
 ## Topics
 
 ### 記事

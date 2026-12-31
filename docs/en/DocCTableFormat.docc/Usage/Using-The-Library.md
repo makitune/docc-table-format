@@ -10,10 +10,9 @@ It does not read or write files, or read the settings file.
 ### Add the dependency
 
 Add the package to `dependencies` in `Package.swift`.
-The package is not released yet, so `<owner>` and `<version>` are not decided.
 
 ```swift
-.package(url: "https://github.com/<owner>/docc-table-format.git", from: "<version>")
+.package(url: "https://github.com/makitune/docc-table-format.git", from: "0.1.0")
 ```
 
 Add the library to `dependencies` of the target that uses it.
