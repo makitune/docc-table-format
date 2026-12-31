@@ -1,9 +1,9 @@
-// Only for the type of the options.
 import DocCTableFormat
 import Markdown
 
 /// Looks at formatted text from the outside, with none of the functions that format it, since a mistake in one of them
 /// could be on both sides.
+/// Only which tables have errors comes from the check, which has tests of its own.
 enum FormattedOutput {
     /// The structure of a document, with the same text for an empty cell and a column span, and without the white space
     /// in cells, which formatting may change.
@@ -35,6 +35,15 @@ enum FormattedOutput {
         let old = tables(in: source)
         let new = tables(in: text)
         guard old.count == new.count else { return (0, ["another number of tables"]) }
+        let errors = DocCTableFormat.check(source).filter { $0.severity == .error }
+        /// Whether the check finds an error in the table or a line with only `|` right below it.
+        func hasError(_ table: (table: Markdown.Table, lines: [Substring])) -> Bool {
+            let below = table.table.range!.upperBound.line + 1
+            return errors.contains {
+                (below - table.lines.count..<below).contains($0.line)
+                    || $0.line == below && $0.problem == .pipeOnlyLine
+            }
+        }
         var count = 0
         var mistakes: [String] = []
         for (old, new) in zip(old, new) {
@@ -51,11 +60,14 @@ enum FormattedOutput {
                 if zip(expanded, prefixes).contains(where: { !$0.hasPrefix($1) || $0.dropFirst($1.count).first == " " })
                 {
                     mistake = "another indentation"
+                } else if new.lines.contains(where: { $0.contains("\t") }) {
+                    mistake = "a tab"
                 } else {
                     let newRows = zip(new.lines, prefixes).map { Row($0.dropFirst($1.count)) }
                     mistake = Self.mistake(
                         in: newRows, from: rows, alignments: old.table.columnAlignments,
-                        longest: new.lines.map { width(of: String($0)) }.max()!, options: options)
+                        longest: new.lines.map { width(of: String($0)) }.max()!, hasError: hasError(old),
+                        options: options)
                 }
             } else if new.lines != old.lines {
                 mistake = "a change in a table to leave alone"
@@ -80,7 +92,7 @@ enum FormattedOutput {
 
     /// The indentation and the markers of block quotes and list items at the start of a line.
     private static func prefix(of line: String) -> Substring {
-        line.prefixMatch(of: #/(?:[ >]|[-*+] (?:\[[ xX]\] )?|\d+[.)] )*/#)!.output
+        line.prefixMatch(of: #/(?:[ >]|(?:[-*+]|\d+[.)]) (?:\[[ xX]\] )?)*/#)!.output
     }
 
     /// A line of a table without its prefix.
@@ -113,9 +125,11 @@ enum FormattedOutput {
 
     /// What is wrong with the rows of a formatted table, which had the rows `source`, and whose longest line, with its
     /// prefix, takes `longest` columns.
+    ///
+    /// - Parameter hasError: Whether the table has an error, so that its blank cells must not become column spans.
     private static func mistake(
         in rows: [Row], from source: [Row], alignments: [Markdown.Table.ColumnAlignment?], longest: Int,
-        options: DocCTableFormat.FormatOptions
+        hasError: Bool, options: DocCTableFormat.FormatOptions
     ) -> String? {
         guard rows.allSatisfy({ $0.hasOuterPipes && $0.cells.count == alignments.count }) else {
             return "a missing pipe or cell, or white space after a row"
@@ -124,6 +138,7 @@ enum FormattedOutput {
         // The delimiter row has a cell for each column.
         let widths = rows[1].cells.map(width(of:))
         let margin = rows[1].cells[0].hasPrefix(" ") ? 1 : 0
+        guard widths.allSatisfy({ $0 >= 3 + 2 * margin }) else { return "a column narrower than three" }
         let space = String(repeating: " ", count: margin)
         for (cell, alignment) in zip(rows[1].cells, alignments) {
             let left = alignment == .left || alignment == .center ? ":" : ""
@@ -137,7 +152,8 @@ enum FormattedOutput {
         case (.tight, _):
             guard margin == 0 else { return "not tight" }
         case (.spaced, let limit?):
-            // The spaced style takes at most two more for each column.
+            // The spaced style takes at most two more for each column, and less with some spans and backslashes.
+            // So this does not find every switch to the tight style that is a few columns too early.
             guard margin == 1 ? longest <= limit : longest + 2 * alignments.count > limit else {
                 return "the wrong style for the limit"
             }
@@ -147,13 +163,11 @@ enum FormattedOutput {
 
         // The columns that some text fills. The other columns must have the least width.
         var filled = Set(widths.indices.filter { widths[$0] == 3 + 2 * margin })
-        // Whether each blank cell that may become a column span did so.
-        var joined: Set<Bool> = []
         for (index, (row, sourceRow)) in zip(rows, source).enumerated() where index != 1 {
             for (column, (cell, old)) in zip(row.cells, sourceRow.cells).enumerated() {
                 let isBlank = old.allSatisfy { $0 == " " || $0 == "\u{3000}" }
                 if index > 1 && column > 0 && isBlank && !old.isEmpty {
-                    joined.insert(cell.isEmpty)
+                    guard cell.isEmpty != hasError else { return "a blank cell joined or kept by mistake" }
                 } else if cell.isEmpty != old.isEmpty {
                     return "a column span lost or added"
                 }
@@ -180,8 +194,7 @@ enum FormattedOutput {
                 if free == 0 { filled.insert(last) }
             }
         }
-        guard joined.count < 2 else { return "only some blank cells joined" }
-        return filled.count == alignments.count ? nil : "a column wider than its text, or narrower than three"
+        return filled.count == alignments.count ? nil : "a column wider than its text"
     }
 
     /// The line with each tab replaced by spaces up to the next multiple of four columns.
