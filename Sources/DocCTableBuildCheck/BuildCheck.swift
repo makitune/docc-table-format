@@ -17,7 +17,7 @@ enum BuildCheck {
         let paths = arguments.dropFirst(3).filter(hasMarkdown)
         if paths.isEmpty { return }
         var lint = ["lint"]
-        // A command starts in another folder, so the tool would not find the settings file by itself.
+        // Passed by path, so that finding it does not depend on the folder a build command starts in.
         if FileManager.default.fileExists(atPath: settings) { lint += ["--config", settings] }
 
         let process = Process()
