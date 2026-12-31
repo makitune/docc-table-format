@@ -58,10 +58,6 @@ swift run docc-table-format format --write 'docs/en/**/*.md'
    swift run docc-table-format format --write docs/ja/DocCTableFormat.docc/Usage/Release-Notes.md
    ```
 
-   最初の版では、表の「公開前」と「未定」を版と日付に置き換えます。
-   `README.md`と`docs/ja`の記事から、まだ公開した版がないという説明と、`<owner>`と`<version>`が決まっていないという説明を消し、残りの`<owner>`と`<version>`を実際の値にします。
-   この記事の`<owner>`も、実際の値にします。
-
 3. 利用者向けの記事の例を実行し直し、出力や表示が違えば、記事かツールを直す
 
 4. 本文と数列の表からなる1万行程度の文書を、1秒以内に処理することを手で測る
@@ -101,6 +97,6 @@ swift run docc-table-format format --write 'docs/en/**/*.md'
 11. GitHub Releasesでそのタグのリリースを作り、本文に変更履歴へのリンクを書く
 
     ```text
-    https://<owner>.github.io/docc-table-format/ja/documentation/docctableformat/release-notes
-    https://<owner>.github.io/docc-table-format/en/documentation/docctableformat/release-notes
+    https://makitune.github.io/docc-table-format/ja/documentation/docctableformat/release-notes
+    https://makitune.github.io/docc-table-format/en/documentation/docctableformat/release-notes
     ```

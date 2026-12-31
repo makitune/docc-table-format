@@ -10,10 +10,9 @@ Swiftのコードから、表を検査、整形する方法です。
 ### 依存に加える
 
 `Package.swift`の`dependencies`にパッケージを加えます。
-公開前のため、`<owner>`と`<version>`はまだ決まっていません。
 
 ```swift
-.package(url: "https://github.com/<owner>/docc-table-format.git", from: "<version>")
+.package(url: "https://github.com/makitune/docc-table-format.git", from: "0.1.0")
 ```
 
 使うターゲットの`dependencies`には、ライブラリを加えます。

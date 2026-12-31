@@ -11,10 +11,9 @@ CIでは、`lint`を実行するだけで、そろっていない表に気づけ
 ### SwiftPMプラグインを使う
 
 SwiftPMのプロジェクトでは、`Package.swift`の`dependencies`に、このパッケージを加えます。
-公開前のため、`<owner>`と`<version>`はまだ決まっていません。
 
 ```swift
-.package(url: "https://github.com/<owner>/docc-table-format.git", from: "<version>")
+.package(url: "https://github.com/makitune/docc-table-format.git", from: "0.1.0")
 ```
 
 これで、検査と整形のプラグインを実行できます。

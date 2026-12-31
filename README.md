@@ -5,7 +5,6 @@
 ## 日本語
 
 DocCのセル結合を保ったまま、Markdownの表を整形、検査するツールです。
-開発中で、まだ公開した版はありません。
 
 ```markdown
 | プラン | 容量 | 月額    | 年額     |
@@ -41,7 +40,7 @@ docc-table-format format --write docs
 `format --write`は、表の列の幅をそろえて、ファイルを書き換えます。
 本文の空のセルは、左のセルとの結合に変わります。
 
-詳しい使い方は、[ドキュメント](https://<owner>.github.io/docc-table-format/ja/documentation/docctableformat/)にあります。
+詳しい使い方は、[ドキュメント](https://makitune.github.io/docc-table-format/ja/documentation/docctableformat/)にあります。
 開発に参加する方は、[CONTRIBUTING.md](CONTRIBUTING.md)を読んでください。
 
 ### ライセンス
@@ -52,7 +51,6 @@ Unicodeのデータと、ビルドしたバイナリに含まれる第三者の�
 ## English
 
 A formatter and checker for Markdown tables that keeps DocC cell spans intact.
-It is under development, and no version has been released yet.
 
 ```markdown
 | Plan     | Storage | Monthly | Yearly |
@@ -88,7 +86,7 @@ docc-table-format format --write docs
 `format --write` lines up the columns of the tables and rewrites the files.
 It turns an empty cell in the body into a span with the cell on its left.
 
-For more, see the [documentation](https://<owner>.github.io/docc-table-format/en/documentation/docctableformat/).
+For more, see the [documentation](https://makitune.github.io/docc-table-format/en/documentation/docctableformat/).
 To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### License
