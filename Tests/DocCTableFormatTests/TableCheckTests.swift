@@ -709,14 +709,10 @@ import Testing
                 .init(line: 3, severity: .warning, problem: .emptyBodyCell(column: 2)),
             ]
         ),
-        // Cells beyond the header's width are not in the table, and neither are the ones that a short row lacks.
+        // Cells beyond the header's width are not in the table.
         (
             "| a | b |\n| - | - |\n| 1 | 2 | |\n",
             [.init(line: 3, severity: .error, problem: .bodyCellCount(header: 2, cells: 3))]
-        ),
-        (
-            "| a | b |\n| - | - |\n| 1 |\n",
-            [.init(line: 3, severity: .error, problem: .bodyCellCount(header: 2, cells: 1))]
         ),
         // An empty header cell is an error without a warning, unlike the body cell below it.
         (

@@ -7,7 +7,7 @@ import Testing
 /// ``DocCTableFormat/format(_:options:)`` checks its result against a document that it builds with the functions that
 /// it formats with, so a mistake in them could be on both sides.
 /// These tests look for such mistakes from the outside.
-/// Article: Formatting-Rules.md「整形の安全性」
+/// Article: Formatting-Rules.md「列の幅」「スタイル」「入れ子の表」「整形の安全性」
 @Suite struct RandomDocumentTests {
     /// SplitMix64. The same seed gives the same documents in every run.
     private struct Generator: RandomNumberGenerator {
@@ -26,6 +26,8 @@ import Testing
         "a", "1", "日本", "", "", " ", "\t", "\u{3000}", "^", "^", "\\^", "a\\|b", "a\\", "a\tb", "`x`", "}", "---",
         "[a]: /u",
         "[a]", "# h", "- x", "```", "@A {", "&nbsp;", "e\u{301}",
+        // Wide enough to widen the last column of a span.
+        "a longer text", "a longer 日本語",
     ]
     private static let delimiters = ["-", " - ", ":-:", "--:", ":--", "\t-"]
     private static let otherLines = [
@@ -69,29 +71,13 @@ import Testing
         return (nested.joined(separator: "\n") + "\n", !first.isEmpty)
     }
 
-    /// The structure of a document, with the same text for an empty cell and a column span, and without the white space
-    /// in cells, which formatting may change.
-    private static func outline(of markup: any Markup) -> String {
-        if let table = markup as? Markdown.Table {
-            let rows = [Array(table.head.cells)] + table.body.rows.map { Array($0.cells) }
-            let cells = rows.map { row in
-                row.map { cell in
-                    let content = cell.children.map { $0.debugDescription() }.joined()
-                        .filter { !$0.isWhitespace }.replacing("└─Text\"\"", with: "")
-                    return cell.rowspan == 0 ? "^" : content
-                }
-            }
-            return "Table \(table.columnAlignments) \(cells)"
-        }
-        if markup is Paragraph || markup.childCount == 0 { return markup.debugDescription() }
-        return "\(type(of: markup)) [" + markup.children.map { outline(of: $0) }.joined(separator: "\n") + "]"
-    }
-
     @Test(arguments: [1, 2, 3, 4] as [UInt64])
-    func formattingKeepsTheStructureAndIsStable(seed: UInt64) throws {
+    func formattingKeepsTheStructureLinesUpThePipesAndIsStable(seed: UInt64) throws {
         var generator = Generator(state: seed)
         var changed = 0
         var changedNested = 0
+        var linedUp = 0
+        var linedUpNested = 0
         var failed = 0
         for _ in 0..<1000 {
             let (source, isNested) = Self.document(using: &generator)
@@ -104,15 +90,22 @@ import Testing
                 changed += 1
                 if isNested { changedNested += 1 }
             }
-            let before = Self.outline(of: Document(parsing: source, options: .parseBlockDirectives))
-            let after = Self.outline(of: Document(parsing: once, options: .parseBlockDirectives))
+            let before = FormattedOutput.outline(of: Document(parsing: source, options: .parseBlockDirectives))
+            let after = FormattedOutput.outline(of: Document(parsing: once, options: .parseBlockDirectives))
             #expect(after == before, "\(source.debugDescription)")
             #expect(try DocCTableFormat.format(once, options: options) == once, "\(source.debugDescription)")
+            let (tables, mistakes) = FormattedOutput.layout(of: once, from: source, options: options)
+            linedUp += tables
+            if isNested { linedUpNested += tables }
+            #expect(mistakes.isEmpty, "\(source.debugDescription)\n\(mistakes.joined(separator: "\n"))")
         }
         // Documents without a table to format, or with too many errors, would prove nothing.
         // Neither would leaving alone the tables in block quotes and lists.
         #expect(changed > 200)
         #expect(changedNested > 100)
-        #expect(failed < 50)
+        #expect(linedUp > 250)
+        #expect(linedUpNested > 125)
+        // A mistake that changes the structure shows as an error, so allow hardly more than the correct ones.
+        #expect(failed < 5)
     }
 }

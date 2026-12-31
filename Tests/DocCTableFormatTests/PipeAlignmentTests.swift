@@ -1,51 +1,39 @@
+import DocCTableFormat
 import Foundation
+import Markdown
 import Testing
 
-@testable import DocCTableFormat
-
-/// Article: Formatting-Rules.md「列の幅」
+/// Looks at the golden files themselves, so that a wrong output saved as `expected.md` does not pass.
+/// Article: Formatting-Rules.md「列の幅」「スタイル」「入れ子の表」「整形の安全性」
 @Suite struct PipeAlignmentTests {
-    /// The display columns of the pipes that split cells, taking only the last pipe of a column span `||`.
-    private static func pipeColumns(of line: Substring) -> Set<Int> {
-        var columns: Set<Int> = []
-        var column = 0
-        var previous: Character?
-        for (character, next) in zip(line, line.dropFirst().map(Optional.some) + [nil]) {
-            if character == "|" && previous != "\\" && next != "|" { columns.insert(column) }
-            column += String(character).displayWidth
-            previous = character
-        }
-        return columns
+    private static let paths = ["format", "tight", "max-line-width"].flatMap { group in
+        Golden.cases(group).map { "\(group)/\($0)" }
     }
 
-    /// Whether the line is a delimiter row after the markers of block quotes and lists, if any.
-    private static func isDelimiterRow(_ line: Substring) -> Bool {
-        // A line with only `|` has no dash.
-        line.contains("|") && line.contains("-") && line.drop { $0 != "|" }.allSatisfy { "|-: ".contains($0) }
+    private static func text(_ path: String) throws -> String {
+        try String(contentsOf: Golden.fixturesURL.appendingPathComponent(path), encoding: .utf8)
     }
 
-    /// Those pipes stand where the delimiter row, which has one for each column, has one.
-    ///
-    /// The columns count from the start of the line, markers included, since those are where the pipes show.
+    /// Each group with the options that its files are formatted with.
     @Test(
-        arguments: ["tight", "max-line-width"].flatMap { group in
-            Golden.cases(group).map { "\(group)/\($0)" }
-        } + ["format/nested-quote", "format/nested-list"])
-    func linesUpThePipes(path: String) throws {
-        let url = Golden.fixturesURL.appendingPathComponent("\(path)/expected.md")
-        let lines = try String(contentsOf: url, encoding: .utf8).split(omittingEmptySubsequences: false) { $0 == "\n" }
-        // A table runs from the line above its delimiter row to a line without a pipe or the next table.
-        let delimiters = lines.indices.filter { Self.isDelimiterRow(lines[$0]) }
-        #expect(!delimiters.isEmpty)
-        for delimiter in delimiters {
-            let boundaries = Self.pipeColumns(of: lines[delimiter])
-            var index = delimiter - 1
-            while index < lines.count, lines[index].contains("|"),
-                index < delimiter || !delimiters.contains(index + 1)
-            {
-                #expect(Self.pipeColumns(of: lines[index]).isSubset(of: boundaries), "\(lines[index])")
-                index += 1
-            }
+        arguments: [("format", .init()), ("tight", .init(style: .tight)), ("max-line-width", .init(maxLineWidth: 20))]
+            as [(String, DocCTableFormat.FormatOptions)])
+    func linesUpThePipes(group: String, options: DocCTableFormat.FormatOptions) throws {
+        for name in Golden.cases(group) {
+            let input = try Self.text("\(group)/\(name)/input.md")
+            let expected = try Self.text("\(group)/\(name)/expected.md")
+            let (tables, mistakes) = FormattedOutput.layout(of: expected, from: input, options: options)
+            #expect(tables > 0, "\(name)")
+            #expect(mistakes.isEmpty, "\(name)\n\(mistakes.joined(separator: "\n"))")
         }
+    }
+
+    @Test(arguments: paths)
+    func keepsTheStructureOfTheInput(path: String) throws {
+        let outlines = try ["input", "expected"].map {
+            let text = try Self.text("\(path)/\($0).md")
+            return FormattedOutput.outline(of: Document(parsing: text, options: .parseBlockDirectives))
+        }
+        #expect(outlines[1] == outlines[0])
     }
 }

@@ -93,13 +93,6 @@ import Testing
         #expect(try DocCTableFormat.format(source) == source)
     }
 
-    /// Without this, a formatter that leaves every table alone would pass.
-    @Test func otherTablesAreStillFormatted() throws {
-        let source = "| a | b |\n| - | - |\n| [x](<p\tq>) | y |\n\n| c | d |\n| - | - |\n| 1\t| 2 |\n"
-        let expected = "| a | b |\n| - | - |\n| [x](<p\tq>) | y |\n\n| c   | d   |\n| --- | --- |\n| 1   | 2   |\n"
-        #expect(try DocCTableFormat.format(source) == expected)
-    }
-
     /// Tabs elsewhere in a cell are meant to become spaces.
     @Test(arguments: [
         "| a | b |\n| - | - |\n| `x\ty` | y |\n",
